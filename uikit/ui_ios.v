@@ -5,6 +5,12 @@ import macos
 
 fn C.vui_app_did_finish_launching(self voidptr, cmd voidptr, application voidptr, launch_options voidptr) bool
 
+fn C.vui_app_scene_configuration(self voidptr, cmd voidptr, application voidptr, session voidptr, options voidptr) voidptr
+
+fn C.vui_scene_will_connect(self voidptr, cmd voidptr, scene voidptr, session voidptr, options voidptr)
+
+fn C.vui_scene_window(self voidptr, cmd voidptr) voidptr
+
 fn C.vui_button_tap(self voidptr, cmd voidptr, sender voidptr)
 
 fn C.vui_view_tap(self voidptr, cmd voidptr, sender voidptr)
@@ -1236,9 +1242,25 @@ fn ensure_runtime_classes() {
 		cls := macos.allocate_class_pair(macos.get_class('UIResponder'), 'VuiAppDelegate')
 		macos.add_protocol(cls, macos.get_protocol('UIApplicationDelegate'))
 		macos.add_method(cls, 'application:didFinishLaunchingWithOptions:', voidptr(C.vui_app_did_finish_launching), 'B@:@@')
+		macos.add_method(cls, 'application:configurationForConnectingSceneSession:options:',
+			voidptr(C.vui_app_scene_configuration), '@@:@@@')
 		// A dropdown's UICommand sends its selector up the responder chain,
 		// which ends at the application delegate.
 		macos.add_method(cls, 'vuiDropdownSelected:', voidptr(C.vui_dropdown_selected), 'v@:@')
+		macos.register_class_pair(cls)
+	}
+	// Apps built with current SDKs must adopt the scene life cycle: the window
+	// belongs to a UIWindowScene, which this delegate is told about. Name it in
+	// Info.plist's UIApplicationSceneManifest as UISceneDelegateClassName.
+	if macos.get_class('VuiSceneDelegate') == unsafe { nil } {
+		cls := macos.allocate_class_pair(macos.get_class('UIResponder'), 'VuiSceneDelegate')
+		scene_protocol := macos.get_protocol('UIWindowSceneDelegate')
+		if voidptr(scene_protocol) != unsafe { nil } {
+			macos.add_protocol(cls, scene_protocol)
+		}
+		macos.add_method(cls, 'scene:willConnectToSession:options:', voidptr(C.vui_scene_will_connect),
+			'v@:@@@')
+		macos.add_method(cls, 'window', voidptr(C.vui_scene_window), '@@:')
 		macos.register_class_pair(cls)
 	}
 	if macos.get_class('VuiButtonHandler') == unsafe { nil } {
@@ -1759,8 +1781,47 @@ fn node_has_ancestor_in_set(key string, keys map[string]bool) bool {
 
 @[export: 'vui_app_did_finish_launching']
 fn vui_app_did_finish_launching(self voidptr, _cmd voidptr, _application voidptr, _launch_options voidptr) bool {
+	// With a scene manifest the window waits for its scene (vui_scene_will_connect).
+	manifest := macos.msg_id1(macos.msg_id(macos.get_class('NSBundle'), 'mainBundle'), 'objectForInfoDictionaryKey:',
+		macos.nsstring('UIApplicationSceneManifest'))
+	if manifest != unsafe { nil } {
+		return true
+	}
 	b := bounds()
-	g_window = macos.msg_id_rect(macos.alloc('UIWindow'), 'initWithFrame:', macos.rect(b.x, b.y, b.width, b.height))
+	window := macos.msg_id_rect(macos.alloc('UIWindow'), 'initWithFrame:', macos.rect(b.x,
+		b.y, b.width, b.height))
+	show_root_window(window)
+	macos.set_associated_object(View(self), assoc_window_key(), g_window, macos.assoc_retain_nonatomic)
+	return true
+}
+
+// vui_app_scene_configuration hands every new scene to VuiSceneDelegate, so
+// an Info.plist scene manifest needs no delegate class of its own.
+@[export: 'vui_app_scene_configuration']
+fn vui_app_scene_configuration(_self voidptr, _cmd voidptr, _application voidptr, session voidptr, _options voidptr) voidptr {
+	config := macos.msg_id2(macos.alloc('UISceneConfiguration'), 'initWithName:sessionRole:',
+		macos.nsstring('Default'), macos.msg_id(View(session), 'role'))
+	macos.msg_void1(config, 'setDelegateClass:', View(macos.get_class('VuiSceneDelegate')))
+	return macos.msg_id(config, 'autorelease')
+}
+
+@[export: 'vui_scene_will_connect']
+fn vui_scene_will_connect(self voidptr, _cmd voidptr, scene voidptr, _session voidptr, _options voidptr) {
+	if g_window != unsafe { nil } {
+		return
+	}
+	window := macos.msg_id1(macos.alloc('UIWindow'), 'initWithWindowScene:', View(scene))
+	show_root_window(window)
+	macos.set_associated_object(View(self), assoc_window_key(), g_window, macos.assoc_retain_nonatomic)
+}
+
+@[export: 'vui_scene_window']
+fn vui_scene_window(_self voidptr, _cmd voidptr) voidptr {
+	return g_window
+}
+
+fn show_root_window(window View) {
+	g_window = window
 	g_root_vc = macos.msg_id(macos.alloc('UIViewController'), 'init')
 	g_root_view = macos.msg_id(g_root_vc, 'view')
 	if g_button_handler == unsafe { nil } {
@@ -1774,9 +1835,7 @@ fn vui_app_did_finish_launching(self voidptr, _cmd voidptr, _application voidptr
 	}
 	macos.msg_void1(g_window, 'setRootViewController:', g_root_vc)
 	macos.msg_void(g_window, 'makeKeyAndVisible')
-	macos.set_associated_object(View(self), assoc_window_key(), g_window, macos.assoc_retain_nonatomic)
 	refresh()
-	return true
 }
 
 // ── Event handlers ─────────────────────────────────────────────────
