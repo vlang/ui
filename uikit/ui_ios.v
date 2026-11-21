@@ -95,6 +95,9 @@ __global g_scroll_ids = map[string]bool{}
 __global g_scroll_offsets = map[string]f64{}
 __global g_scroll_offsets_x = map[string]f64{}
 __global g_view_translation_x = map[voidptr]f64{}
+// Offsets asked for with scroll_to_offset, applied once the element's content
+// size is known on its next render.
+__global g_scroll_pending = map[string]f64{}
 
 // ── Public API ─────────────────────────────────────────────────────
 
@@ -301,6 +304,43 @@ fn commit_ios_toggle_button(pointer u64, control View) {
 	if pressed {
 		release_ios_toggle_group(pointer)
 	}
+}
+
+// scroll_offset returns the current vertical scroll position of a Scroll element.
+pub fn scroll_offset(id string) f64 {
+	view := g_views[id] or { return g_scroll_offsets[id] or { 0.0 } }
+	return scroll_content_offset(view).y
+}
+
+// scroll_to_offset puts a Scroll element at the given vertical offset, clamped to
+// its range. Asked for during a build, the content that build adds is not laid
+// out yet, so the request waits for the element's render, which clamps it to the
+// new content size. Before the element exists it is where the element opens.
+pub fn scroll_to_offset(id string, offset f64) {
+	if id.len == 0 {
+		return
+	}
+	wanted := if offset < 0 { 0.0 } else { offset }
+	g_scroll_offsets[id] = wanted
+	g_scroll_pending[id] = wanted
+	view := g_views[id] or { return }
+	if g_ios_rendering {
+		return
+	}
+	g_scroll_pending.delete(id)
+	// CGSize comes back in the first two slots: x is the width, y the height.
+	size := macos.msg_rect(view, 'contentSize')
+	bounds := macos.msg_rect(view, 'bounds')
+	current := scroll_content_offset(view)
+	set_scroll_content_offset(view, current.x, clamp_scroll_offset(wanted, size.y, bounds.height))
+}
+
+fn clamp_scroll_offset(offset f64, content_height f64, viewport_height f64) f64 {
+	max := content_height - viewport_height
+	if max <= 0 || offset <= 0 {
+		return 0
+	}
+	return if offset > max { max } else { offset }
 }
 
 pub fn focus(id string) {
@@ -1639,6 +1679,10 @@ fn render_element(parent View, el Element, key string, mut active map[string]boo
 					wanted_y = g_scroll_offsets[el.id]
 				}
 				g_scroll_ids[el.id] = true
+				if pending := g_scroll_pending[el.id] {
+					g_scroll_pending.delete(el.id)
+					wanted_y = clamp_scroll_offset(pending, height, el.frame.height)
+				}
 			}
 			offset_x, offset_y := scroll_mode_offset(el.scroll_mode, wanted_x, wanted_y)
 			if offset_x != current.x || offset_y != current.y {
