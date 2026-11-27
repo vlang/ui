@@ -502,7 +502,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	// pay the fill rate for it; 1 turns antialiasing off.
 		sample_count int = 4
 		refresh    RefreshMode = .on_demand
-		gl_load    GlLoad = .auto
+		gl_load    GlLoad = .prefer_llvm_free
 	// background keeps the window's frames running while the window is
 	// hidden — iconified, minimized, or parked on another workspace — instead
 	// of suspending the frame coordinator. Nothing is presented while hidden;
@@ -533,7 +533,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 // vendor's userspace stack is mapped the memory is spent for the lifetime of
 // the process.
 	pub fn run_window_with_options(opts WindowOptions, build_fn BuildFn, event_fn EventFn) {
-		configure_gl_libraries(opts.gl_load)
+		configure_window_gl_libraries(opts.gl_load, opts.sample_count)
 		// A dispatcher retained by an old worker stays attached to its closed window.
 		if g_gg_app.scheduler.is_closed() {
 			g_gg_app = &GgApp{}

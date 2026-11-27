@@ -70,15 +70,16 @@ explicit asks. See
 [render scheduling](docs/render-scheduling.md) for invalidation, worker
 delivery, window lifecycle and the acceptance fixture.
 
-On Linux, glvnd probes the ICD of every installed GL vendor before the first
-frame, mapping each vendor's whole userspace stack into the process — tens of
-megabytes per vendor, even when only one of them renders.
-`ui2.WindowOptions{gl_load: .mesa_only}` probes the Mesa vendor only (VMs, CI,
-Xvfb), `gl_load: .gpu_only` probes the proprietary vendor only (NVIDIA
-desktops; it needs a real hardware GL context). The `UI2_GL_VENDOR`
-environment variable overrides the field without a recompile, and an explicit
-`__EGL_VENDOR_LIBRARY_FILENAMES` or `__EGL_VENDOR_LIBRARY_DIRS` in the
-process wins over both.
+On Linux, ui2 links against EGL and OpenGL. The default
+`gl_load: .prefer_llvm_free` checks installed EGL vendors in subprocesses
+when several are available. It pins the first vendor that can create a window
+context without loading libLLVM. If none qualifies, glvnd selects the driver
+as usual. A driver such as Mesa's LLVMpipe still loads LLVM when it renders.
+
+`gl_load: .auto` uses standard glvnd probing. `gl_load: .mesa_only` and
+`gl_load: .gpu_only` try to pin a working Mesa or non-Mesa driver respectively.
+`UI2_GL_VENDOR` overrides the window option at runtime. Explicit
+`__EGL_VENDOR_LIBRARY_FILENAMES` and `__EGL_VENDOR_LIBRARY_DIRS` take precedence.
 
 ## Widget animations
 
