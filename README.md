@@ -869,6 +869,38 @@ Android bridge tests use a mock JVM and the NDK's JNI declarations, including
 failed Java calls, reference cleanup, and Unicode payloads. Run them with
 `python3 tests/platform_android/run.py /path/to/android-ndk`.
 
+## Audio playback
+
+`audio_play` plays one audio file at a time and shows it in the system's media
+controls: the lock screen, Control Center and the macOS Now Playing menu
+(AVAudioPlayer and the MediaPlayer framework), or Android's media
+notification (MediaPlayer, a MediaSession and a media playback foreground
+service). `audio_set_now_playing` sets the title, artist and artwork they
+show; `audio_pause`, `audio_resume`, `audio_seek`, `audio_stop`,
+`audio_position` and `audio_state` control and inspect playback.
+
+What plays next stays with the application. `audio_on_event` hears the
+system controls (`.resumed`, `.paused`, `.seeked`, `.stopped`, `.next`,
+`.previous`) and the end of a track (`.finished`, `.failed`) on the platform's
+main thread; starting the next track from the handler keeps playback going in
+the background, and when the handler starts nothing the controls go away.
+
+```v
+ui2.audio_on_event(fn (event ui2.AudioEvent) {
+	if event.kind in [.finished, .next] {
+		play_next()
+	}
+})
+if ui2.audio_play(path) {
+	ui2.audio_set_now_playing(title: 'Song', artist: 'Band', artwork: cover)
+}
+```
+
+`audio_metadata` reads a file's title, artist and length and can save its
+embedded picture as a JPEG. Linux, Windows and the BSDs report
+`audio_supported()` false. Android applications ship ui2's Java classes, call
+`AudioPlayer.init` and declare the service; see `android/README.md`.
+
 ## File and folder dialogs
 
 `open_file_dialog`, `save_file_dialog`, and `open_folder_dialog` show the
