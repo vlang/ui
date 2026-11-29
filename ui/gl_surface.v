@@ -5,15 +5,15 @@ module ui2
 // gl_surface.v is the platform-neutral side of `opengl` elements. The gg renderer
 // draws them, and native backends show them as transparent views, so applications
 // can call these functions on every platform. Wrapping a GL texture is a feature of
-// sokol's OpenGL backends — Linux and Android; custom-rendered desktop builds run
-// Metal or D3D11, which have no GL texture to wrap, so a texture handed over there
-// draws as an empty quad.
+// sokol's OpenGL backends. Other custom-rendered backends can borrow an image
+// from the active Sokol context.
 
 // GlTextureRequest names a GL texture that the application renders into for one
 // `opengl` element. The texture stays owned by the application.
 pub struct GlTextureRequest {
 pub:
 	gl_texture u32
+	image_id   u32
 	width      int
 	height     int
 }
@@ -51,6 +51,21 @@ pub fn set_gl_surface_texture(id string, gl_texture u32, width int, height int) 
 		width:      width
 		height:     height
 	}
+	surface_texture_updated()
+}
+
+// set_surface_image supplies an application-owned Sokol image. Its top row is
+// the top of the surface. The producer must keep it alive through the UI pass.
+pub fn set_surface_image(id string, image_id u32, width int, height int) {
+	g_gl_surface_requests[id] = GlTextureRequest{
+		image_id: image_id
+		width: width
+		height: height
+	}
+	surface_texture_updated()
+}
+
+fn surface_texture_updated() {
 	// A producer that runs outside the frame — its render thread handed the
 	// texture over through another channel, or native backends let the
 	// application call here between frames — needs this ask: without it, on

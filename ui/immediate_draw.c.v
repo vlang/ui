@@ -11,6 +11,67 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 
 	__global im_alpha_pipe = sgl.Pipeline{}
 
+	struct ImmediateSurfacePipeline {
+		load    fn () = unsafe { nil }
+		release fn () = unsafe { nil }
+	}
+
+	// Borrowed surfaces already contain the complete pixels for their pane.
+	// Copy all four channels, including premultiplied alpha.
+	fn im_make_surface_pipeline(ctx &gg.Context) ImmediateSurfacePipeline {
+		mut desc := gfx.PipelineDesc{}
+		desc.colors[0].write_mask = .rgba
+		$for field in gg.Context.fields {
+			$if field.name == 'r' {
+				pipeline := ctx.r.make_pipeline(desc)
+				return ImmediateSurfacePipeline{
+					load: fn [ctx, pipeline] () {
+						ctx.r.push_pipeline()
+						ctx.r.load_pipeline(pipeline)
+					}
+					release: fn [ctx, pipeline] () {
+						ctx.r.destroy_pipeline(pipeline)
+					}
+				}
+			}
+		}
+		pipeline := sgl.make_pipeline(&desc)
+		return ImmediateSurfacePipeline{
+			load: fn [pipeline] () {
+				sgl.push_pipeline()
+				sgl.load_pipeline(pipeline)
+			}
+			release: fn [pipeline] () {
+				sgl.destroy_pipeline(pipeline)
+			}
+		}
+	}
+
+	fn im_pop_pipeline(ctx &gg.Context) {
+		$for field in gg.Context.fields {
+			$if field.name == 'r' {
+				ctx.r.pop_pipeline()
+				return
+			}
+		}
+		sgl.pop_pipeline()
+	}
+
+	fn im_discard_window_draws(ctx &gg.Context, presented bool) {
+		$for field in gg.Context.fields {
+			$if field.name == 'r' {
+				ctx.r.rewind()
+				if presented {
+					// Advance resource retirement after the host submits a frame.
+					gfx.commit()
+				}
+				return
+			}
+		}
+		// The sokol-gl commit listener discards unsubmitted draw commands.
+		gfx.commit()
+	}
+
 	// im_alpha_pipeline is the alpha-blend pipeline the immediate draws load:
 	// source alpha over one-minus-source-alpha, the blend gg installed for
 	// these draws before its pure-V renderer moved the pipeline type.

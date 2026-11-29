@@ -82,6 +82,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	// image, so an `opengl` element is an ordinary textured quad in the UI's pass.
 	struct GlSurfaceTexture {
 		gl_texture u32
+		borrowed   bool
 		width      int
 		height     int
 		image      gfx.Image
@@ -91,6 +92,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	struct GgApp {
 	mut:
 		ctx &gg.Context = unsafe { nil }
+		surface_copy_pipeline ImmediateSurfacePipeline
+		defer_font_init bool
+		hidden_window bool
 		scheduler &FrameCoordinator = new_frame_coordinator()
 		declared_root Element
 		has_root bool
@@ -98,6 +102,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		suspended bool
 		dpi_scale f32
 		draining_tasks bool
+		render_root_surfaces bool
 	}
 
 	// DropdownPopup caches the geometry of the open dropdown list. The list is
@@ -178,6 +183,22 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	__global g_scroll_handler = ScrollFn(unsafe { nil })
 	__global g_drop_handler = DropFn(unsafe { nil })
 	__global g_window_ready_handler = WindowReadyFn(unsafe { nil })
+	type WindowEventFilter = fn (&gg.Event) bool
+	type WindowCleanupFn = fn ()
+
+	// WindowSurfaceResult describes what the host did with the window drawable.
+	pub enum WindowSurfaceResult {
+		unhandled // Draw the surface through the ordinary UI pass.
+		drawn     // Preserve the host's pixels and paint the remaining widgets over them.
+		presented // The host submitted the whole frame.
+		retry     // Ask for another frame when the drawable is temporarily unavailable.
+	}
+
+	type WindowSurfaceRenderer = fn (string, f64, gfx.Swapchain) WindowSurfaceResult
+	__global g_window_surface_renderer = WindowSurfaceRenderer(unsafe { nil })
+	__global g_window_event_filter = WindowEventFilter(unsafe { nil })
+	__global g_window_cleanup_handler = WindowCleanupFn(unsafe { nil })
+	__global g_pending_field_focus = ''
 	__global g_window_resize_handler = WindowResizeFn(unsafe { nil })
 	__global g_key_consumed = false
 	__global g_gg_app = &GgApp{}
@@ -492,6 +513,14 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	// Windows that only show UI pay nothing for this — leave it off and a
 	// hidden window suspends, as before.
 		background bool
+		gl sapp.GlDesc
+		fullscreen bool
+		borderless bool
+		// These options use the corresponding gg and Sokol capabilities when available.
+		macos_hidden_window bool
+		defer_font_init bool
+		// Render top-level surface children from the current screen layout.
+		render_root_surfaces bool
 	}
 
 // run_window_with_options opens the window with per-application control over
@@ -511,6 +540,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		}
 		g_refresh_mode = opts.refresh
 		g_background_work = opts.background
+		g_gg_app.render_root_surfaces = opts.render_root_surfaces
 		// In manual mode gg suppresses the frame callback between asks, so the
 		// scheduler's wake hook revives it whenever new work, a running
 		// animation or an expired deadline needs a frame.
@@ -526,11 +556,16 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// Choosing the font here rather than letting gg ask `fc-match` for one
 		// keeps the window legible and identical across distributions, and
 		// gives draw_text the metrics it needs to size text in points.
-		font_regular, font_bold := font_paths()
+		$for field in gg.Config.fields {
+			$if field.name == 'defer_font_init' {
+				g_gg_app.defer_font_init = opts.defer_font_init
+			}
+		}
+		font_regular, font_bold := if g_gg_app.defer_font_init { '', '' } else { font_paths() }
 		if font_regular.len > 0 {
 			g_font_metrics = font_file_metrics(font_regular) or { FontMetrics{} }
 		}
-		g_gg_app.ctx = gg.new_context(
+		mut config := gg.Config{
 			bg_color: gg.hex(0xf4f6f8)
 			font_path: font_regular
 			custom_bold_font_path: font_bold
@@ -546,6 +581,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			// messages or deadlines, and refresh_ui is not thread safe.
 			ui_mode: opts.refresh == .manual
 			create_window: true
+			fullscreen: opts.fullscreen
+			borderless_window: opts.borderless
 			window_title: opts.title
 			user_data: unsafe { voidptr(g_gg_app) }
 			init_fn: on_init
@@ -555,7 +592,20 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			enable_dragndrop: true
 			max_dropped_files: 32
 			max_dropped_file_path_length: 4096
-		)
+		}
+		$for field in gg.Config.fields {
+			$if field.name == 'defer_font_init' {
+				config = gg.Config{ ...config, defer_font_init: g_gg_app.defer_font_init }
+			}
+		}
+		g_gg_app.ctx = gg.new_context(config)
+		g_gg_app.ctx.window.gl = opts.gl
+		$for field in sapp.Desc.fields {
+			$if field.name == 'macos_hidden_window' {
+				g_gg_app.ctx.window.macos_hidden_window = opts.macos_hidden_window
+				g_gg_app.hidden_window = opts.macos_hidden_window
+			}
+		}
 		if opts.refresh == .on_demand {
 			spawn idle_keepalive_waker()
 		}
@@ -705,6 +755,22 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 
 	pub fn on_drop(handler DropFn) {
 		g_drop_handler = handler
+	}
+
+	// set_window_event_filter lets the host handle an event before widget dispatch.
+	pub fn set_window_event_filter(handler fn (&gg.Event) bool) {
+		g_window_event_filter = handler
+	}
+
+	// on_window_cleanup registers a UI-thread callback that runs before graphics teardown.
+	pub fn on_window_cleanup(handler fn ()) {
+		g_window_cleanup_handler = handler
+	}
+
+	// set_window_surface_renderer draws the first full-window surface into the
+	// drawable on gg versions that support a load pass.
+	pub fn set_window_surface_renderer(renderer WindowSurfaceRenderer) {
+		g_window_surface_renderer = renderer
 	}
 
 	// on_window_ready registers a handler called with nil inside gg's init
@@ -1151,6 +1217,12 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	}
 
 	pub fn focus(id string) {
+		if id == '' {
+			g_pending_field_focus = ''
+			g_focused_field = ''
+			invalidate_custom_paint()
+			return
+		}
 		mut focusable := false
 		for target in g_hit_targets {
 			if target.id == id && (target.text_field || target.text_area) {
@@ -1159,8 +1231,10 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			}
 		}
 		if !focusable {
+			g_pending_field_focus = id
 			return
 		}
+		g_pending_field_focus = ''
 		g_focused_field = id
 		mut editor := g_text_editors[id] or { text_editor((g_text_values[id] or { '' }).clone()) }
 		editor.set_caret(rune_len(editor.text))
@@ -1182,6 +1256,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	}
 
 	pub fn dismiss_keyboard() {
+		g_pending_field_focus = ''
 		g_focused_field = ''
 		invalidate_custom_paint()
 	}
@@ -1192,7 +1267,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		}
 		g_gg_app.scheduler.close()
 		if g_gg_app.ctx != unsafe { nil } {
-			g_gg_app.ctx.quit()
+			// The application has already decided to close.
+			sapp.quit()
 		}
 	}
 
@@ -1413,9 +1489,21 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	}
 
 	fn on_cleanup(app &GgApp) {
+		for _, texture in g_gl_surface_textures {
+			release_gl_surface_texture(texture)
+		}
+		g_gl_surface_textures.clear()
+		g_gl_surface_requests.clear()
+		mut state := unsafe { app }
+		if state.surface_copy_pipeline.release != unsafe { nil } {
+			state.surface_copy_pipeline.release()
+			state.surface_copy_pipeline = ImmediateSurfacePipeline{}
+		}
+		if g_window_cleanup_handler != unsafe { nil } {
+			g_window_cleanup_handler()
+		}
 		mut scheduler := app.scheduler
 		scheduler.close()
-		mut state := unsafe { app }
 		state.ctx = unsafe { nil }
 		state.declared_root = Element{}
 		state.has_root = false
@@ -1423,6 +1511,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		reset_widget_animations()
 		g_tooltip = TooltipState{}
 		g_touch = TouchState{}
+		g_pending_field_focus = ''
 	}
 
 	// The next visual deadline is replaced after every frame. A canceled hover,
@@ -1524,7 +1613,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 				after(f64(deadline - now) / 1000.0, fn () {})
 			}
 		}
-		if !text_measurement_exact() && ctx.font_inited {
+		if !text_measurement_exact() && (ctx.font_inited || app.defer_font_init) {
 			// Text is measured from the first frame with fonts and their symbol
 			// fallbacks in place; measured earlier, a glyph only a fallback face
 			// has, such as ⌘, was cached as the width of an empty box.
@@ -1549,14 +1638,48 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// The animation pass returns the tree the build just validated with
 		// animation properties merged in: it keeps every id, key and child, so
 		// revalidating the result would rescan the tree for no new information.
-		root := apply_custom_widget_animations(app.declared_root)
+		mut root := apply_custom_widget_animations(app.declared_root)
 		// Animation callbacks are user code and may close or suspend the window.
 		if app.scheduler.is_closed() || app.suspended || (app.iconified && !g_background_work) {
 			return
 		}
 		// Image resources must be available before starting the GPU pass.
 		preload_images(root)
-		if voidptr(g_gl_surface_renderer) != unsafe { nil } {
+		mut window_pass := gg.EndOptions{}
+		mut surface_result := WindowSurfaceResult.unhandled
+		if g_window_surface_renderer != unsafe { nil } && !app.iconified
+			&& root.kind == .screen && root.children.len > 0 && menu_bar_height() == 0 {
+			first := root.children[0]
+			if first.kind == .opengl && !first.hidden
+				&& first.frame == rect(0, 0, layout_window_width(ctx), layout_window_height(ctx)) {
+				$for field in gg.EndOptions.fields {
+					$if field.name == 'swapchain' {
+						swapchain := sapp.glue_swapchain()
+						surface_result = g_window_surface_renderer(first.id, f64(ctx.scale), swapchain)
+						if surface_result == .drawn {
+							window_pass = gg.EndOptions{ how: .load, swapchain: swapchain }
+							root = Element{ ...root, box: BoxStyle{ ...root.box, transparent: true } }
+						}
+					}
+				}
+				if surface_result == .retry {
+					app.scheduler.invalidate(.paint)
+					return
+				}
+			}
+		}
+		if app.render_root_surfaces && root.kind == .screen {
+			// Register the current layout before rendering or pruning its textures.
+			g_opengl_surface_frames.clear()
+			top := menu_bar_height()
+			for child in root.children {
+				if child.kind == .opengl && !child.hidden && child.id != '' {
+					frame := child.frame
+					register_gl_surface(child.id, frame.x, frame.y + top, frame.width, frame.height)
+				}
+			}
+		}
+		if surface_result == .unhandled && voidptr(g_gl_surface_renderer) != unsafe { nil } {
 			for id, frame in g_opengl_surface_frames {
 				g_gl_surface_renderer(id, frame, f64(ctx.scale), layout_window_height(ctx))
 			}
@@ -1589,6 +1712,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			top := menu_bar_height()
 			render_element(ctx, root, 0, top, rect(0, top, layout_window_width(ctx),
 				layout_window_height(ctx) - top), '')
+			if g_pending_field_focus != '' {
+				focus(g_pending_field_focus)
+			}
 			if g_open_dropdown.len > 0 {
 				if g_dropdown_popup.mounted {
 					draw_dropdown_popup(ctx)
@@ -1607,7 +1733,12 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// The atlas needs no flush here: gg's fontstash callbacks copy every
 		// rasterized glyph region the moment it lands (update_image_region),
 		// so nothing of this frame is left pending on the GPU side.
-		ctx.end()
+		if surface_result == .presented || app.hidden_window {
+			// Keep layout and input registrations while skipping the window pass.
+			im_discard_window_draws(ctx, surface_result == .presented)
+		} else {
+			ctx.end(window_pass)
+		}
 		app.scheduler.record_draw()
 		// A hidden background window drew into its surfaces but presents
 		// nothing: the swap would land in an unmapped window and only spend
@@ -1764,6 +1895,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// All input can affect local interaction or invoke application handlers.
 		// Legacy builds remain complete; paint-only setters/deadlines reuse root.
 		state.scheduler.invalidate(.build)
+		if g_window_event_filter != unsafe { nil } && g_window_event_filter(e) {
+			return
+		}
 		match e.typ {
 			.mouse_down {
 				pointer_press_at(f64(e.mouse_x), f64(e.mouse_y), int(e.mouse_button))
@@ -4111,7 +4245,8 @@ fn page_focused_text_area(direction int) {
 			gl_texture: request.gl_texture
 			width:      request.width
 			height:     request.height
-			image:      gfx.make_image(&desc)
+			borrowed:   request.image_id != 0
+			image:      if request.image_id == 0 { gfx.make_image(&desc) } else { gfx.Image{id: request.image_id} }
 			sampler:    gfx.make_sampler(&gfx.SamplerDesc{
 				min_filter: .linear
 				mag_filter: .linear
@@ -4122,8 +4257,18 @@ fn page_focused_text_area(direction int) {
 	}
 
 	fn release_gl_surface_texture(tex GlSurfaceTexture) {
-		gfx.destroy_image(tex.image)
+		if !tex.borrowed { gfx.destroy_image(tex.image) }
 		gfx.destroy_sampler(tex.sampler)
+	}
+
+	// clear_surface_image drops the window's reference before the producer
+	// releases its image. Call on the window thread between render passes.
+	pub fn clear_surface_image(id string) {
+		g_gl_surface_requests.delete(id)
+		if texture := g_gl_surface_textures[id] {
+			release_gl_surface_texture(texture)
+			g_gl_surface_textures.delete(id)
+		}
 	}
 
 	// sync_gl_surface_textures runs before each frame, outside its render pass. It drops
@@ -4142,8 +4287,12 @@ fn page_focused_text_area(direction int) {
 			}
 		}
 		for id, request in g_gl_surface_requests {
+			if request.image_id != 0 && g_gg_app.surface_copy_pipeline.load == unsafe { nil } {
+				g_gg_app.surface_copy_pipeline = im_make_surface_pipeline(g_gg_app.ctx)
+			}
 			if current := g_gl_surface_textures[id] {
-				if current.gl_texture == request.gl_texture && current.width == request.width
+				if current.gl_texture == request.gl_texture && current.borrowed == (request.image_id != 0)
+					&& (!current.borrowed || current.image.id == request.image_id) && current.width == request.width
 					&& current.height == request.height {
 					continue
 				}
@@ -4153,8 +4302,8 @@ fn page_focused_text_area(direction int) {
 		}
 	}
 
-	// draw_gl_surface_quad draws the texture over the element's frame. Texture rows run
-	// bottom-up, so the top edge of the frame takes the texture's top row at v = 1.
+	// draw_gl_surface_quad draws the texture over the element's frame. GL textures
+	// start at the bottom row and borrowed Sokol images start at the top row.
 	// The renderer takes framebuffer pixels, the way gg's own draw helpers hand
 	// it them: each layout coordinate is multiplied by the context's scale.
 	// Skipping that drew the surface at 1/scale of its frame.
@@ -4166,15 +4315,23 @@ fn page_focused_text_area(direction int) {
 		y0 := y * s
 		x1 := x0 + f64(tex.width)
 		y1 := y0 + f64(tex.height)
+		if tex.borrowed {
+			g_gg_app.surface_copy_pipeline.load()
+		}
 		im_enable_texture(ctx)
 		im_texture(ctx, tex.image, tex.sampler)
 		im_begin_quads(ctx)
-		im_v2f_t2f_c4f(ctx, f32(x0), f32(y0), 0, 1, 1, 1, 1, 1)
-		im_v2f_t2f_c4f(ctx, f32(x1), f32(y0), 1, 1, 1, 1, 1, 1)
-		im_v2f_t2f_c4f(ctx, f32(x1), f32(y1), 1, 0, 1, 1, 1, 1)
-		im_v2f_t2f_c4f(ctx, f32(x0), f32(y1), 0, 0, 1, 1, 1, 1)
+		top := if tex.borrowed { f32(0) } else { f32(1) }
+		bottom := 1 - top
+		im_v2f_t2f_c4f(ctx, f32(x0), f32(y0), 0, top, 1, 1, 1, 1)
+		im_v2f_t2f_c4f(ctx, f32(x1), f32(y0), 1, top, 1, 1, 1, 1)
+		im_v2f_t2f_c4f(ctx, f32(x1), f32(y1), 1, bottom, 1, 1, 1, 1)
+		im_v2f_t2f_c4f(ctx, f32(x0), f32(y1), 0, bottom, 1, 1, 1, 1)
 		im_end(ctx)
 		im_disable_texture(ctx)
+		if tex.borrowed {
+			im_pop_pipeline(ctx)
+		}
 	}
 
 	fn draw_cached_image(ctx &gg.Context, path string, x f64, y f64, width f64, height f64, rotation f64) bool {
@@ -4341,12 +4498,10 @@ fn page_focused_text_area(direction int) {
 		if w <= 0 || h <= 0 {
 			return
 		}
-		r := math.max(0.0, math.min(radius, math.min(w, h) / 2))
 		scale_factor := f64(ctx.scale)
-		segments := int(math.min(math.max(math.sqrt(r * scale_factor) * 1.5, 2), 16))
 		mut points := unsafe { g_outline_points }
 		points.clear()
-		rounded_outline(mut points, x, y, w, h, r, segments)
+		window_solid_outline(mut points, rect(x, y, w, h), radius, scale_factor)
 		unsafe {
 			g_outline_points = points
 		}
@@ -4603,6 +4758,13 @@ fn page_focused_text_area(direction int) {
 		}
 	}
 
+	// window_solid_outline appends the points used to paint a solid round box.
+	pub fn window_solid_outline(mut points []f64, frame Rect, radius f64, scale f64) {
+		r := math.max(0.0, math.min(radius, math.min(frame.width, frame.height) / 2))
+		segments := int(math.min(math.max(math.sqrt(r * scale) * 1.5, 2), 16))
+		rounded_outline(mut points, frame.x, frame.y, frame.width, frame.height, r, segments)
+	}
+
 	// rounded_outline lists points around a rounded rectangle, clockwise from the
 	// start of its top-left corner, with the same count whatever the radius so
 	// an outer and an inner outline pair up point for point.
@@ -4761,12 +4923,31 @@ fn page_focused_text_area(direction int) {
 		draw_rect(ctx, bar.thumb.x, bar.thumb.y, bar.thumb.width, bar.thumb.height, thumb, 2.5)
 	}
 
+	fn initialize_window_fonts() {
+		$for method in gg.Context.methods {
+			$if method.name == 'init_font' {
+				mut ctx := g_gg_app.ctx
+				if ctx == unsafe { nil } || ctx.font_inited || !g_gg_app.defer_font_init {
+					return
+				}
+				regular, bold := font_paths()
+				if regular.len > 0 {
+					g_font_metrics = font_file_metrics(regular) or { FontMetrics{} }
+				}
+				ctx.config = gg.Config{ ...ctx.config, font_path: regular, custom_bold_font_path: bold }
+				ctx.init_font()
+				ensure_symbol_fallbacks(ctx)
+			}
+		}
+	}
+
 	// text_font_file resolves a declared family to the file fontstash has to
 	// load. gg reads TextCfg.family as a path and, when it cannot read one,
 	// returns without touching the font state at all, leaving the string drawn
 	// in whatever the previous element used. An unknown family therefore has to
 	// come back empty so the default font is used instead.
 	fn text_font_file(family string, bold bool, italic bool) string {
+		initialize_window_fonts()
 		if family.len == 0 {
 			// gg draws the default font's regular and bold faces itself, but has no
 			// italic of it, and bold italic came out bold only: those come from the
