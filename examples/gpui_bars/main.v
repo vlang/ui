@@ -102,100 +102,98 @@ fn (mut app Demo) set_menu(id string, value ui2.DropdownMenuState) {
 }
 
 fn menu_items(app &Demo, id string) []ui2.DropdownMenuItem {
-	return match id {
-		'menu-file' {
-			[
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('new', 'New')
-					icon:     'doc.badge.plus'
-					shortcut: 'cmd+n'
-				},
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('open', 'Open…')
-					icon:     'folder'
-					shortcut: 'cmd+o'
-				},
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('save', 'Save')
-					icon:     'square.and.arrow.down'
-					shortcut: 'cmd+s'
-				},
-				ui2.dropdown_menu_separator(),
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('quit', 'Quit')
-					icon:     'power'
-					shortcut: 'cmd+q'
-				},
-			]
-		}
-		'menu-edit' {
-			[
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('undo', 'Undo')
-					shortcut: 'cmd+z'
-				},
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('redo', 'Redo')
-					shortcut: 'cmd+shift+z'
-				},
-				ui2.dropdown_menu_separator(),
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('cut', 'Cut')
-					icon:     'scissors'
-					shortcut: 'cmd+x'
-				},
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('copy', 'Copy')
-					icon:     'doc.on.doc'
-					shortcut: 'cmd+c'
-				},
-			]
-		}
-		'menu-view' {
-			[
-				ui2.dropdown_menu_checkbox('show-toolbar', 'Show toolbar', app.show_toolbar),
-				ui2.dropdown_menu_checkbox('show-status', 'Show status bar', app.show_status),
-				ui2.dropdown_menu_separator(),
-				ui2.dropdown_menu_radio('light', 'Light', !app.dark),
-				ui2.dropdown_menu_radio('dark', 'Dark', app.dark),
-			]
-		}
-		'menu-insert' {
-			[
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('image', 'Image…')
-					icon: 'photo'
-				},
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('table', 'Table')
-					icon: 'tablecells'
-				},
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('link', 'Link')
-					icon:     'link'
-					shortcut: 'cmd+k'
-				},
-			]
-		}
-		else {
-			[
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('export', 'Export as PDF')
-					icon: 'doc.badge.arrow.up'
-				},
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('print', 'Print…')
-					icon:     'printer'
-					shortcut: 'cmd+p'
-				},
-				ui2.dropdown_menu_separator(),
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('info', 'Document info')
-					icon: 'info.circle'
-				},
-			]
-		}
+	// Named returns avoid a V 0.5.2 C-backend bug: array literals containing
+	// struct spreads inside a match expression generate malformed C.
+	if id == 'menu-file' {
+		return [
+			ui2.DropdownMenuItem{
+				...ui2.dropdown_menu_item('new', 'New')
+				icon:     'doc.badge.plus'
+				shortcut: 'cmd+n'
+			},
+			ui2.DropdownMenuItem{
+				...ui2.dropdown_menu_item('open', 'Open…')
+				icon:     'folder'
+				shortcut: 'cmd+o'
+			},
+			ui2.DropdownMenuItem{
+				...ui2.dropdown_menu_item('save', 'Save')
+				icon:     'square.and.arrow.down'
+				shortcut: 'cmd+s'
+			},
+			ui2.dropdown_menu_separator(),
+			ui2.DropdownMenuItem{
+				...ui2.dropdown_menu_item('quit', 'Quit')
+				icon:     'power'
+				shortcut: 'cmd+q'
+			},
+		]
 	}
+	if id == 'menu-edit' {
+		return [
+			ui2.DropdownMenuItem{
+				...ui2.dropdown_menu_item('undo', 'Undo')
+				shortcut: 'cmd+z'
+			},
+			ui2.DropdownMenuItem{
+				...ui2.dropdown_menu_item('redo', 'Redo')
+				shortcut: 'cmd+shift+z'
+			},
+			ui2.dropdown_menu_separator(),
+			ui2.DropdownMenuItem{
+				...ui2.dropdown_menu_item('cut', 'Cut')
+				icon:     'scissors'
+				shortcut: 'cmd+x'
+			},
+			ui2.DropdownMenuItem{
+				...ui2.dropdown_menu_item('copy', 'Copy')
+				icon:     'doc.on.doc'
+				shortcut: 'cmd+c'
+			},
+		]
+	}
+	if id == 'menu-view' {
+		return [
+			ui2.dropdown_menu_checkbox('show-toolbar', 'Show toolbar', app.show_toolbar),
+			ui2.dropdown_menu_checkbox('show-status', 'Show status bar', app.show_status),
+			ui2.dropdown_menu_separator(),
+			ui2.dropdown_menu_radio('light', 'Light', !app.dark),
+			ui2.dropdown_menu_radio('dark', 'Dark', app.dark),
+		]
+	}
+	if id == 'menu-insert' {
+		return [
+			ui2.DropdownMenuItem{
+				...ui2.dropdown_menu_item('image', 'Image…')
+				icon: 'photo'
+			},
+			ui2.DropdownMenuItem{
+				...ui2.dropdown_menu_item('table', 'Table')
+				icon: 'tablecells'
+			},
+			ui2.DropdownMenuItem{
+				...ui2.dropdown_menu_item('link', 'Link')
+				icon:     'link'
+				shortcut: 'cmd+k'
+			},
+		]
+	}
+	return [
+		ui2.DropdownMenuItem{
+			...ui2.dropdown_menu_item('export', 'Export as PDF')
+			icon: 'doc.badge.arrow.up'
+		},
+		ui2.DropdownMenuItem{
+			...ui2.dropdown_menu_item('print', 'Print…')
+			icon:     'printer'
+			shortcut: 'cmd+p'
+		},
+		ui2.dropdown_menu_separator(),
+		ui2.DropdownMenuItem{
+			...ui2.dropdown_menu_item('info', 'Document info')
+			icon: 'info.circle'
+		},
+	]
 }
 
 // A menu-bar button: a command whose action opens a dropdown menu, drawn

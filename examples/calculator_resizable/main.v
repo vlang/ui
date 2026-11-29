@@ -75,17 +75,14 @@ fn format_number(value f64) string {
 }
 
 fn apply_operator(left f64, right f64, operator string) ?f64 {
+	if operator == '÷' && right == 0 {
+		return none
+	}
 	result := match operator {
 		'+' { left + right }
 		'-' { left - right }
 		'*' { left * right }
-		'÷' {
-			if right == 0 {
-				return none
-			} else {
-				left / right
-			}
-		}
+		'÷' { left / right }
 		'^' { math.pow(left, right) }
 		else {
 			return none

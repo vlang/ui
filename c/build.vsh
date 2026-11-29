@@ -69,11 +69,14 @@ source := if mode == 'test' {
 } else {
 	os.join_path(root, 'examples', 'counter_c', 'main.c')
 }
-output := os.join_path(build_dir, match mode {
-	'test' { 'api_test' }
-	'smoke' { 'window_test' }
-	else { 'counter' }
-}) + $if windows { '.exe' } $else { '' }
+output_name := if mode == 'test' {
+	'api_test'
+} else if mode == 'smoke' {
+	'window_test'
+} else {
+	'counter'
+}
+output := os.join_path(build_dir, output_name) + $if windows { '.exe' } $else { '' }
 mut compile := [cc, '-std=c99', '-Wall', '-Wextra', '-Werror', '-I', os.join_path(root, 'c'), source,
 	link_library]
 compile << runtime_flags

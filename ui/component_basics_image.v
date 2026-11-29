@@ -103,15 +103,15 @@ pub fn image_fit_rect(fit ImageFit, width f64, height f64, natural_width f64, na
 		return rect(0, 0, width, height)
 	}
 	contain := math.min(width / natural_width, height / natural_height)
-	scale := match fit {
+	scale_factor := match fit {
 		.contain { contain }
 		.cover { math.max(width / natural_width, height / natural_height) }
 		.scale_down { math.min(contain, 1.0) }
 		.none { 1.0 }
 		.fill { 1.0 }
 	}
-	drawn_w := natural_width * scale
-	drawn_h := natural_height * scale
+	drawn_w := natural_width * scale_factor
+	drawn_h := natural_height * scale_factor
 	px := basics_clamp(if component_finite(position_x) { position_x } else { 0.5 }, 0, 1)
 	py := basics_clamp(if component_finite(position_y) { position_y } else { 0.5 }, 0, 1)
 	return rect((width - drawn_w) * px, (height - drawn_h) * py, drawn_w, drawn_h)
@@ -167,23 +167,23 @@ fn image_size_checked(width i64, height i64) ?ImageSize {
 }
 
 fn basics_be32(b []u8, at int) i64 {
-	return (i64(b[at]) << 24) | (i64(b[at + 1]) << 16) | (i64(b[at + 2]) << 8) | i64(b[at + 3])
+	return i64((u64(b[at]) << 24) | (u64(b[at + 1]) << 16) | (u64(b[at + 2]) << 8) | u64(b[at + 3]))
 }
 
 fn basics_be16(b []u8, at int) i64 {
-	return (i64(b[at]) << 8) | i64(b[at + 1])
+	return i64((u64(b[at]) << 8) | u64(b[at + 1]))
 }
 
 fn basics_le16(b []u8, at int) i64 {
-	return i64(b[at]) | (i64(b[at + 1]) << 8)
+	return i64(u64(b[at]) | (u64(b[at + 1]) << 8))
 }
 
 fn basics_le24(b []u8, at int) i64 {
-	return i64(b[at]) | (i64(b[at + 1]) << 8) | (i64(b[at + 2]) << 16)
+	return i64(u64(b[at]) | (u64(b[at + 1]) << 8) | (u64(b[at + 2]) << 16))
 }
 
 fn basics_le32(b []u8, at int) i64 {
-	return i64(b[at]) | (i64(b[at + 1]) << 8) | (i64(b[at + 2]) << 16) | (i64(b[at + 3]) << 24)
+	return i64(u64(b[at]) | (u64(b[at + 1]) << 8) | (u64(b[at + 2]) << 16) | (u64(b[at + 3]) << 24))
 }
 
 // image_webp_size reads the first chunk of a WebP file: lossy (VP8), lossless
@@ -198,11 +198,11 @@ fn image_webp_size(head []u8) ?ImageSize {
 			if head[20] != 0x2f {
 				return none
 			}
-			b1 := i64(head[22])
-			b2 := i64(head[23])
-			b3 := i64(head[24])
-			width := 1 + (i64(head[21]) | ((b1 & 0x3f) << 8))
-			height := 1 + ((b1 >> 6) | (b2 << 2) | ((b3 & 0x0f) << 10))
+			b1 := u64(head[22])
+			b2 := u64(head[23])
+			b3 := u64(head[24])
+			width := i64(1 + (u64(head[21]) | ((b1 & 0x3f) << 8)))
+			height := i64(1 + ((b1 >> 6) | (b2 << 2) | ((b3 & 0x0f) << 10)))
 			return image_size_checked(width, height)
 		}
 		'VP8X' {

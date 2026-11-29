@@ -333,6 +333,7 @@ fn people_config(state &Gallery) ui2.DataTableConfig {
 		total += person.amount
 		progress += person.progress
 	}
+	total_millions := total / 1e6
 	range := ui2.data_table_layout(ui2.DataTableConfig{
 		frame:     people_frame()
 		columns:   columns
@@ -362,7 +363,7 @@ fn people_config(state &Gallery) ui2.DataTableConfig {
 						text: '${count_text(count)} people'
 						bold: true
 					}, ui2.TableCell{}, ui2.TableCell{}, ui2.TableCell{}, ui2.TableCell{
-						text: '$${total / 1e6:.2f}M'
+						text: '$${total_millions:.2f}M'
 						bold: true
 					}, ui2.TableCell{
 						text: 'average ${int(progress / f64(state.people.len))}%'

@@ -1,4 +1,4 @@
-module ui2_c
+module c
 
 import ui2
 
@@ -6,7 +6,7 @@ $if !macos && !windows && !linux {
 	$compile_error('the C shared library currently supports macOS, Windows and Linux')
 }
 
-#define UI2_IMPLEMENTATION
+#flag -DUI2_IMPLEMENTATION
 #include "@VMODROOT/c/ui2.h"
 #include <string.h>
 
@@ -298,68 +298,68 @@ pub fn create(kind int, id &char, x f64, y f64, width f64, height f64) &C.ui2_no
 
 @[export: 'ui2_add']
 pub fn add(parent &C.ui2_node, child &C.ui2_node) {
-	mut p := node(parent) or { return }
-	mut c := node(child) or { return }
+	mut p := unsafe { node(parent) or { return } }
+	mut child_node := unsafe { node(child) or { return } }
 	if p.element.kind !in [.screen, .view, .scroll] {
 		fail('only screens, views and scrolls can have children')
 		return
 	}
-	if c.parent != unsafe { nil } || c.element.kind == .screen {
+	if child_node.parent != unsafe { nil } || child_node.element.kind == .screen {
 		fail('a widget may have only one parent and screens must be roots')
 		return
 	}
 	mut ancestor := p
 	for {
-		if ancestor == c {
+		if ancestor == child_node {
 			fail('widget tree contains a cycle')
 			return
 		}
 		if ancestor.parent == unsafe { nil } { break }
 		ancestor = unsafe { &Node(ancestor.parent) }
 	}
-	c.parent = voidptr(p)
-	p.children << c
+	child_node.parent = voidptr(p)
+	p.children << child_node
 }
 
 @[export: 'ui2_set_text']
 pub fn set_text(handle &C.ui2_node, text &char) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	n.element = ui2.Element{ ...n.element, text: input(text) }
 }
 
 @[export: 'ui2_set_key']
 pub fn set_key(handle &C.ui2_node, key &char) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	n.element = ui2.Element{ ...n.element, key: input(key) }
 }
 
 @[export: 'ui2_set_action']
 pub fn set_action(handle &C.ui2_node, action &char) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	n.element = ui2.Element{ ...n.element, action_id: input(action) }
 }
 
 @[export: 'ui2_set_tooltip']
 pub fn set_tooltip(handle &C.ui2_node, tooltip &char) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	n.element = ui2.Element{ ...n.element, tooltip: input(tooltip) }
 }
 
 @[export: 'ui2_set_placeholder']
 pub fn set_placeholder(handle &C.ui2_node, placeholder &char) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	n.element = ui2.Element{ ...n.element, placeholder: input(placeholder) }
 }
 
 @[export: 'ui2_set_image']
 pub fn set_image(handle &C.ui2_node, path &char) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	n.element = ui2.Element{ ...n.element, image_path: input(path) }
 }
 
 @[export: 'ui2_set_box_style']
 pub fn set_box_style(handle &C.ui2_node, style &C.ui2_box_style) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	if style == unsafe { nil } {
 		fail('box style is required')
 		return
@@ -381,7 +381,7 @@ pub fn set_box_style(handle &C.ui2_node, style &C.ui2_box_style) {
 
 @[export: 'ui2_set_text_style']
 pub fn set_text_style(handle &C.ui2_node, style &C.ui2_text_style) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	if style == unsafe { nil } {
 		fail('text style is required')
 		return
@@ -410,7 +410,7 @@ pub fn set_text_style(handle &C.ui2_node, style &C.ui2_text_style) {
 
 @[export: 'ui2_set_flags']
 pub fn set_flags(handle &C.ui2_node, flags u32) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	n.element = ui2.Element{
 		...n.element
 		native_style:          flags & 1 != 0
@@ -428,13 +428,13 @@ pub fn set_flags(handle &C.ui2_node, flags u32) {
 
 @[export: 'ui2_set_checked']
 pub fn set_checked(handle &C.ui2_node, checked int) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	n.element = ui2.Element{ ...n.element, checked: checked != 0 }
 }
 
 @[export: 'ui2_set_scroll_mode']
 pub fn set_scroll_mode(handle &C.ui2_node, mode int) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	if mode < 0 || mode > 2 {
 		fail('unknown scroll mode')
 		return
@@ -444,7 +444,7 @@ pub fn set_scroll_mode(handle &C.ui2_node, mode int) {
 
 @[export: 'ui2_set_slider']
 pub fn set_slider(handle &C.ui2_node, value f64, min f64, max f64, step f64, vertical int) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	if max < min || step < 0 {
 		fail('invalid slider range or step')
 		return
@@ -461,7 +461,7 @@ pub fn set_slider(handle &C.ui2_node, value f64, min f64, max f64, step f64, ver
 
 @[export: 'ui2_add_option']
 pub fn add_option(handle &C.ui2_node, text &char) {
-	mut n := node(handle) or { return }
+	mut n := unsafe { node(handle) or { return } }
 	if n.element.kind != .dropdown {
 		fail('options require a dropdown')
 		return

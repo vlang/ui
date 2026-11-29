@@ -8,7 +8,7 @@ $if ui2_custom_rendering ? {
 	fn C.IsZoomed(voidptr) i32
 	fn C.SetForegroundWindow(voidptr) i32
 	fn C.ReleaseCapture() i32
-	fn C.SendMessageW(voidptr, u32, usize, isize) int
+	fn C.SendMessageW(voidptr, u32, u32, int) int
 
 	// Window hosting operations; UI2's shared V elements own chrome behavior.
 	pub fn embedded_host_action(action string) {
@@ -27,7 +27,7 @@ $if ui2_custom_rendering ? {
 			'zoom' { C.ShowWindow(window, if C.IsZoomed(window) != 0 { i32(9) } else { i32(3) }) }
 			'drag' {
 				C.ReleaseCapture()
-				C.SendMessageW(window, 0x00a1, 2, 0)
+				C.SendMessageW(window, 0x00a1, u32(2), 0)
 			}
 			else {}
 		}

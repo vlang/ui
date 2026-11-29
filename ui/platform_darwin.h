@@ -18,4 +18,11 @@ static inline void ui2_platform_perform_feedback(void* performer, long long patt
 		pattern, performance_time);
 }
 
+// The vlib/macos bridge shipped with V 0.5.2 has no BOOL-returning sender that
+// accepts an object argument, which -[NSWorkspace openURL:] needs.
+static inline bool ui2_platform_open_url(void* workspace, void* url) {
+	return ((bool (*)(void*, void*, void*))objc_msgSend)(
+		workspace, sel_registerName("openURL:"), url);
+}
+
 #endif

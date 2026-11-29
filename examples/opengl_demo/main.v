@@ -3,10 +3,16 @@ import time
 import ui2
 import sokol.gfx
 
-#flag -lGL
-#flag -DGL_GLEXT_PROTOTYPES
-#include <GL/gl.h>
-#include <GL/glext.h>
+// The example declares every GL entry point it uses itself. Including the
+// system glext.h with GL_GLEXT_PROTOTYPES would redeclare sokol's function
+// pointers and break the build on Windows.
+$if windows {
+	#flag -lopengl32
+	#include <GL/gl.h>
+} $else {
+	#flag -lGL
+	#include <GL/gl.h>
+}
 
 const gl_color_buffer_bit = 0x00004000
 const gl_texture_2d = 0x0de1
@@ -101,10 +107,16 @@ fn main() {
 	ui2.set_gl_surface_renderer(fn [mut surface] (id string, frame ui2.Rect, scale f64, height f64) {
 		surface.draw(id, frame, scale, height)
 	})
-	ui2.run_window_with_options(ui2.WindowOptions{
-		title: 'OpenGL Surface'
-		width: 400
-		height: 500
-		refresh: .continuous
-	}, build, fn (_ string) {})
+	// WindowOptions and the GL surface loop belong to the immediate backend,
+	// which is only compiled in for custom rendering on Windows and macOS.
+	$if (windows || macos) && !ui2_custom_rendering ? {
+		ui2.run_window('OpenGL Surface', 400, 500, build, fn (_ string) {})
+	} $else {
+		ui2.run_window_with_options(ui2.WindowOptions{
+			title: 'OpenGL Surface'
+			width: 400
+			height: 500
+			refresh: .continuous
+		}, build, fn (_ string) {})
+	}
 }

@@ -919,8 +919,10 @@ pub fn questionnaire(config QuestionnaireConfig) !Element {
 		stack_height = el.frame.height
 	}
 	scroll_part := questionnaire_scroll_part(config, resolved)
-	children << if stack_height > body_frame.height + 0.5 {
-		Element{
+	// An explicit if avoids a V 0.5.2 C-backend bug with struct spreads in both
+	// arms of a ternary used directly as an array append argument.
+	if stack_height > body_frame.height + 0.5 {
+		children << Element{
 			...scroll(component_part_id(config.id, scroll_part), body_frame, config.theme.background,
 				[
 					view('', rect(0, 0, width, stack_height), BoxStyle{ transparent: true }, items),
@@ -931,7 +933,7 @@ pub fn questionnaire(config QuestionnaireConfig) !Element {
 			key: scroll_part
 		}
 	} else {
-		Element{
+		children << Element{
 			...view('', body_frame, BoxStyle{ transparent: true }, items)
 			key: 'body'
 		}
