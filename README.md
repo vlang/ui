@@ -36,6 +36,11 @@ v -d ui2_custom_rendering run examples/users/main.v
 `uikit/`, `windows/`, and `linux/` through the `subdirs` field of `v.mod`, and
 older compilers ignore that field. Run `v up` if `import ui2` fails.
 
+`v.mod` also declares `value_semantics: true`: ui2 is written for V's value
+semantics, so programs built with `-ownership` can import it like the standard
+library, without move checks inside ui2. Compilers older than V commit
+`e83d5a08` (2026-12-09) cannot read that field; update V if `import ui2` fails.
+
 FreeBSD, OpenBSD, NetBSD, and DragonFlyBSD share the custom `gg` renderer with
 Linux, drawing through X11: the X11 client libraries (`libX11`, `libXcursor`,
 `libXi`, `libXrandr`) and OpenGL have to be installed, and stock V's sokol
