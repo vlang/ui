@@ -4,7 +4,7 @@ module ui2
 // framework's remote commands and Now Playing info through the Objective-C
 // runtime, so it needs no link flags.
 $if macos || ios {
-	#flag -I @VMODROOT/ui
+	#flag -I @VMODROOT/core
 	#include "audio_apple.h"
 
 	fn C.ui2_audio_play(path &char) int

@@ -6,7 +6,7 @@ module ui2
 // menu attached.
 //
 // Like embed_test.v these live at the module root: V resolves a module root from
-// the input file's directory, so a test under windows/ cannot see ui/, where the
+// the input file's directory, so a test under windows/ cannot see core/, where the
 // menu and tray declarations and their accessors live.
 
 // The declaration layer is portable: set_menu_bar records what it was given and

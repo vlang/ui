@@ -7,9 +7,9 @@ freeform answer, free-text questions, required and custom validation, skipping,
 conditional questions, progress, keyboard shortcuts and submission.
 
 The model (schema, state, answers, visibility, validation, navigation and the
-commands) is in `ui/component_questionnaire.v`; action ids, decoders, keyboard
-handling and the dialog helpers are in `ui/component_questionnaire_input.v`;
-drawing is in `ui/component_questionnaire_view.v`. `ui/component_questionnaire_test.v`
+commands) is in `core/component_questionnaire.v`; action ids, decoders, keyboard
+handling and the dialog helpers are in `core/component_questionnaire_input.v`;
+drawing is in `core/component_questionnaire_view.v`. `core/component_questionnaire_test.v`
 covers the rules, and `examples/gpui_questionnaire/main.v` is a product
 feedback survey with a conditional follow-up, a limited multi-select, "other"
 answers, a validated free-text question, progress, a summary after submit, a

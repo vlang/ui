@@ -224,10 +224,10 @@ are not part of this port.
 With V 0.5.2+ and the repository's normal native dependencies installed:
 
 ```sh
-v test ui/component_catalog_test.v
+v test core/component_catalog_test.v
 v run examples/component_catalog/main.v
 # macOS/Windows custom renderer:
-v -d ui2_custom_rendering test ui/component_catalog_test.v
+v -d ui2_custom_rendering test core/component_catalog_test.v
 v -d ui2_custom_rendering run examples/component_catalog/main.v
 ```
 

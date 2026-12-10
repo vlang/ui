@@ -9,12 +9,12 @@ Files:
 
 | File | What |
 | --- | --- |
-| `ui/component_speech.v` | Statuses, events, `SpeechSink`, the `SpeechRecognizer` interface, the level meter, the pure state machine `SpeechSessionState`, `SpeechSession`, phrase joining and the "dictate into a field" helpers |
-| `ui/component_speech_view.v` | `speech_button`, `speech_waveform`, `speech_indicator` and their decoders |
-| `ui/component_speech_script.v` | `ScriptedSpeechRecognizer` and `speech_script`, for demos and tests |
-| `ui/speech.v` | `SystemSpeechRecognizer`, the platform recognizer, in V |
-| `ui/speech_darwin.v`, `ui/speech_darwin.h` | The macOS bridge to `SFSpeechRecognizer` (plain C through the Objective-C runtime) |
-| `ui/speech_default.c.v`, `ui/speech_windows.c.v`, `ui/speech_ios.v` | Linux, the BSDs, Android, Windows and iOS: no system recognizer, with the reason |
+| `core/component_speech.v` | Statuses, events, `SpeechSink`, the `SpeechRecognizer` interface, the level meter, the pure state machine `SpeechSessionState`, `SpeechSession`, phrase joining and the "dictate into a field" helpers |
+| `core/component_speech_view.v` | `speech_button`, `speech_waveform`, `speech_indicator` and their decoders |
+| `core/component_speech_script.v` | `ScriptedSpeechRecognizer` and `speech_script`, for demos and tests |
+| `core/speech.v` | `SystemSpeechRecognizer`, the platform recognizer, in V |
+| `core/speech_darwin.v`, `core/speech_darwin.h` | The macOS bridge to `SFSpeechRecognizer` (plain C through the Objective-C runtime) |
+| `core/speech_default.c.v`, `core/speech_windows.c.v`, `core/speech_ios.v` | Linux, the BSDs, Android, Windows and iOS: no system recognizer, with the reason |
 
 Parts are adapted from GPUI Kit under Apache-2.0 (see the file headers):
 the session lifecycle and the level meter of `speech/state.rs` and
@@ -228,7 +228,7 @@ complete, small implementation.
 
 ### macOS
 
-The bridge (`ui/speech_darwin.h`) is plain C over the Objective-C runtime, so it
+The bridge (`core/speech_darwin.h`) is plain C over the Objective-C runtime, so it
 builds with tcc as well as clang (and as ARC Objective-C in custom-rendered
 builds). Results arrive through a delegate class built at run time
 (`SFSpeechRecognitionTaskDelegate`'s hypothesis, result and finish messages)
@@ -312,8 +312,8 @@ normally, as upstream.
 ## Verification
 
 ```sh
-v test ui/component_speech_test.v
-v -d ui2_custom_rendering test ui/component_speech_test.v
+v test core/component_speech_test.v
+v -d ui2_custom_rendering test core/component_speech_test.v
 v run examples/gpui_speech
 v -d ui2_custom_rendering run examples/gpui_speech
 ```

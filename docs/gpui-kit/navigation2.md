@@ -7,9 +7,9 @@ and the features added to close the gaps.
 
 | GPUI Kit | ui2 | Source |
 | --- | --- | --- |
-| `TabBar`, `Tab`, `TabVariant` | `tab_bar(TabBarConfig)`, `TabBarItem`, `TabVariant` | `ui/component_navigation2_tabs.v`, `ui/component_navigation2_tabs_draw.v` |
-| (a tab bar over its content) | `tabbed_panel` with `variant` or `theme` | `ui/tabbed_panel.v`, `ui/component_navigation2_panel.v` |
-| `Tree`, `TreeState`, `TreeItem`, `TreeEntry` | `tree_view` with `theme`, `TreeViewNode`, `TreeViewState` | `ui/tree_view.v`, `ui/component_navigation2_tree.v`, `ui/component_navigation2_tree_draw.v` |
+| `TabBar`, `Tab`, `TabVariant` | `tab_bar(TabBarConfig)`, `TabBarItem`, `TabVariant` | `core/component_navigation2_tabs.v`, `core/component_navigation2_tabs_draw.v` |
+| (a tab bar over its content) | `tabbed_panel` with `variant` or `theme` | `core/tabbed_panel.v`, `core/component_navigation2_panel.v` |
+| `Tree`, `TreeState`, `TreeItem`, `TreeEntry` | `tree_view` with `theme`, `TreeViewNode`, `TreeViewState` | `core/tree_view.v`, `core/component_navigation2_tree.v`, `core/component_navigation2_tree_draw.v` |
 
 `tabbed_panel` and `tree_view` keep their API and their look: everything they
 did before is unchanged when the new fields are left alone, and the VML
@@ -17,7 +17,7 @@ did before is unchanged when the new fields are left alone, and the VML
 or `theme` (tabs and tree) switches them to the GPUI Kit look and behavior
 described here.
 
-Tests are in `ui/component_navigation2_test.v`. `examples/gpui_navigation2/main.v`
+Tests are in `core/component_navigation2_test.v`. `examples/gpui_navigation2/main.v`
 is the gallery; its Tabs page shows every variant and size, icons, badges,
 prefix and suffix elements, closable and reorderable tabs, a bar that overflows
 into a scroll and a tab menu, and two themed tabbed panels. Its Tree page shows
@@ -377,8 +377,8 @@ header; see `third_party/gpui-kit`. The rest is new ui2 code.
 ## Verification
 
 ```sh
-v test ui/component_navigation2_test.v
-v -d ui2_custom_rendering test ui/component_navigation2_test.v
-v test ui/tabbed_panel_test.v ui/tree_view_test.v ui/vml_test.v ui/vml_model_test.v
+v test core/component_navigation2_test.v
+v -d ui2_custom_rendering test core/component_navigation2_test.v
+v test core/tabbed_panel_test.v core/tree_view_test.v core/vml_test.v core/vml_model_test.v
 v run examples/gpui_navigation2/main.v
 ```

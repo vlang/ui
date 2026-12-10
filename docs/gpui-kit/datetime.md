@@ -4,11 +4,11 @@ Ports of GPUI Kit's
 [calendar](https://github.com/longbridge/gpui-kit/blob/main/website/component/calendar.md),
 [date picker](https://github.com/longbridge/gpui-kit/blob/main/website/component/date-picker.md)
 and [time field](https://github.com/longbridge/gpui-kit/blob/main/website/component/time-field.md).
-The implementation is in `ui/component_datetime.v` (the date and time value
-types and their arithmetic), `ui/component_datetime_calendar.v`,
-`ui/component_datetime_picker.v` and `ui/component_datetime_time.v`;
+The implementation is in `core/component_datetime.v` (the date and time value
+types and their arithmetic), `core/component_datetime_calendar.v`,
+`core/component_datetime_picker.v` and `core/component_datetime_time.v`;
 `examples/gpui_datetime/main.v` shows every component with working state and
-keyboard handling, and `ui/component_datetime_test.v` covers the logic.
+keyboard handling, and `core/component_datetime_test.v` covers the logic.
 
 ## Conventions
 

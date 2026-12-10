@@ -1,4 +1,4 @@
-// SFSpeechRecognizer for ui/speech_darwin.v: on-device dictation from the
+// SFSpeechRecognizer for core/speech_darwin.v: on-device dictation from the
 // default microphone.
 //
 // This is plain C, with no Objective-C syntax and no block literals: V may
@@ -47,7 +47,7 @@
 #define UI2_SP_BRIDGE
 #endif
 
-// Problems, in the order of SpeechNativeProblem in ui/speech.v.
+// Problems, in the order of SpeechNativeProblem in core/speech.v.
 #define UI2_SP_OK 0
 #define UI2_SP_FRAMEWORK_MISSING 2
 #define UI2_SP_MISSING_SPEECH_USAGE 3
@@ -64,7 +64,7 @@
 #define UI2_SP_BUSY 14
 #define UI2_SP_RESPONSIBLE_USAGE 15
 
-// Events, in the order of SpeechNativeEventKind in ui/speech.v.
+// Events, in the order of SpeechNativeEventKind in core/speech.v.
 #define UI2_SP_EVENT_PERMISSION 1
 #define UI2_SP_EVENT_READY 2
 #define UI2_SP_EVENT_LEVEL 3

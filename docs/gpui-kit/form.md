@@ -3,11 +3,11 @@
 Port of GPUI Kit's
 [form](https://github.com/longbridge/gpui-kit/blob/main/website/component/form.md)
 (`Form`, `Field`, `v_form`, `h_form`). The implementation is in
-`ui/component_form.v` (layout, building, actions) and
-`ui/component_form_validate.v` (validation helpers);
+`core/component_form.v` (layout, building, actions) and
+`core/component_form_validate.v` (validation helpers);
 `examples/gpui_form/main.v` shows a registration form, a settings form with
 sections, a four-column address form and a standalone field, all with real
-controls, and `ui/component_form_test.v` covers the logic.
+controls, and `core/component_form_test.v` covers the logic.
 
 ## Conventions
 
@@ -298,7 +298,7 @@ labelled "Error", section titles have the role `heading` and rules
 
 The API follows GPUI Kit's documented form (Longbridge, Apache-2.0); the
 layout, building, decoder and validation code is new. Two tests in
-`ui/component_form_test.v` (label orientation independent of the columns,
+`core/component_form_test.v` (label orientation independent of the columns,
 hidden fields leaving no row) are adapted from
 `crates/component/src/form/tests.rs`, and the file carries the header. See the
 [attribution](../../third_party/gpui-kit/NOTICE.md).
@@ -306,8 +306,8 @@ hidden fields leaving no row) are adapted from
 ## Verification
 
 ```sh
-v test ui/component_form_test.v
-v -d ui2_custom_rendering test ui/component_form_test.v
+v test core/component_form_test.v
+v -d ui2_custom_rendering test core/component_form_test.v
 v run examples/gpui_form/main.v
 v -d ui2_custom_rendering run examples/gpui_form/main.v
 UI2_FORM_DARK=1 v run examples/gpui_form/main.v

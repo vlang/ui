@@ -136,8 +136,8 @@ const code_snippets = [
 	['fn on_scroll(id string) {',
 		'    step := ui2.message_scroller_scroll(config, id, ui2.scroll_offset(id)) or { return }',
 		'    app.feed = step.state', '    if step.rebuild { ui2.request_refresh() }', '}'],
-	['v test ui/component_messages_test.v',
-		'v -d ui2_custom_rendering test ui/component_messages_test.v'],
+	['v test core/component_messages_test.v',
+		'v -d ui2_custom_rendering test core/component_messages_test.v'],
 ]
 
 const files = [

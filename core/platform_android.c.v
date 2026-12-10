@@ -9,7 +9,7 @@ module ui2
 
 import sokol.sapp
 
-#flag -I @VMODROOT/ui
+#flag -I @VMODROOT/core
 #include "platform_android.h"
 
 fn C.ui2_android_haptic(activity voidptr, duration_ms int, amplitude int) int

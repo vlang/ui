@@ -1,4 +1,4 @@
-// Typed Objective-C bridge for ui/platform_darwin.v.
+// Typed Objective-C bridge for core/platform_darwin.v.
 //
 // vlib/macos has no void sender that takes two NSInteger arguments, but
 // -[NSHapticFeedbackPerformer performFeedbackPattern:performanceTime:] needs

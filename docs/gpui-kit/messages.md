@@ -8,10 +8,10 @@ counts the rows that arrive while they read further up, and offers a way back.
 
 | GPUI Kit | ui2 | Source |
 | --- | --- | --- |
-| `MessageScrollerState` | `MessageScrollerState`, `message_scroller_state`, `MessageScrollerStart` | `ui/component_messages.v` |
-| `MessageScroller` | `message_scroller(MessageScrollerConfig) !Element`, `message_scroller_scroll`, `message_scroller_update` | `ui/component_messages_view.v` |
+| `MessageScrollerState` | `MessageScrollerState`, `message_scroller_state`, `MessageScrollerStart` | `core/component_messages.v` |
+| `MessageScroller` | `message_scroller(MessageScrollerConfig) !Element`, `message_scroller_scroll`, `message_scroller_update` | `core/component_messages_view.v` |
 
-Tests are in `ui/component_messages_test.v`. `examples/gpui_messages/main.v` is
+Tests are in `core/component_messages_test.v`. `examples/gpui_messages/main.v` is
 a chat channel of 3,000 messages of different heights (wrapped text, code
 blocks, file cards, day separators, an unread marker) that opens at the first
 unread message, with buttons to append a message, stream a reply into the last
@@ -222,8 +222,8 @@ AppKit has no mapping for `log` and keeps the native scroll role (see below).
 ## Verification
 
 ```sh
-v test ui/component_messages_test.v
-v -d ui2_custom_rendering test ui/component_messages_test.v
+v test core/component_messages_test.v
+v -d ui2_custom_rendering test core/component_messages_test.v
 ```
 
 The example was also driven by a scripted probe on AppKit and in the custom

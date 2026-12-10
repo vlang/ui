@@ -4,10 +4,10 @@ Ports of GPUI Kit's [list](https://github.com/longbridge/gpui-kit/blob/main/webs
 [virtual list](https://github.com/longbridge/gpui-kit/blob/main/website/component/virtual-list.md),
 and the searchable list behind [select](https://github.com/longbridge/gpui-kit/blob/main/website/component/select.md)
 and [combobox](https://github.com/longbridge/gpui-kit/blob/main/website/component/combobox.md).
-The implementation is in `ui/component_lists_virtual.v` (virtual list),
-`ui/component_lists.v` (list) and `ui/component_lists_search.v` (matching and
+The implementation is in `core/component_lists_virtual.v` (virtual list),
+`core/component_lists.v` (list) and `core/component_lists_search.v` (matching and
 the searchable list). The reorder container, which GPUI Kit does not have, is in
-`ui/component_reorder.v`. `examples/gpui_lists/main.v` shows a sectioned list with
+`core/component_reorder.v`. `examples/gpui_lists/main.v` shows a sectioned list with
 multiple selection, loading and empty lists, a virtual list of 10,000 rows of
 different heights, and two searchable lists, one of them with no results.
 
@@ -462,8 +462,8 @@ is a `list` and each item a `listitem`.
 | `reorder_item_action(id, key)`, `reorder_scroll_id(id)` | The action and element ids. |
 
 ```sh
-v test ui/component_reorder_test.v
-v -d ui2_custom_rendering test ui/component_reorder_test.v
+v test core/component_reorder_test.v
+v -d ui2_custom_rendering test core/component_reorder_test.v
 v test examples/reorder_queue/
 v run examples/reorder_queue/main.v
 ```
@@ -471,8 +471,8 @@ v run examples/reorder_queue/main.v
 ## Verification
 
 ```sh
-v test ui/component_lists_test.v
-v -d ui2_custom_rendering test ui/component_lists_test.v
+v test core/component_lists_test.v
+v -d ui2_custom_rendering test core/component_lists_test.v
 v run examples/gpui_lists/main.v
 v -d ui2_custom_rendering run examples/gpui_lists/main.v
 ```

@@ -189,7 +189,7 @@ pub type SettingsTextFn = fn (id string) string
 pub type SettingsNumberFn = fn (id string) f64
 
 // SettingsInput gives settings_update the backend's readers for the live
-// values ui/ cannot read itself:
+// values core/ cannot read itself:
 //
 //     ui2.SettingsInput{ text: ui2.text, number: ui2.slider_value }
 //

@@ -9,17 +9,17 @@ AvatarGroup part of [Avatar](https://github.com/longbridge/gpui-kit/blob/main/we
 
 | GPUI Kit | ui2 | Source |
 | --- | --- | --- |
-| `Bubble`, `BubbleContent`, `BubbleReactions` | `bubble(BubbleConfig)`, `bubble_layout`, `bubble_height` | `ui/component_chat_bubble.v` |
-| `BubbleGroup` | `bubble_group(BubbleGroupConfig)`, `bubble_group_height` | `ui/component_chat_bubble.v` |
-| `Message` and its avatar, header, content and footer slots | `chat_message(ChatMessageConfig)`, `chat_message_layout`, `chat_message_height` | `ui/component_chat_message.v` |
-| `MessageGroup` | `chat_message_group(ChatMessageGroupConfig)`, `chat_message_group_height` | `ui/component_chat_message.v` |
-| `Marker`, `MarkerIcon`, `MarkerContent` | `marker(MarkerConfig)`, `marker_height` | `ui/component_chat_marker.v` |
-| `AvatarGroup` | `avatar_group(AvatarGroupConfig)`, `avatar_group_width` | `ui/component_chat_avatar.v` |
-| `MessageAlignment` | `MessageAlignment` (`.start`, `.end`) | `ui/component_chat.v` |
+| `Bubble`, `BubbleContent`, `BubbleReactions` | `bubble(BubbleConfig)`, `bubble_layout`, `bubble_height` | `core/component_chat_bubble.v` |
+| `BubbleGroup` | `bubble_group(BubbleGroupConfig)`, `bubble_group_height` | `core/component_chat_bubble.v` |
+| `Message` and its avatar, header, content and footer slots | `chat_message(ChatMessageConfig)`, `chat_message_layout`, `chat_message_height` | `core/component_chat_message.v` |
+| `MessageGroup` | `chat_message_group(ChatMessageGroupConfig)`, `chat_message_group_height` | `core/component_chat_message.v` |
+| `Marker`, `MarkerIcon`, `MarkerContent` | `marker(MarkerConfig)`, `marker_height` | `core/component_chat_marker.v` |
+| `AvatarGroup` | `avatar_group(AvatarGroupConfig)`, `avatar_group_width` | `core/component_chat_avatar.v` |
+| `MessageAlignment` | `MessageAlignment` (`.start`, `.end`) | `core/component_chat.v` |
 
 Shared helpers (alignment, run positions, text estimates, identity colors and
-the surface with tightened corners) are in `ui/component_chat.v`, the tests in
-`ui/component_chat_test.v`. `examples/gpui_chat/main.v` is a conversation
+the surface with tightened corners) are in `core/component_chat.v`, the tests in
+`core/component_chat_test.v`. `examples/gpui_chat/main.v` is a conversation
 between two people with grouped messages, a date divider, a "New messages"
 divider, reactions that toggle, a long wrapped message, a file card, a typing
 marker that shimmers and a composer that sends, beside a showcase of the bubble
@@ -31,7 +31,7 @@ v -d ui2_custom_rendering run examples/gpui_chat/main.v
 ```
 
 `chat_message` is not called `message` because `message` is a common local
-variable name (one is in `ui/component_catalog_test.v`), which a function of
+variable name (one is in `core/component_catalog_test.v`), which a function of
 that name would shadow.
 
 ## Conventions
@@ -43,7 +43,7 @@ that name would shadow.
   `chat_message_group_height`, `marker_height` — returns that height without
   building anything, so a transcript or a virtual list can size and place its
   rows. `bubble_layout` and `chat_message_layout` return every part's frame.
-- **Estimated text.** ui/ has no text measurement. Text width is estimated per
+- **Estimated text.** core/ has no text measurement. Text width is estimated per
   letter (the estimate the dialogs wrap with; emoji count 1.3 em and the
   selectors, joiners and skin tones after them nothing), and wrapping follows
   the same rule labels break lines with. The estimate errs a little wide on

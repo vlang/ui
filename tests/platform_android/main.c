@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "../../ui/platform_android.h"
+#include "../../core/platform_android.h"
 
 static int calls, fail_at, pending, frames, locals, pops, attaches, detaches;
 static int vm_status = JNI_OK, permission_granted = 1, motor_present = 1;

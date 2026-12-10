@@ -15,9 +15,9 @@ switch configs), and drawn components follow GPUI Kit on every backend:
 
 | GPUI Kit | Platform control | Drawn component |
 | --- | --- | --- |
-| `Slider` | `slider` (`ui/slider.v`) | `styled_slider` (`ui/component_controls_slider.v`) |
-| `Switch` | `switch_control` (`ui/switch.v`) | `styled_switch` (`ui/component_controls_switch.v`) |
-| `Checkbox` | `checkbox` (`ui/ui.v`) | `styled_checkbox`, `checkbox_group` (`ui/component_controls.v`) |
+| `Slider` | `slider` (`core/slider.v`) | `styled_slider` (`core/component_controls_slider.v`) |
+| `Switch` | `switch_control` (`core/switch.v`) | `styled_switch` (`core/component_controls_switch.v`) |
+| `Checkbox` | `checkbox` (`core/ui.v`) | `styled_checkbox`, `checkbox_group` (`core/component_controls.v`) |
 
 `examples/gpui_controls/main.v` shows every variant next to the platform
 controls, with a light/dark toggle and keyboard focus driven by Tab.
@@ -231,7 +231,7 @@ Additions:
   slider from the keyboard with the same keys as `styled_slider`.
 - `SwitchConfig.enabled` (default true) and `SwitchConfig.accessibility_label`
   (default `Switch`).
-- `ui/slider_test.v` had an expression (`- -50`) the current V parser rejects;
+- `core/slider_test.v` had an expression (`- -50`) the current V parser rejects;
   it is now `+ 50`.
 
 ## Attribution
@@ -244,8 +244,8 @@ implementations are new.
 ## Verification
 
 ```sh
-v test ui/component_controls_test.v ui/slider_test.v ui/switch_test.v
-v -d ui2_custom_rendering test ui/component_controls_test.v
+v test core/component_controls_test.v core/slider_test.v core/switch_test.v
+v -d ui2_custom_rendering test core/component_controls_test.v
 v run examples/gpui_controls/main.v
 v -d ui2_custom_rendering run examples/gpui_controls/main.v
 ```

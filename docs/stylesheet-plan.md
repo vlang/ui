@@ -56,11 +56,11 @@ New files (no rewrites, no renderer changes):
 
 | File | Contents |
 |---|---|
-| `ui/stylesheet_parse.v` | tokenizer + parser → `Stylesheet{ rules, variables, light_vars, dark_vars }`. Pure, no backend deps. `parse_stylesheet(src) !Stylesheet`, `load_stylesheet(path) !Stylesheet`. |
-| `ui/stylesheet_match.v` | selector matching vs `Element` + ancestor chain + child index. Needs `classes []string` (+ `ignore_stylesheet bool`) on `Element`. |
-| `ui/stylesheet_cascade.v` | `resolve_stylesheet(...) → (BoxStyle, TextStyle)`; called once per build before layout. Native + custom renderers consume result unchanged. |
-| `ui/stylesheet_dsl.v` | V builder DSL producing the same `StyleRule` structs (no parser). |
-| `ui/stylesheet_*_test.v` | parser / matcher / cascade golden tests. |
+| `core/stylesheet_parse.v` | tokenizer + parser → `Stylesheet{ rules, variables, light_vars, dark_vars }`. Pure, no backend deps. `parse_stylesheet(src) !Stylesheet`, `load_stylesheet(path) !Stylesheet`. |
+| `core/stylesheet_match.v` | selector matching vs `Element` + ancestor chain + child index. Needs `classes []string` (+ `ignore_stylesheet bool`) on `Element`. |
+| `core/stylesheet_cascade.v` | `resolve_stylesheet(...) → (BoxStyle, TextStyle)`; called once per build before layout. Native + custom renderers consume result unchanged. |
+| `core/stylesheet_dsl.v` | V builder DSL producing the same `StyleRule` structs (no parser). |
+| `core/stylesheet_*_test.v` | parser / matcher / cascade golden tests. |
 | `examples/stylesheet_demo/` | buttons/inputs/cards + light/dark toggle + hot-reload. |
 | `docs/stylesheet.md` | user docs (this plan is the build order, not the user doc). |
 
@@ -122,18 +122,18 @@ which authored them.
   `var(--x, fallback)`, top-level `light-dark()`, full modern color
   (lab/lch/oklab/oklch/hwb/gray/color() + relative `from` syntax),
   docs + gallery var() showcase.
-- **P7 (done):** Vite-style plugin system  (`ui/stylesheet_plugin.v`): custom value functions (number + color),
+- **P7 (done):** Vite-style plugin system  (`core/stylesheet_plugin.v`): custom value functions (number + color),
   custom at-rules (parse-time expansion), custom pseudo-classes, custom
   `@media` features, post-cascade transforms, lint rules, `@import` with
   cycle-safe file loading, mtime-based live-reload helpers,
   `examples/stylesheet_plugins`, docs + README updates.
 - **P8 (done):** predefined per-platform designs
-  (`ui/stylesheet_platform.v`): `glass` for macOS/iOS, `material` for
+  (`core/stylesheet_platform.v`): `glass` for macOS/iOS, `material` for
   Android, `auto` gating each behind `@media (platform: ...)` with dark
   variants on `(prefers-color-scheme: dark)`; concrete designs apply
   ungated on every platform. `with_platform_design` merges a base sheet
   with the preset, docs updated.
-- **P9 (done):** stylesheets inside VML (`ui/vml_stylesheet.v`):
+- **P9 (done):** stylesheets inside VML (`core/vml_stylesheet.v`):
   `Style { ... }` raw-`.vss` blocks as scoped sheets on any node, `class:`
   props, inline `style:` declarations, and cascade application at the
   `element_from_vml` / `element_from_vnode` boundary (in-document sheets
@@ -146,16 +146,16 @@ which authored them.
   toolbar/titlebar/statusbar (+items), tab bar (+tabs), badge, avatar, tag,
   number/otp inputs) with `selected` state classes where the state is not
   a pseudo; leaf kinds keep matching by type. Builder-set fields still win
-  over sheets; `ui/component_stylesheet_test.v` pins the contract.
+  over sheets; `core/component_stylesheet_test.v` pins the contract.
 - **P11 (done):** VSS animations: `@keyframes`, `transition`/`animation`
   shorthand and atomic properties, cascade storage on `Element`
   (`style_transitions`, `style_animations`), and a per-build driver in
   `stylesheet_apply_frame` that starts transitions on property changes and
   keyframes on state entry, reusing the animation runtime.
-  `ui/stylesheet_animation.v`, `ui/stylesheet_animation_driver.v`.
+  `core/stylesheet_animation.v`, `core/stylesheet_animation_driver.v`.
 - **Follow-ups (done):** cascade optimization in two rounds — per-run
   color/length caches, in-order sort skip, then a parse-time subject index
-  plus same-property folding (`ui/stylesheet_index_test.v` diffs indexed
+  plus same-property folding (`core/stylesheet_index_test.v` diffs indexed
   against full scan); VML build path profiled, stylesheet plumbing ~5% of
   build, no change shipped.
 - Non-goals v1: layout selectors, animations/transitions,
@@ -164,7 +164,7 @@ which authored them.
 
 ## 6. Verification
 
-- `v test ui/ -only stylesheet` + golden snapshots: stylesheet → resolved
+- `v test core/ -only stylesheet` + golden snapshots: stylesheet → resolved
   `BoxStyle`/`TextStyle`.
 - Negative tests: bad property, bad unit, unknown pseudo → error, never silent.
 - Example builds with `-cc tcc -no-retry-compilation` and clang;

@@ -26,14 +26,14 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
-// ui2's audio player (ui/audio.v): one MediaPlayer, a MediaSession for the
+// ui2's audio player (core/audio.v): one MediaPlayer, a MediaSession for the
 // lock screen, headset buttons and system media controls, and a media
 // notification held by AudioService, a media playback foreground service, so
 // playback carries on in the background.
 //
 // The application calls init(context) once, from its activity, and declares
 // AudioService in its manifest (android/README.md). V calls the static
-// methods below through ui/audio_android.h, from any thread. Events go to V
+// methods below through core/audio_android.h, from any thread. Events go to V
 // through nativeEvent on the main thread, outside the lock, so the handler
 // can start the next track before playback is torn down: when a track ends
 // and the handler loads nothing, the player stops.

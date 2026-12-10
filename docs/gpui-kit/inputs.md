@@ -6,10 +6,10 @@ Ports of GPUI Kit's
 and [input group](https://github.com/longbridge/gpui-kit/blob/main/website/component/input-group.md),
 which also covers the prefix, suffix and clear button of GPUI Kit's
 [input](https://github.com/longbridge/gpui-kit/blob/main/website/component/input.md).
-The implementation is in `ui/component_inputs.v` (shared field helpers and the
-input group), `ui/component_inputs_number.v` and `ui/component_inputs_otp.v`;
+The implementation is in `core/component_inputs.v` (shared field helpers and the
+input group), `core/component_inputs_number.v` and `core/component_inputs_otp.v`;
 `examples/gpui_inputs/main.v` shows every component with working state
-handling, and `ui/component_inputs_test.v` covers the logic.
+handling, and `core/component_inputs_test.v` covers the logic.
 
 ## Conventions
 
@@ -308,8 +308,8 @@ disabled, unknown or non-button addons.
 ## Verification
 
 ```sh
-v test ui/component_inputs_test.v
-v -d ui2_custom_rendering test ui/component_inputs_test.v
+v test core/component_inputs_test.v
+v -d ui2_custom_rendering test core/component_inputs_test.v
 v run examples/gpui_inputs/main.v
 v -d ui2_custom_rendering run examples/gpui_inputs/main.v
 ```

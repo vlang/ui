@@ -5,7 +5,7 @@ on:
     branches:
     - work/ide-adaptive-layout
     paths:
-    - ui/**
+    - core/**
     - ide/**
     - adaptive_layout_test.v
     - vml_adaptive_test.v

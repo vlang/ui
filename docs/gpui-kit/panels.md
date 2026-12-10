@@ -6,12 +6,12 @@ and [Dock](https://github.com/longbridge/gpui-kit/blob/main/website/component/do
 
 | GPUI Kit | ui2 | Source |
 | --- | --- | --- |
-| `h_resizable`, `v_resizable`, `resizable_panel`, `ResizableState`, `ResizablePanelEvent` | `resizable_panels(ResizablePanelsConfig)`, `ResizablePanel`, `ResizableState`, `resizable_panels_event`, `resizable_panels_key`, `resizable_panels_toggle`, `resizable_panels_layout` | `ui/component_panels.v` |
-| `resize_handle`, `HandleEdge`, `ResizeHandleState`, `resize_handle_appearance` | `resize_handle(ResizeHandleConfig)`, `ResizeHandleEdge`, `ResizeHandlePhase`, `resize_handle_frame`, `resize_handle_indicator` | `ui/component_panels.v` |
-| `DockLayout`, `PaneTree` edits, `DockAreaState` (persistence), `DockPlacement` | `DockLayout`, `DockRegion`, `DockGroup`, `dock_layout_*` operations, `dock_layout_encode`/`dock_layout_decode` | `ui/component_panels_dock.v` |
-| `DockArea`, `DockSkin`, `Panel`, `TabPanel`, `DockEvent` | `dock_area(DockAreaConfig)`, `DockPanel`, `DockAreaState`, `dock_area_event`, `dock_area_key`, `dock_area_layout`, `DockAreaEvent` | `ui/component_panels_dock_view.v` |
+| `h_resizable`, `v_resizable`, `resizable_panel`, `ResizableState`, `ResizablePanelEvent` | `resizable_panels(ResizablePanelsConfig)`, `ResizablePanel`, `ResizableState`, `resizable_panels_event`, `resizable_panels_key`, `resizable_panels_toggle`, `resizable_panels_layout` | `core/component_panels.v` |
+| `resize_handle`, `HandleEdge`, `ResizeHandleState`, `resize_handle_appearance` | `resize_handle(ResizeHandleConfig)`, `ResizeHandleEdge`, `ResizeHandlePhase`, `resize_handle_frame`, `resize_handle_indicator` | `core/component_panels.v` |
+| `DockLayout`, `PaneTree` edits, `DockAreaState` (persistence), `DockPlacement` | `DockLayout`, `DockRegion`, `DockGroup`, `dock_layout_*` operations, `dock_layout_encode`/`dock_layout_decode` | `core/component_panels_dock.v` |
+| `DockArea`, `DockSkin`, `Panel`, `TabPanel`, `DockEvent` | `dock_area(DockAreaConfig)`, `DockPanel`, `DockAreaState`, `dock_area_event`, `dock_area_key`, `dock_area_layout`, `DockAreaEvent` | `core/component_panels_dock_view.v` |
 
-Tests are in `ui/component_panels_test.v`. `examples/gpui_panels/main.v` has two
+Tests are in `core/component_panels_test.v`. `examples/gpui_panels/main.v` has two
 pages: **Workspace**, an IDE built with `dock_area` (explorer and search on the
 left, editor tabs in the center, an outline on the right, a terminal, problems
 and output at the bottom), and **Resizable**, a row of panels with a column
@@ -334,12 +334,12 @@ a `group` labelled with the panel's title.
 
 ## Attribution
 
-`ui/component_panels.v` takes two rules from GPUI Kit: the handle indicator's
+`core/component_panels.v` takes two rules from GPUI Kit: the handle indicator's
 levels (length and opacity for hovered, pressed and dragging, its 3-point
 thickness, the 4-point grab padding) of `crates/component/src/resizable.rs` and
 `crates/base/src/resizable/resize_handle.rs`, and the container-resize rule for
 fixed panels of `crates/base/src/resizable/mod.rs`, whose fixed-panel test
-cases `ui/component_panels_test.v` reuses. `ui/component_panels_dock_view.v` takes the chrome rules
+cases `core/component_panels_test.v` reuses. `core/component_panels_dock_view.v` takes the chrome rules
 of `crates/component/src/dock/tab_panel.rs`: where the dock toggle buttons go,
 the collapsed bottom strip, title bars for single panels, zoom in the menu with
 a toolbar button to zoom out, and no close for a dock's last panel. The three
@@ -349,8 +349,8 @@ model and its text format, the geometry and the drawing are new UI2 code.
 ## Verification
 
 ```sh
-v test ui/component_panels_test.v
-v -d ui2_custom_rendering test ui/component_panels_test.v
+v test core/component_panels_test.v
+v -d ui2_custom_rendering test core/component_panels_test.v
 v run examples/gpui_panels/main.v
 v -d ui2_custom_rendering run examples/gpui_panels/main.v
 ```

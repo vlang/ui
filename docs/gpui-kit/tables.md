@@ -5,11 +5,11 @@ and [DataTable](https://github.com/longbridge/gpui-kit/blob/main/website/compone
 
 | GPUI Kit | ui2 | Source |
 | --- | --- | --- |
-| `Table`, `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell`, `TableCaption` | `table(TableConfig)` | `ui/component_tables.v` |
-| `DataTable`, `TableState`, `TableDelegate`, `Column`, `TableEvent` | `data_table(DataTableConfig)`, `data_table_event`, `DataTableEvent` | `ui/component_tables_data.v` |
-| `ColumnSort`, keyboard actions, visible range | `TableSortDirection`, sort orders, `table_visible_rows`, `table_row_after_key` | `ui/component_tables_sort.v` |
+| `Table`, `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell`, `TableCaption` | `table(TableConfig)` | `core/component_tables.v` |
+| `DataTable`, `TableState`, `TableDelegate`, `Column`, `TableEvent` | `data_table(DataTableConfig)`, `data_table_event`, `DataTableEvent` | `core/component_tables_data.v` |
+| `ColumnSort`, keyboard actions, visible range | `TableSortDirection`, sort orders, `table_visible_rows`, `table_row_after_key` | `core/component_tables_sort.v` |
 
-Tests are in `ui/component_tables_test.v`. `examples/gpui_tables/main.v` shows
+Tests are in `core/component_tables_test.v`. `examples/gpui_tables/main.v` shows
 two simple tables and a data table of 5,000 people that sorts, resizes,
 selects, scrolls both ways and follows the keyboard:
 
@@ -403,8 +403,8 @@ a new implementation of the documented behavior.
 ## Verification
 
 ```sh
-v test ui/component_tables_test.v
-v -d ui2_custom_rendering test ui/component_tables_test.v
+v test core/component_tables_test.v
+v -d ui2_custom_rendering test core/component_tables_test.v
 v run examples/gpui_tables/main.v
 v -d ui2_custom_rendering run examples/gpui_tables/main.v
 ```

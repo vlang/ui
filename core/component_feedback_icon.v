@@ -3,7 +3,7 @@ module ui2
 import math
 
 // IconName lists GPUI Kit's Lucide icon names that have a counterpart every ui2
-// backend can draw: an SF Symbol on AppKit and UIKit that ui/symbols.v also maps
+// backend can draw: an SF Symbol on AppKit and UIKit that core/symbols.v also maps
 // to a Material Icons glyph of the same meaning for the other renderers. The
 // first group is from GPUI's default component set, the second from the wider
 // Lucide catalog. `padlock` is Lucide's Lock, which is a V keyword.

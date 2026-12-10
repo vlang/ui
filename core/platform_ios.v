@@ -2,7 +2,7 @@ module ui2
 
 import macos
 
-#insert "@VMODROOT/ui/platform_ios.h"
+#insert "@VMODROOT/core/platform_ios.h"
 
 fn C.ui2_platform_ios_string(bytes voidptr, length usize) voidptr
 

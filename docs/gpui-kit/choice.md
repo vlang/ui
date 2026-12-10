@@ -5,9 +5,9 @@ Ports of GPUI Kit's [radio](https://github.com/longbridge/gpui-kit/blob/main/web
 [toggle](https://github.com/longbridge/gpui-kit/blob/main/website/component/toggle.md),
 [button group and button variants](https://github.com/longbridge/gpui-kit/blob/main/website/component/button.md)
 and [stepper](https://github.com/longbridge/gpui-kit/blob/main/website/component/stepper.md).
-The implementation is in `ui/component_choice.v` (shared helpers, buttons,
-toggles), `ui/component_choice_radio.v`, `ui/component_choice_rating.v` and
-`ui/component_choice_stepper.v`; `examples/gpui_choice/main.v` shows every
+The implementation is in `core/component_choice.v` (shared helpers, buttons,
+toggles), `core/component_choice_radio.v`, `core/component_choice_rating.v` and
+`core/component_choice_stepper.v`; `examples/gpui_choice/main.v` shows every
 component and variant.
 
 ## Conventions
@@ -270,8 +270,8 @@ group is a new implementation of the documented concepts.
 ## Verification
 
 ```sh
-v test ui/component_choice_test.v
-v -d ui2_custom_rendering test ui/component_choice_test.v
+v test core/component_choice_test.v
+v -d ui2_custom_rendering test core/component_choice_test.v
 v run examples/gpui_choice/main.v
 v -d ui2_custom_rendering run examples/gpui_choice/main.v
 ```

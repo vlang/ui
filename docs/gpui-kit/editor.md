@@ -5,12 +5,12 @@ A port of GPUI Kit's [Editor](https://github.com/longbridge/gpui-kit/blob/main/w
 
 | File | What |
 | --- | --- |
-| `ui/component_editor.v` | `code_editor`, its configuration, layout, gutter, folding and geometry helpers |
-| `ui/component_editor_lang.v` | languages, their editing rules, and the tokenizers |
-| `ui/component_editor_theme.v` | light and dark palettes, diagnostics and decorations, text runs |
-| `ui/component_editor_edit.v` | editing rules, commands and key mapping, range tracking |
-| `ui/component_editor_search.v` | find and replace, the regular-expression engine, the search bar |
-| `ui/component_editor_completion.v` | the manual completion menu |
+| `core/component_editor.v` | `code_editor`, its configuration, layout, gutter, folding and geometry helpers |
+| `core/component_editor_lang.v` | languages, their editing rules, and the tokenizers |
+| `core/component_editor_theme.v` | light and dark palettes, diagnostics and decorations, text runs |
+| `core/component_editor_edit.v` | editing rules, commands and key mapping, range tracking |
+| `core/component_editor_search.v` | find and replace, the regular-expression engine, the search bar |
+| `core/component_editor_completion.v` | the manual completion menu |
 
 `examples/gpui_editor/main.v` edits a V file with highlighting, the gutter, a
 search bar with matches, two diagnostics and a completion menu at the caret,
@@ -435,7 +435,7 @@ positions in the editor's coordinates with nothing scrolled.
 
 The light and dark palettes are GPUI Kit's default highlight themes
 (`crates/component/src/theme/default-theme.json`, Longbridge, Apache-2.0);
-`ui/component_editor_theme.v` carries the header. See the
+`core/component_editor_theme.v` carries the header. See the
 [attribution](../../third_party/gpui-kit/NOTICE.md). The editing rules follow
 the behavior the upstream documentation describes; the tokenizers, the regular
 expression engine, the layout and all rendering are new code.
@@ -443,8 +443,8 @@ expression engine, the layout and all rendering are new code.
 ## Verification
 
 ```sh
-v test ui/component_editor_test.v
-v -d ui2_custom_rendering test ui/component_editor_test.v
+v test core/component_editor_test.v
+v -d ui2_custom_rendering test core/component_editor_test.v
 v run examples/gpui_editor/main.v
 v -d ui2_custom_rendering run examples/gpui_editor/main.v
 UI2_EDITOR_DARK=1 UI2_EDITOR_REPLACE=1 v run examples/gpui_editor/main.v

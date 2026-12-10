@@ -3,8 +3,8 @@
 A port of GPUI Kit's [sidebar](https://github.com/longbridge/gpui-kit/blob/main/website/component/sidebar.md):
 a navigation panel with a header, labelled groups of menu items (icons, badges,
 suffixes, nested sub-items), a footer, either side of the window, and an icon
-rail when collapsed. The implementation is in `ui/component_sidebar.v` (model,
-state, actions, keyboard, anchors) and `ui/component_sidebar_view.v` (drawing,
+rail when collapsed. The implementation is in `core/component_sidebar.v` (model,
+state, actions, keyboard, anchors) and `core/component_sidebar_view.v` (drawing,
 colors and the collapse toggle). `examples/gpui_sidebar/main.v` is a small
 project-tracker shell: an expanded sidebar with groups, nested items, badges, a
 switch and a footer next to the page, a right-side inspector that collapses off
@@ -400,8 +400,8 @@ sidebar" or "Expand sidebar" and carries the state as its value.
 ## Verification
 
 ```sh
-v test ui/component_sidebar_test.v
-v -d ui2_custom_rendering test ui/component_sidebar_test.v
+v test core/component_sidebar_test.v
+v -d ui2_custom_rendering test core/component_sidebar_test.v
 v run examples/gpui_sidebar/main.v
 v -d ui2_custom_rendering run examples/gpui_sidebar/main.v
 ```

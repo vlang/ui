@@ -8,15 +8,15 @@ This group ports GPUI Kit's
 
 | GPUI Kit | ui2 | Source |
 | --- | --- | --- |
-| `Progress` | `linear_progress(LinearProgressConfig)`; `progress_bar` is kept | `ui/component_feedback_progress.v` |
-| `ProgressCircle` | `progress_circle(ProgressCircleConfig)` | `ui/component_feedback_progress.v` |
-| `Spinner` | `loading_spinner(LoadingSpinnerConfig)` | `ui/component_feedback_spinner.v` |
-| `ShimmerText`, `ShimmerStyle` | `shimmer_text(ShimmerTextConfig)` | `ui/component_feedback_shimmer.v` |
-| `Skeleton` with a sheen | `shimmer(ShimmerConfig)` over `skeleton` shapes | `ui/component_feedback_shimmer.v` |
-| `Icon`, `IconName` | `named_icon(IconConfig)`, `IconName` | `ui/component_feedback_icon.v` |
+| `Progress` | `linear_progress(LinearProgressConfig)`; `progress_bar` is kept | `core/component_feedback_progress.v` |
+| `ProgressCircle` | `progress_circle(ProgressCircleConfig)` | `core/component_feedback_progress.v` |
+| `Spinner` | `loading_spinner(LoadingSpinnerConfig)` | `core/component_feedback_spinner.v` |
+| `ShimmerText`, `ShimmerStyle` | `shimmer_text(ShimmerTextConfig)` | `core/component_feedback_shimmer.v` |
+| `Skeleton` with a sheen | `shimmer(ShimmerConfig)` over `skeleton` shapes | `core/component_feedback_shimmer.v` |
+| `Icon`, `IconName` | `named_icon(IconConfig)`, `IconName` | `core/component_feedback_icon.v` |
 
-Shared helpers live in `ui/component_feedback.v`, the tests in
-`ui/component_feedback_test.v`, and `examples/gpui_feedback/main.v` shows every
+Shared helpers live in `core/component_feedback.v`, the tests in
+`core/component_feedback_test.v`, and `examples/gpui_feedback/main.v` shows every
 component and variant with its animations running:
 
 ```sh
@@ -26,7 +26,7 @@ v -d ui2_custom_rendering run examples/gpui_feedback/main.v
 
 The loading spinner is called `loading_spinner` because ui2's `spinner` is a
 selection control (Kivy's Spinner), and the icon builder is `named_icon` because
-`icon` is a local variable in `ui/message_box_windows.c.v`, which a function of
+`icon` is a local variable in `core/message_box_windows.c.v`, which a function of
 that name would shadow.
 
 ## How the animations work
@@ -234,11 +234,11 @@ names are rejected because they would draw a question mark off Apple platforms.
 
 How each backend draws it: AppKit and UIKit draw the SF Symbol, tinted with
 `contentTintColor`/`tintColor`; the custom renderer draws the Material Icons
-glyph from `ui/symbols.v` in the text color; Win32 draws the same glyph as a
+glyph from `core/symbols.v` in the text color; Win32 draws the same glyph as a
 label in the bundled Material Icons face. `rotation` (degrees clockwise) is
 honored by AppKit and UIKit only.
 
-`IconName` has the GPUI names with a counterpart in `ui/symbols.v` that draws the
+`IconName` has the GPUI names with a counterpart in `core/symbols.v` that draws the
 same thing in both faces:
 
 | IconName | SF Symbol | IconName | SF Symbol |
@@ -288,7 +288,7 @@ Gaps:
 
 - GPUI's other default icons (check, chevrons, arrows, bell, calendar, the circle
   status icons, heart, globe, sun/moon, play/pause, user, file, thumbs, the
-  window and panel variants and so on) have no entry in `ui/symbols.v`, and some
+  window and panel variants and so on) have no entry in `core/symbols.v`, and some
   names there draw a different picture in Material Icons (`asterisk` draws an
   outlined star, `rectangle.split.1x2` and `rectangle.split.2x1` draw the wrong
   panes, `arrow.right.to.line` draws an indent, the four-way move arrow draws
@@ -312,8 +312,8 @@ Gaps:
 ## Tests
 
 ```sh
-v test ui/component_feedback_test.v
-v -d ui2_custom_rendering test ui/component_feedback_test.v
+v test core/component_feedback_test.v
+v -d ui2_custom_rendering test core/component_feedback_test.v
 ```
 
 The suite covers value clamping and announcement, size presets and geometry,

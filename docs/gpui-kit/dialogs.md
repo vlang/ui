@@ -5,10 +5,10 @@ Ports of GPUI Kit's
 [alert dialog](https://github.com/longbridge/gpui-kit/blob/main/website/component/alert-dialog.md),
 [sheet](https://github.com/longbridge/gpui-kit/blob/main/website/component/sheet.md) and
 [focus trap](https://github.com/longbridge/gpui-kit/blob/main/website/component/focus-trap.md).
-The implementation is in `ui/component_dialogs.v` (shared types, layout and the
-dialog), `ui/component_dialogs_alert.v`, `ui/component_dialogs_sheet.v` and
-`ui/component_dialogs_focus.v`; `examples/gpui_dialogs/main.v` shows all of them
-with working state handling, and `ui/component_dialogs_test.v` covers the logic.
+The implementation is in `core/component_dialogs.v` (shared types, layout and the
+dialog), `core/component_dialogs_alert.v`, `core/component_dialogs_sheet.v` and
+`core/component_dialogs_focus.v`; `examples/gpui_dialogs/main.v` shows all of them
+with working state handling, and `core/component_dialogs_test.v` covers the logic.
 
 ## How these relate to message boxes, `modal_view` and `popup`
 
@@ -316,7 +316,7 @@ ui2.on_key(fn (key string) {
 })
 ```
 
-`focus()` and `focused_id()` belong to the backends, so `ui/` cannot call them;
+`focus()` and `focused_id()` belong to the backends, so `core/` cannot call them;
 the trap is a set of pure helpers the application calls from its key handlers.
 
 - `focus_trap_next(ids, current, backwards) string` is the core: the id after
@@ -405,8 +405,8 @@ overlay that has no fields of its own over one that does.
 ## Verification
 
 ```sh
-v test ui/component_dialogs_test.v
-v -d ui2_custom_rendering test ui/component_dialogs_test.v
+v test core/component_dialogs_test.v
+v -d ui2_custom_rendering test core/component_dialogs_test.v
 v run examples/gpui_dialogs/main.v
 v -d ui2_custom_rendering run examples/gpui_dialogs/main.v
 ```

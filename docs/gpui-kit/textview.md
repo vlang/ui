@@ -2,15 +2,15 @@
 
 Port of GPUI Kit's [TextView](https://github.com/longbridge/gpui-kit/blob/main/website/component/text-view.md)
 page, compared with GPUI Kit `main` at `d4c56812984d5fb2640ed922fe230c3113479563`.
-The gallery is `examples/gpui_textview`; tests are in `ui/component_textview_test.v`.
+The gallery is `examples/gpui_textview`; tests are in `core/component_textview_test.v`.
 
 | GPUI Kit | ui2 | Source |
 | --- | --- | --- |
-| `markdown`, `TextView::markdown`, `MarkdownExtensions` | `text_view_markdown`, `text_view_parse_markdown`, `TextViewMarkdownOptions` | `ui/component_textview_markdown.v`, `ui/component_textview_inline.v` |
-| `TextView::html` | `text_view_html` | `ui/component_textview_html.v` |
-| Parsed document, `rendered_text`, `range_for_source` | `TextViewDocument`, `TextViewNode` | `ui/component_textview_node.v` |
-| Layout, `max_lines`, `is_clamped`, `reveal_range` | `text_view_layout`, `TextViewLayout`, `TextViewCache`, `range_rect`, `text_view_reveal_offset` | `ui/component_textview_layout.v` |
-| `TextView` element, styles, links, code block actions, highlights, stream fade | `rich_text_view(TextViewConfig)`, `text_view_event_from_action` and friends | `ui/component_textview.v` |
+| `markdown`, `TextView::markdown`, `MarkdownExtensions` | `text_view_markdown`, `text_view_parse_markdown`, `TextViewMarkdownOptions` | `core/component_textview_markdown.v`, `core/component_textview_inline.v` |
+| `TextView::html` | `text_view_html` | `core/component_textview_html.v` |
+| Parsed document, `rendered_text`, `range_for_source` | `TextViewDocument`, `TextViewNode` | `core/component_textview_node.v` |
+| Layout, `max_lines`, `is_clamped`, `reveal_range` | `text_view_layout`, `TextViewLayout`, `TextViewCache`, `range_rect`, `text_view_reveal_offset` | `core/component_textview_layout.v` |
+| `TextView` element, styles, links, code block actions, highlights, stream fade | `rich_text_view(TextViewConfig)`, `text_view_event_from_action` and friends | `core/component_textview.v` |
 
 Everything is a new V implementation. No GPUI Kit code was translated: the
 Markdown and HTML parsers, the layout engine and the fade are written for ui2.

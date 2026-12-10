@@ -9,23 +9,23 @@ charts are not part of this group (the pie and arc generators they need are).
 
 | GPUI Kit | ui2 | Source |
 | --- | --- | --- |
-| `ScaleLinear` | `PlotLinearScale`, `plot_linear_scale` | `ui/component_plot_scale.v` |
-| `ScaleBand` | `PlotBandScale`, `plot_band_scale` | `ui/component_plot_scale.v` |
-| `ScalePoint` | `PlotPointScale`, `plot_point_scale` | `ui/component_plot_scale.v` |
-| `ScaleOrdinal` | `PlotOrdinalScale`, `plot_color_scale` | `ui/component_plot_scale.v` |
-| `Bar`, `BarAlignment` | `plot_bar_rect`, `plot_rounded_rect_path`, `plot_tip_corners`, `PlotBarAlignment` | `ui/component_plot_shape.v` |
-| `Line`, `Area`, `Curve` | `plot_line_path`, `plot_area_path`, `plot_band_area_path`, `PlotCurve` | `ui/component_plot_shape.v` |
-| `Pie`, `Arc` | `plot_pie`, `plot_arc_path`, `plot_arc_centroid` | `ui/component_plot_shape.v` |
-| `Stack` | `plot_stack`, `PlotStackOffset` | `ui/component_plot_shape.v` |
-| `PlotAxis`, `Grid`, `AxisText` | `plot_axis(PlotAxisConfig)`, `PlotAxisTick` | `ui/component_plot_axis.v` |
-| `chart.1` … `chart.5`, `chart.grid` | `plot_chart_palette`, `plot_chart_color`, `plot_grid_color` | `ui/component_plot.v` |
-| `LineChart` | `line_chart(LineChartConfig)` | `ui/component_charts_cartesian_line.v` |
-| `BarChart` | `bar_chart(BarChartConfig)`, `bar_chart_bars` | `ui/component_charts_cartesian_bar.v` |
-| `AreaChart` | `area_chart(AreaChartConfig)` | `ui/component_charts_cartesian_area.v` |
-| hover, `Tooltip`, legend, motion | `plot_hover_from_event`, `plot_legend_key_from_action`, `plot_toggle_hidden` | `ui/component_charts_cartesian.v` |
+| `ScaleLinear` | `PlotLinearScale`, `plot_linear_scale` | `core/component_plot_scale.v` |
+| `ScaleBand` | `PlotBandScale`, `plot_band_scale` | `core/component_plot_scale.v` |
+| `ScalePoint` | `PlotPointScale`, `plot_point_scale` | `core/component_plot_scale.v` |
+| `ScaleOrdinal` | `PlotOrdinalScale`, `plot_color_scale` | `core/component_plot_scale.v` |
+| `Bar`, `BarAlignment` | `plot_bar_rect`, `plot_rounded_rect_path`, `plot_tip_corners`, `PlotBarAlignment` | `core/component_plot_shape.v` |
+| `Line`, `Area`, `Curve` | `plot_line_path`, `plot_area_path`, `plot_band_area_path`, `PlotCurve` | `core/component_plot_shape.v` |
+| `Pie`, `Arc` | `plot_pie`, `plot_arc_path`, `plot_arc_centroid` | `core/component_plot_shape.v` |
+| `Stack` | `plot_stack`, `PlotStackOffset` | `core/component_plot_shape.v` |
+| `PlotAxis`, `Grid`, `AxisText` | `plot_axis(PlotAxisConfig)`, `PlotAxisTick` | `core/component_plot_axis.v` |
+| `chart.1` … `chart.5`, `chart.grid` | `plot_chart_palette`, `plot_chart_color`, `plot_grid_color` | `core/component_plot.v` |
+| `LineChart` | `line_chart(LineChartConfig)` | `core/component_charts_cartesian_line.v` |
+| `BarChart` | `bar_chart(BarChartConfig)`, `bar_chart_bars` | `core/component_charts_cartesian_bar.v` |
+| `AreaChart` | `area_chart(AreaChartConfig)` | `core/component_charts_cartesian_area.v` |
+| hover, `Tooltip`, legend, motion | `plot_hover_from_event`, `plot_legend_key_from_action`, `plot_toggle_hidden` | `core/component_charts_cartesian.v` |
 
-The two point charts share `ui/component_charts_cartesian_point.v`. Tests are in
-`ui/component_plot_test.v`, and `examples/gpui_plot/main.v` is a dashboard of
+The two point charts share `core/component_charts_cartesian_point.v`. Tests are in
+`core/component_plot_test.v`, and `examples/gpui_plot/main.v` is a dashboard of
 every chart, a bar chart built by hand from the primitives and a donut from the
 pie generator, with a light/dark toggle:
 
@@ -36,7 +36,7 @@ UI2_PLOT_DARK=1 UI2_PLOT_HOVER=1 v run examples/gpui_plot/main.v  # dark, more c
 ```
 
 Everything is drawn with ui2's vector `shape` element, so lines and curves are
-antialiased paths on every backend (the older `chart()` in `ui/chart.v` is kept
+antialiased paths on every backend (the older `chart()` in `core/chart.v` is kept
 unchanged). Every shape gets a stable id derived from the chart's id, so the
 custom renderer keeps its triangles between frames.
 
@@ -497,8 +497,8 @@ pad-angle arcs and stack offsets follow d3's published definitions.
 ## Verification
 
 ```sh
-v test ui/component_plot_test.v
-v -d ui2_custom_rendering test ui/component_plot_test.v
+v test core/component_plot_test.v
+v -d ui2_custom_rendering test core/component_plot_test.v
 v run examples/gpui_plot/main.v
 v -d ui2_custom_rendering run examples/gpui_plot/main.v
 ```

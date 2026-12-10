@@ -630,8 +630,8 @@ fn terminal_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
 		['$ ', 'v run examples/gpui_panels'],
 		['', 'Building gpui_panels (native)...'],
 		['', 'Built in 1.84 s'],
-		['$ ', 'v test ui/component_panels_test.v'],
-		['', 'OK  ui/component_panels_test.v'],
+		['$ ', 'v test core/component_panels_test.v'],
+		['', 'OK  core/component_panels_test.v'],
 		['$ ', ''],
 	]
 	mut children := []ui2.Element{}

@@ -5,7 +5,7 @@ module ui2
 $if (macos || ios) && !ui2_headless ? {
 	import macos
 
-	#include "@VMODROOT/ui/darwin_bridge.h"
+	#include "@VMODROOT/core/darwin_bridge.h"
 
 	@[typedef]
 	struct C.ui2_darwin_point {

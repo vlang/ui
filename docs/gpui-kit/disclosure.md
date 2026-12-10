@@ -6,10 +6,10 @@ and [carousel](https://github.com/longbridge/gpui-kit/blob/main/website/componen
 pages, and the features it added. Both widgets keep their existing API and
 behavior; the GPUI Kit features are new fields with defaults and new functions.
 
-The code is in `ui/accordion.v` and `ui/carousel.v` (configs, the original
-layouts, geometry and navigation), `ui/component_disclosure.v` (the stacked
+The code is in `core/accordion.v` and `core/carousel.v` (configs, the original
+layouts, geometry and navigation), `core/component_disclosure.v` (the stacked
 accordion and the shared animation helpers) and
-`ui/component_disclosure_carousel.v` (the carousel's viewport, controls,
+`core/component_disclosure_carousel.v` (the carousel's viewport, controls,
 indicators, decoders, drag and animation). `examples/gpui_disclosure/main.v`
 shows every feature with a light/dark toggle. All of it is a new UI2
 implementation of the documented behavior; no upstream code was adapted.

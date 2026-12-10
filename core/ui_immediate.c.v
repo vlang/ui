@@ -1428,7 +1428,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 
 	// ── Frame & event loop ─────────────────────────────────────────────
 
-	#include "@VMODROOT/ui/sokol_frame_compat.h"
+	#include "@VMODROOT/core/sokol_frame_compat.h"
 
 	type FrameDeadlineFn = fn () f64
 	fn C.ui2_sapp_set_present_on_demand(enabled bool) bool

@@ -12,9 +12,9 @@ v -d ui2_custom_rendering run examples/gpui_attachments/main.v
 
 | GPUI Kit | ui2 | Source |
 | --- | --- | --- |
-| `Attachment` with its media, content, title, description and actions slots | `attachment(AttachmentConfig)` | `ui/component_attachments.v` |
-| `AttachmentStatus` | `AttachmentStatus` | `ui/component_attachments.v` |
-| `AttachmentGroup` | `attachment_group(AttachmentGroupConfig)` | `ui/component_attachments_group.v` |
+| `Attachment` with its media, content, title, description and actions slots | `attachment(AttachmentConfig)` | `core/component_attachments.v` |
+| `AttachmentStatus` | `AttachmentStatus` | `core/component_attachments.v` |
+| `AttachmentGroup` | `attachment_group(AttachmentGroupConfig)` | `core/component_attachments_group.v` |
 
 The size geometry, the status rules and the scrim strengths follow
 `crates/component/src/attachment.rs`, so that file carries GPUI Kit's
@@ -212,6 +212,6 @@ group.
 ## Verification
 
 ```sh
-v test ui/component_attachments_test.v
-v -d ui2_custom_rendering test ui/component_attachments_test.v
+v test core/component_attachments_test.v
+v -d ui2_custom_rendering test core/component_attachments_test.v
 ```

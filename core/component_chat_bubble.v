@@ -154,7 +154,7 @@ fn bubble_reaction_chips(config BubbleConfig, m BubbleMetrics) ([]Rect, f64) {
 }
 
 // bubble_layout computes where a bubble draws its surface, text, rich content
-// and reactions, from estimates of the text: ui/ has no text measurement. A
+// and reactions, from estimates of the text: core/ has no text measurement. A
 // single line shrinks the bubble to its text; wrapping text widens it to its
 // maximum, as CSS does with a max-width.
 pub fn bubble_layout(config BubbleConfig) BubbleLayout {

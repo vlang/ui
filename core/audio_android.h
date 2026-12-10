@@ -1,4 +1,4 @@
-// JNI bridge for ui/audio_android.c.v: calls the static methods of
+// JNI bridge for core/audio_android.c.v: calls the static methods of
 // io.v.ui2.AudioPlayer (android/java/io/v/ui2/AudioPlayer.java).
 //
 // AudioPlayer.init(context) calls nativeInit, which keeps the Java VM and a
@@ -6,7 +6,7 @@
 // classes with FindClass, whose class loader is the system's. Calls may come
 // from any thread; one that is not attached to the JVM is attached for the
 // call. Events arrive through nativeEvent on the main thread and go straight
-// to ui2_audio_native_event in ui/audio.v.
+// to ui2_audio_native_event in core/audio.v.
 #ifndef UI2_AUDIO_ANDROID_H
 #define UI2_AUDIO_ANDROID_H
 

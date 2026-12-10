@@ -3,8 +3,8 @@ module ui2
 // Tests for the embedder-facing window API.
 //
 // These live at the module root rather than beside the code because V resolves
-// a module root from the input file's directory: a test under ui/ cannot see
-// windows/, and a test under windows/ cannot see ui/. A test file at the root
+// a module root from the input file's directory: a test under core/ cannot see
+// windows/, and a test under windows/ cannot see core/. A test file at the root
 // sees the whole module, so these actually compile and run.
 
 // The accessor reports whatever handle the backend published, on every backend.

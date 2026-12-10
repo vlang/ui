@@ -3,18 +3,18 @@
 Ports of the PieChart, RadarChart, CandlestickChart and SankeyChart of GPUI Kit's
 [Chart](https://github.com/longbridge/gpui-kit/blob/main/website/component/chart.md)
 component. Line, bar and area charts, scales and axes are a separate group
-(`ui/component_plot*.v`); the older box-drawn `ui2.chart` (`ui/chart.v`) is
+(`core/component_plot*.v`); the older box-drawn `ui2.chart` (`core/chart.v`) is
 unchanged.
 
 | GPUI Kit | ui2 | Source |
 | --- | --- | --- |
-| `PieChart` (pie and donut) | `pie_chart(PieChartConfig)`, `PieSlice`, `pie_chart_hover_from_event` | `ui/component_charts_special_pie.v` |
-| `RadarChart` | `radar_chart(RadarChartConfig)`, `RadarAxis`, `RadarSeries`, `radar_chart_hover_from_event` | `ui/component_charts_special_radar.v` |
-| `CandlestickChart` | `candlestick_chart(CandlestickChartConfig)`, `Candle`, `candlestick_chart_hover_from_event` | `ui/component_charts_special_candlestick.v` |
-| `SankeyChart`, `plot::shape::Sankey`, `SankeyLink`, `SankeyAlign`, `SankeyValueScale` | `sankey_chart(SankeyChartConfig)`, `sankey_layout`, `SankeyNode`, `SankeyLink`, `SankeyAlign`, `SankeyValueScale`, `sankey_chart_hover_from_event` | `ui/component_charts_special_sankey.v`, `ui/component_charts_special_sankey_layout.v` |
-| Tooltip, legend, theme chart colors, appear and hover motion | `SpecialChartTooltipRow`, `SpecialChartLegendItem`, `special_chart_colors`, appear and glide helpers | `ui/component_charts_special.v` |
+| `PieChart` (pie and donut) | `pie_chart(PieChartConfig)`, `PieSlice`, `pie_chart_hover_from_event` | `core/component_charts_special_pie.v` |
+| `RadarChart` | `radar_chart(RadarChartConfig)`, `RadarAxis`, `RadarSeries`, `radar_chart_hover_from_event` | `core/component_charts_special_radar.v` |
+| `CandlestickChart` | `candlestick_chart(CandlestickChartConfig)`, `Candle`, `candlestick_chart_hover_from_event` | `core/component_charts_special_candlestick.v` |
+| `SankeyChart`, `plot::shape::Sankey`, `SankeyLink`, `SankeyAlign`, `SankeyValueScale` | `sankey_chart(SankeyChartConfig)`, `sankey_layout`, `SankeyNode`, `SankeyLink`, `SankeyAlign`, `SankeyValueScale`, `sankey_chart_hover_from_event` | `core/component_charts_special_sankey.v`, `core/component_charts_special_sankey_layout.v` |
+| Tooltip, legend, theme chart colors, appear and hover motion | `SpecialChartTooltipRow`, `SpecialChartLegendItem`, `special_chart_colors`, appear and glide helpers | `core/component_charts_special.v` |
 
-Tests are in `ui/component_charts_special_test.v`. `examples/gpui_charts/main.v`
+Tests are in `core/component_charts_special_test.v`. `examples/gpui_charts/main.v`
 is a dashboard with a doughnut with leader-line labels, a pie with a hovered
 slice and a legend, a radar comparing three people, a daily candlestick chart
 (deterministic data) with volume and two moving averages, an energy-flow
@@ -308,6 +308,6 @@ easeOutQuart appear) and the behaviors follow its documentation and constants.
 ## Verification
 
 ```sh
-v test ui/component_charts_special_test.v
-v -d ui2_custom_rendering test ui/component_charts_special_test.v
+v test core/component_charts_special_test.v
+v -d ui2_custom_rendering test core/component_charts_special_test.v
 ```

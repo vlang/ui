@@ -5,16 +5,16 @@ A port of GPUI Kit's
 page: the `ThemeRegistry` of named theme sets with light and dark variants,
 theme files in upstream's JSON format, switching themes and following the
 system appearance, and gradient backgrounds in theme colors. The
-implementation is in `ui/component_theme_registry.v` (modes, tokens,
+implementation is in `core/component_theme_registry.v` (modes, tokens,
 variants, sets, the registry and the surface boxes),
-`ui/component_theme_registry_parse.v` (color values, gradients, theme files,
+`core/component_theme_registry_parse.v` (color values, gradients, theme files,
 the mapping onto `ComponentTheme`, writing files back),
-`ui/component_theme_registry_builtin.v` (the bundled sets) and
-`ui/component_theme_registry_system_*.v` (the system appearance per
+`core/component_theme_registry_builtin.v` (the bundled sets) and
+`core/component_theme_registry_system_*.v` (the system appearance per
 platform). `examples/gpui_theme/main.v` is a theme studio: a picker of every
 set with light, dark and system modes, a theme loaded from a JSON string, and
 buttons, inputs, badges, tags, tabs, a table, progress, alerts, gradient cards
-and the palette re-themed live. `ui/component_theme_registry_test.v` covers the
+and the palette re-themed live. `core/component_theme_registry_test.v` covers the
 logic.
 
 ## Conventions
@@ -217,7 +217,7 @@ hero := ui2.view('hero', frame, ui2.BoxStyle{
 - A gradient button is a `button_view` filled with
   `variant.token_or('button.primary.background', theme.primary).box(6)`; the
   example has one. Native buttons keep solid fills (see `Gradient` in
-  `ui/box_effects.v`).
+  `core/box_effects.v`).
 - Aurora, among the bundled sets, has gradient buttons, bars, switches and
   progress; the example's embedded Sunset theme has a gradient window
   background, cards and primary color.
@@ -312,7 +312,7 @@ Upstream ships twenty-one theme files; all of them (38 themes, with their
 | Themes looked up by a variant's name ("Ayu Light") | `find`, `variant` |
 | `default_themes`, `is_default` | The Default set; `is_default` picks a set's variant for its mode |
 | `load_themes_from_str` | `load_json` (a set replaces one of the same name; upstream keeps the first) |
-| `watch_dir` (load and hot-reload a themes directory) | Omitted: `ui/` has no file watcher. Read the files and call `load_json`; re-read on a timer to reload. |
+| `watch_dir` (load and hot-reload a themes directory) | Omitted: `core/` has no file watcher. Read the files and call `load_json`; re-read on a timer to reload. |
 | `Theme::change(mode)`, `light_theme`/`dark_theme` | The application's name and mode; `with_variants` picks the light and dark variants |
 | `sync_system_appearance` / `WindowAppearance` | `system_appearance()` and `.system`; no change notification, so poll |
 | `ThemeConfig`: `name`, `mode`, `is_default`, `colors` | Read |
@@ -345,8 +345,8 @@ of the `gpui_theme` studio above.
 ## Verification
 
 ```sh
-v test ui/component_theme_registry_test.v
-v -d ui2_custom_rendering test ui/component_theme_registry_test.v
+v test core/component_theme_registry_test.v
+v -d ui2_custom_rendering test core/component_theme_registry_test.v
 v run examples/gpui_theme/main.v
 v -d ui2_custom_rendering run examples/gpui_theme/main.v
 GPUI_THEME=Sunset GPUI_THEME_MODE=dark v run examples/gpui_theme/main.v

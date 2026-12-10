@@ -1,4 +1,4 @@
-// Audio playback for ui/audio_apple.c.v on iOS and macOS: AVAudioPlayer for
+// Audio playback for core/audio_apple.c.v on iOS and macOS: AVAudioPlayer for
 // the track, MPRemoteCommandCenter for the lock screen, Control Center,
 // headset and keyboard media keys, MPNowPlayingInfoCenter for what they show,
 // and AVURLAsset with ImageIO for a file's tags and artwork.
@@ -39,7 +39,7 @@
 #define UI2_AU_BRIDGE
 #endif
 
-// Event kinds, in the order of AudioEventKind in ui/audio.v.
+// Event kinds, in the order of AudioEventKind in core/audio.v.
 #define UI2_AU_RESUMED 1
 #define UI2_AU_PAUSED 2
 #define UI2_AU_SEEKED 3

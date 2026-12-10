@@ -1,6 +1,6 @@
 # ui2 on Android: Java classes
 
-`ui/audio.v` plays audio on Android through the classes in `java/io/v/ui2`.
+`core/audio.v` plays audio on Android through the classes in `java/io/v/ui2`.
 An application that uses it:
 
 1. Ships them with its own Java sources, for example by copying

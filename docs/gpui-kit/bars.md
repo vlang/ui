@@ -4,9 +4,9 @@ Ports of GPUI Kit's
 [toolbar](https://github.com/longbridge/gpui-kit/blob/main/website/component/toolbar.md),
 [status bar](https://github.com/longbridge/gpui-kit/blob/main/website/component/status-bar.md)
 and [title bar](https://github.com/longbridge/gpui-kit/blob/main/website/component/title-bar.md).
-The shared item model, layout and drawing are in `ui/component_bars.v`; each bar
-is in `ui/component_bars_toolbar.v`, `ui/component_bars_status.v` and
-`ui/component_bars_title.v`. `examples/gpui_bars/main.v` is an editor window with
+The shared item model, layout and drawing are in `core/component_bars.v`; each bar
+is in `core/component_bars_toolbar.v`, `core/component_bars_status.v` and
+`core/component_bars_title.v`. `examples/gpui_bars/main.v` is an editor window with
 an application-drawn title bar, a toolbar, a document and a status bar, plus a
 panel of the bars in their other sizes and styles, with a light/dark toggle.
 
@@ -285,7 +285,7 @@ if ev := ui2.title_bar_event(title_config(app), event, app.last_click, time.tick
 		.drag { ui2.start_window_drag() }
 		.toggle_maximize { ui2.toggle_maximize_window() }
 		.minimize { ui2.minimize_window() }
-		.close { ui2.quit() } // ui/ cannot quit; perhaps ask to save first
+		.close { ui2.quit() } // core/ cannot quit; perhaps ask to save first
 		.command { app.run(ev.item.id) }
 	}
 }
@@ -407,8 +407,8 @@ keeps the view's own role there.
 ## Verification
 
 ```sh
-v test ui/component_bars_test.v
-v -d ui2_custom_rendering test ui/component_bars_test.v
+v test core/component_bars_test.v
+v -d ui2_custom_rendering test core/component_bars_test.v
 v run examples/gpui_bars/main.v
 v -d ui2_custom_rendering run examples/gpui_bars/main.v
 ```

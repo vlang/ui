@@ -6,7 +6,7 @@ module ui2
 import macos
 
 #flag darwin -framework AppKit
-#insert "@VMODROOT/ui/platform_darwin.h"
+#insert "@VMODROOT/core/platform_darwin.h"
 
 fn C.ui2_platform_perform_feedback(performer voidptr, pattern i64, performance_time i64)
 fn C.ui2_platform_open_url(workspace voidptr, url voidptr) bool

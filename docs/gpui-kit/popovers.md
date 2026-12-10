@@ -4,9 +4,9 @@ Ports of GPUI Kit's [popover](https://github.com/longbridge/gpui-kit/blob/main/w
 [hover card](https://github.com/longbridge/gpui-kit/blob/main/website/component/hover-card.md),
 the dropdown, popup and context-menu parts of [menu](https://github.com/longbridge/gpui-kit/blob/main/website/component/menu.md),
 and [dropdown button](https://github.com/longbridge/gpui-kit/blob/main/website/component/dropdown_button.md).
-The implementation is in `ui/component_popovers_position.v` (placement),
-`ui/component_popovers.v` (popover, hover card) and
-`ui/component_popovers_menu.v` (dropdown menu, dropdown button);
+The implementation is in `core/component_popovers_position.v` (placement),
+`core/component_popovers.v` (popover, hover card) and
+`core/component_popovers_menu.v` (dropdown menu, dropdown button);
 `examples/gpui_popovers/main.v` shows all of them, with a popover, a hover card
 and a menu with an open submenu showing from the start.
 
@@ -448,8 +448,8 @@ so those rows keep the view's own role there.
 ## Verification
 
 ```sh
-v test ui/component_popovers_test.v
-v -d ui2_custom_rendering test ui/component_popovers_test.v
+v test core/component_popovers_test.v
+v -d ui2_custom_rendering test core/component_popovers_test.v
 v run examples/gpui_popovers/main.v
 v -d ui2_custom_rendering run examples/gpui_popovers/main.v
 ```

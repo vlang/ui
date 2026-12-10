@@ -12,14 +12,14 @@ existing elements (`image`, `label`, `text_area`, `with_tooltip`, `scroll`,
 
 | GPUI Kit | ui2 element (kept) | New component | Source |
 | --- | --- | --- | --- |
-| `img()`, `ObjectFit`, `with_loading`, `with_fallback` | `image` | `image_box(ImageBoxConfig)`, `ImageFit`, `image_fit_rect`, `image_natural_size` | `ui/component_basics_image.v` |
-| `Label`, `HighlightsMatch` | `label` | `styled_label(StyledLabelConfig)`, `LabelMatch`, `label_highlight_ranges` | `ui/component_basics_label.v` |
-| `Textarea`, `TextareaState` | `text_area` | `textarea(TextareaConfig)`, `textarea_limit`, `textarea_height` | `ui/component_basics_textarea.v` |
-| `Tooltip`, `TooltipDefaults`, managed tooltips | `with_tooltip` | `tooltip_popup(TooltipPopupConfig)`, `TooltipGroup`, `tooltip_trigger`, `tooltip_step` | `ui/component_basics_tooltip.v` |
-| `Scrollable`, `overflow_*_scrollbar`, `Scrollbar`, `ScrollbarMode` | `scroll`, `scroll_with_mode` | `scrollable(ScrollableConfig)`, `ScrollMetrics`, `scrollbar(ScrollbarConfig)`, `scroll_key_offset` | `ui/component_basics_scroll.v` |
+| `img()`, `ObjectFit`, `with_loading`, `with_fallback` | `image` | `image_box(ImageBoxConfig)`, `ImageFit`, `image_fit_rect`, `image_natural_size` | `core/component_basics_image.v` |
+| `Label`, `HighlightsMatch` | `label` | `styled_label(StyledLabelConfig)`, `LabelMatch`, `label_highlight_ranges` | `core/component_basics_label.v` |
+| `Textarea`, `TextareaState` | `text_area` | `textarea(TextareaConfig)`, `textarea_limit`, `textarea_height` | `core/component_basics_textarea.v` |
+| `Tooltip`, `TooltipDefaults`, managed tooltips | `with_tooltip` | `tooltip_popup(TooltipPopupConfig)`, `TooltipGroup`, `tooltip_trigger`, `tooltip_step` | `core/component_basics_tooltip.v` |
+| `Scrollable`, `overflow_*_scrollbar`, `Scrollbar`, `ScrollbarMode` | `scroll`, `scroll_with_mode` | `scrollable(ScrollableConfig)`, `ScrollMetrics`, `scrollbar(ScrollbarConfig)`, `scroll_key_offset` | `core/component_basics_scroll.v` |
 
-Shared helpers live in `ui/component_basics.v`, the tests in
-`ui/component_basics_test.v`, and `examples/gpui_basics/main.v` shows every
+Shared helpers live in `core/component_basics.v`, the tests in
+`core/component_basics_test.v`, and `examples/gpui_basics/main.v` shows every
 component with a light/dark switch:
 
 ```sh
@@ -370,7 +370,7 @@ ui2.scroll_to_offset(id, m.reveal(row_y, row_h, .center))
 
 ## Tests
 
-`ui/component_basics_test.v` covers object-fit geometry and positions, header
+`core/component_basics_test.v` covers object-fit geometry and positions, header
 parsing for PNG, GIF, BMP (top-down), JPEG (skipping segments) and WebP, missing
 and malformed files, image states, corner masks, crop clipping and thumbnails;
 highlight ranges (upstream's cases: overlap, prefix, Unicode, boundaries), runs
@@ -383,6 +383,6 @@ scrollable stacking and padding; and scrollbar geometry, visibility by mode,
 drags, paging and hover.
 
 ```sh
-v test ui/component_basics_test.v
-v -d ui2_custom_rendering test ui/component_basics_test.v
+v test core/component_basics_test.v
+v -d ui2_custom_rendering test core/component_basics_test.v
 ```

@@ -6,7 +6,7 @@ module ui2
 
 import macos as _
 
-#insert "@VMODROOT/ui/speech_darwin.h"
+#insert "@VMODROOT/core/speech_darwin.h"
 
 struct C.ui2_speech {}
 

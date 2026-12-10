@@ -4,7 +4,7 @@ module ui2
 import os
 import sokol.sapp
 
-#flag -I @VMODROOT/ui
+#flag -I @VMODROOT/core
 #include "file_dialog_android.h"
 
 fn C.ui2_android_start_file_picker(activity voidptr, multiple int) int

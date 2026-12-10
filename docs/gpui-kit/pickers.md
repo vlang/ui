@@ -3,9 +3,9 @@
 Ports of GPUI Kit's [select](https://github.com/longbridge/gpui-kit/blob/main/website/component/select.md),
 [combobox](https://github.com/longbridge/gpui-kit/blob/main/website/component/combobox.md)
 and [command](https://github.com/longbridge/gpui-kit/blob/main/website/component/command.md).
-The implementation is in `ui/component_pickers.v` (options, matching, the shared
-list), `ui/component_pickers_select.v`, `ui/component_pickers_combobox.v` and
-`ui/component_pickers_command.v`. `examples/gpui_pickers/main.v` shows all of
+The implementation is in `core/component_pickers.v` (options, matching, the shared
+list), `core/component_pickers_select.v`, `core/component_pickers_combobox.v` and
+`core/component_pickers_command.v`. `examples/gpui_pickers/main.v` shows all of
 them with a select and a combobox list open and a command panel mid-search;
 start it with `UI2_PICKERS_PALETTE=1` to open the ⌘K palette at once.
 
@@ -456,15 +456,15 @@ The command palette's filtering and navigation rules (label and keyword
 search, hidden empty group headings, the highlight resetting to the first
 enabled command, wrapping navigation that skips disabled commands, Escape
 clearing the query first) follow `crates/component/src/command/state.rs` of
-GPUI Kit (Longbridge, Apache-2.0); `ui/component_pickers_command.v` carries the
+GPUI Kit (Longbridge, Apache-2.0); `core/component_pickers_command.v` carries the
 header. See the [attribution](../../third_party/gpui-kit/NOTICE.md). The
 matcher, the select, the combobox and all rendering are new code.
 
 ## Verification
 
 ```sh
-v test ui/component_pickers_test.v
-v -d ui2_custom_rendering test ui/component_pickers_test.v
+v test core/component_pickers_test.v
+v -d ui2_custom_rendering test core/component_pickers_test.v
 v run examples/gpui_pickers/main.v
 v -d ui2_custom_rendering run examples/gpui_pickers/main.v
 UI2_PICKERS_PALETTE=1 v run examples/gpui_pickers/main.v

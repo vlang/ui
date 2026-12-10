@@ -32,7 +32,7 @@ v -d ui2_custom_rendering run examples/users/main.v
 
 ## Requirements
 
-`ui2` needs V 0.5.2 or newer. The module is split across `ui/`, `appkit/`,
+`ui2` needs V 0.5.2 or newer. The module is split across `core/`, `appkit/`,
 `uikit/`, `windows/`, and `linux/` through the `subdirs` field of `v.mod`, and
 older compilers ignore that field. Run `v up` if `import ui2` fails.
 

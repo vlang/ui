@@ -4,11 +4,11 @@ A port of GPUI Kit's
 [color picker](https://github.com/longbridge/gpui-kit/blob/main/website/component/color-picker.md)
 (`ColorPicker` and `ColorSelect`), with the saturation and brightness area,
 hue slider and alpha slider most color pickers have. The implementation is in
-`ui/component_color_model.v` (the color model and conversions),
-`ui/component_color.v` (configuration, layout and decoders),
-`ui/component_color_view.v` (the panel) and `ui/component_color_trigger.v`
+`core/component_color_model.v` (the color model and conversions),
+`core/component_color.v` (configuration, layout and decoders),
+`core/component_color_view.v` (the panel) and `core/component_color_trigger.v`
 (the triggers and the popover). `examples/gpui_color/main.v` shows every
-variant with working state handling, and `ui/component_color_test.v` covers
+variant with working state handling, and `core/component_color_test.v` covers
 the logic.
 
 ## Conventions
@@ -305,8 +305,8 @@ implementation of the documented concepts.
 ## Verification
 
 ```sh
-v test ui/component_color_test.v
-v -d ui2_custom_rendering test ui/component_color_test.v
+v test core/component_color_test.v
+v -d ui2_custom_rendering test core/component_color_test.v
 v run examples/gpui_color/main.v
 v -d ui2_custom_rendering run examples/gpui_color/main.v
 ```

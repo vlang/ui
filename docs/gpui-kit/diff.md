@@ -8,13 +8,13 @@ texts and writes unified patches.
 
 | GPUI Kit | ui2 | Source |
 | --- | --- | --- |
-| `DiffFile`, `DiffFileStatus`, `DiffConflict`, document model | `DiffFile`, `DiffHunk`, `DiffLine`, `DiffConflict`, `DiffFileStatus` | `ui/component_diff.v` |
-| (none: upstream does not compute diffs) | `diff_edits`, `diff_texts`, `diff_hunks`, `diff_unified_text`, `diff_inline_ranges` | `ui/component_diff.v` |
-| `DiffFile::parse`, `DiffParseError`, `DiffFile::parse_conflicts`, `DiffFile::unchanged` | `parse_diff`, `DiffParseError`, `parse_diff_conflicts`, `diff_file_unchanged`, `parse_diff_header` | `ui/component_diff_parse.v`, `ui/component_diff.v` |
-| `DiffState`, `DiffLinePosition`, `DiffLineRange`, `DiffSide`, `DiffMode`, `DiffEvent`, `DiffAnnotation`, `DiffConflictResolution` | `DiffState` (`diff_state`), the same names, `DiffEvent` + `DiffState.apply` | `ui/component_diff_state.v` |
-| `Diff` (the element) | `diff_view(DiffViewConfig)`, `diff_event_from_action`, `diff_event_from_key`, `diff_navigate` | `ui/component_diff_view.v` |
+| `DiffFile`, `DiffFileStatus`, `DiffConflict`, document model | `DiffFile`, `DiffHunk`, `DiffLine`, `DiffConflict`, `DiffFileStatus` | `core/component_diff.v` |
+| (none: upstream does not compute diffs) | `diff_edits`, `diff_texts`, `diff_hunks`, `diff_unified_text`, `diff_inline_ranges` | `core/component_diff.v` |
+| `DiffFile::parse`, `DiffParseError`, `DiffFile::parse_conflicts`, `DiffFile::unchanged` | `parse_diff`, `DiffParseError`, `parse_diff_conflicts`, `diff_file_unchanged`, `parse_diff_header` | `core/component_diff_parse.v`, `core/component_diff.v` |
+| `DiffState`, `DiffLinePosition`, `DiffLineRange`, `DiffSide`, `DiffMode`, `DiffEvent`, `DiffAnnotation`, `DiffConflictResolution` | `DiffState` (`diff_state`), the same names, `DiffEvent` + `DiffState.apply` | `core/component_diff_state.v` |
+| `Diff` (the element) | `diff_view(DiffViewConfig)`, `diff_event_from_action`, `diff_event_from_key`, `diff_navigate` | `core/component_diff_view.v` |
 
-Tests are in `ui/component_diff_test.v`. `examples/gpui_diff/main.v` is a
+Tests are in `core/component_diff_test.v`. `examples/gpui_diff/main.v` is a
 git-history view of one commit, parsed from real `git format-patch` output: a
 modified file with a review comment, a rename, a file whose merge still has
 two conflicts (one diff3), a file without a final newline, a binary file, a
@@ -205,7 +205,7 @@ ui2.diff_view(ui2.DiffViewConfig{
   its own, with its scroller in the gap below the file. Lines are drawn with
   tabs expanded to four columns and cut after 2,000 characters.
 - **Virtualization.** Row heights go into a `VirtualListLayout`
-  (`ui/component_lists_virtual.v`); only the rows near `scroll_y` are built,
+  (`core/component_lists_virtual.v`); only the rows near `scroll_y` are built,
   `overscan` (12) more on each side, so a build makes the same few dozen rows
   whatever the size of the diff and only adds up their heights.
 
@@ -354,8 +354,8 @@ diff algorithm, the row model and the view are new implementations.
 ## Verification
 
 ```sh
-v test ui/component_diff_test.v
-v -d ui2_custom_rendering test ui/component_diff_test.v
+v test core/component_diff_test.v
+v -d ui2_custom_rendering test core/component_diff_test.v
 v run examples/gpui_diff/main.v
 v -d ui2_custom_rendering run examples/gpui_diff/main.v
 ```

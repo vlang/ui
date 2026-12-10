@@ -8,7 +8,7 @@ import macos
 // defaults domain: AppleInterfaceStyle is "Dark" while the system is dark,
 // including when it switches automatically, and absent while it is light.
 // Asking NSApp for its effective appearance would need an application object,
-// which ui/ does not own.
+// which core/ does not own.
 fn native_system_appearance() SystemAppearance {
 	pool := macos.autorelease_pool_new()
 	defer {

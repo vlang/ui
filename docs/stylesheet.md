@@ -313,7 +313,7 @@ index and take the full scan instead. And a repeated property applies
 once (its last resolved candidate) rather than once per override, except
 `background*`, `text-decoration`, and layout-owned/unknown props, which
 keep every application for their side effects and per-declaration
-warnings. `ui/stylesheet_index_test.v` diffs the indexed cascade against
+warnings. `core/stylesheet_index_test.v` diffs the indexed cascade against
 the full scan to pin this.
 
 ## Scoping
@@ -393,7 +393,7 @@ buttons on Windows, larger radii on iOS, denser type on Linux. For behavior
 above mean press-feedback styling is custom-renderer-only; prefer `:hover`
 plus `:focused` for cross-backend feedback.
 
-Two predefined looks ship in `ui/stylesheet_platform.v`, so common cases
+Two predefined looks ship in `core/stylesheet_platform.v`, so common cases
 need no hand-written `@media` blocks: `glass` (frosted cards and buttons
 for macOS/iOS) and `material` (solid surfaces with elevation for Android).
 `auto` gates each look behind its home platforms and leaves the rest

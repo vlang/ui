@@ -5,12 +5,12 @@ A port of GPUI Kit's
 (`Settings`, `SettingPage`, `SettingGroup`, `SettingItem`, `SettingField`): a
 navigation column with a search field and the pages, and the selected page's
 header and groups of settings. The implementation is in
-`ui/component_settings.v` (the model, search, selection rules and decoders),
-`ui/component_settings_layout.v` (pure geometry) and
-`ui/component_settings_view.v` (rendering). `examples/gpui_settings/main.v` is a
+`core/component_settings.v` (the model, search, selection rules and decoders),
+`core/component_settings_layout.v` (pure geometry) and
+`core/component_settings_view.v` (rendering). `examples/gpui_settings/main.v` is a
 preferences window with General, Appearance, Editor, Notifications and Advanced
 pages, every kind of control, search, resettable values and a light/dark switch
-that is itself a setting. `ui/component_settings_test.v` covers the logic.
+that is itself a setting. `core/component_settings_test.v` covers the logic.
 
 ## Conventions
 
@@ -33,7 +33,7 @@ that is itself a setting. `ui/component_settings_test.v` covers the logic.
   and what to do after the rebuild: `scroll_to_offset(scroll_id, scroll_to)`
   when `scroll` is set, `focus(focus)`, and `set_text(sync_id, sync_text)` when
   a field's text was cleaned up.
-- **Live values through readers.** ui/ cannot read a field, so the decoder
+- **Live values through readers.** core/ cannot read a field, so the decoder
   takes the backend's readers and calls them only for the field or slider the
   action came from: `ui2.SettingsInput{ text: ui2.text, number:
   ui2.slider_value }`. (Calling `ui2.text` on an arbitrary action id is not
@@ -293,8 +293,8 @@ empty search result is a `status`.
 ## Verification
 
 ```sh
-v test ui/component_settings_test.v
-v -d ui2_custom_rendering test ui/component_settings_test.v
+v test core/component_settings_test.v
+v -d ui2_custom_rendering test core/component_settings_test.v
 v run examples/gpui_settings/main.v
 v -d ui2_custom_rendering run examples/gpui_settings/main.v
 ```

@@ -117,7 +117,7 @@ pub fn component_inset(frame Rect, padding f64) !Rect {
 	return rect(frame.x + px, frame.y + py, frame.width - 2 * px, frame.height - 2 * py)
 }
 
-// component_text_width_estimate approximates how wide text renders. ui/ has no
+// component_text_width_estimate approximates how wide text renders. core/ has no
 // backend-neutral measurement, so wide (CJK, emoji) runes count as one em and the
 // rest as a typical proportional glyph; callers add padding for the slack. The em
 // is the platform's: a point is 4/3 of a pixel on Windows and Linux.
