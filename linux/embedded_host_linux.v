@@ -1,8 +1,8 @@
 // vfmt off
 // Keep Sokol's native imports inside the backend switch.
-module ui2
+module ui
 
-$if !ui2_headless ? {
+$if !ui_headless ? {
 import sokol.sapp
 
 #include "@VMODROOT/linux/embedded_host_linux.h"

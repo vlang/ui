@@ -4,9 +4,9 @@
 // themes (crates/component/src/theme/default-theme.json): editor foreground,
 // background, active line, line numbers and the syntax captures. The status
 // colors fill in where the light theme leaves them out. Turning tokens into
-// text runs, and the decoration styling, are new UI2 code. See
+// text runs, and the decoration styling, are new UI code. See
 // third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 

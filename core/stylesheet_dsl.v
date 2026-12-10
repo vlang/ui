@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Stylesheet DSL: build the same StyleRule list the string parser produces,
 // with compile-time-checked V values instead of a parsed string. Cascade and

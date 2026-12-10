@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Drawing for the tab bar in component_navigation2_tabs.v. The colors of each
 // variant's states and the folder tab's outline follow GPUI Kit's tab.rs.
-module ui2
+module ui
 
 import math
 

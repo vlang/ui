@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Validate every link before an editor can write through a nested struct.
 // Requiring public, mutable intermediate fields mirrors a direct V assignment.

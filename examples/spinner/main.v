@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const spinner_width = 360
 const spinner_height = 190
@@ -17,7 +17,7 @@ pub fn (mut app SpinnerDemo) selection_changed() {
 }
 
 fn main() {
-	ui2.run_vml[SpinnerDemo](
+	ui.run_vml[SpinnerDemo](
 		source: spinner_vml_source
 		model:  SpinnerDemo{}
 		title:  'Spinner'

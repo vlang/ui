@@ -5,7 +5,7 @@
 // taking over the event loop sokol owns. The _nix file suffix keeps the file
 // out of Windows builds only, so the desktop scope is spelled out: macOS and
 // iOS have their own bridge files, and Android the default fallback.
-module ui2
+module ui
 
 import time
 
@@ -60,7 +60,7 @@ $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
 		if copy_args.len == 0 {
 			return false
 		}
-		path := os.join_path(os.temp_dir(), 'ui2-clipboard-${os.getpid()}-${time.sys_mono_now()}.txt')
+		path := os.join_path(os.temp_dir(), 'ui-clipboard-${os.getpid()}-${time.sys_mono_now()}.txt')
 		os.write_file(path, text) or { return false }
 		defer {
 			os.rm(path) or {}
@@ -71,7 +71,7 @@ $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
 		// Pass paths and tool arguments as positional parameters. The shell
 		// supplies redirection only; it must not interpret any of their contents.
 		mut args := ['/bin/sh', '-c', 'input=$1; shift; exec "$@" < "$input" > /dev/null 2>&1',
-			'ui2-clipboard', path]
+			'ui-clipboard', path]
 		args << copy_args
 		result := os.exec(args)
 		$if clipboard_stage_probe ? {

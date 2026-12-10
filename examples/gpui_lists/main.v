@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 // A gallery of the list components: a sectioned list with multiple selection,
 // a virtual list of 10,000 rows that builds only the ones in view, and
@@ -33,7 +33,7 @@ mut:
 	focus  string = 'files'
 	// The document list starts with two rows selected and one hovered.
 	click_mode   ClickMode
-	files        ui2.ListState = ui2.ListState{
+	files        ui.ListState = ui.ListState{
 		selected: ['readme', 'roadmap']
 		active:   'roadmap'
 		anchor:   'readme'
@@ -41,18 +41,18 @@ mut:
 	}
 	files_offset f64
 	// The virtual list starts scrolled to row 5,000.
-	people_layout ui2.VirtualListLayout
+	people_layout ui.VirtualListLayout
 	people_offset f64
-	people_built  ui2.VirtualListRange
+	people_built  ui.VirtualListRange
 	people_active int = 5003
 	people_hover  int = -1
 	// The searchable list starts filtered.
-	pantry        ui2.ListState
+	pantry        ui.ListState
 	pantry_query  string            = 'an'
-	pantry_mode   ui2.ListMatchMode = .substring
+	pantry_mode   ui.ListMatchMode = .substring
 	pantry_offset f64
 	// The second searchable list shows its empty results.
-	travel       ui2.ListState
+	travel       ui.ListState
 	travel_query string = 'durian'
 	// Work for after the rebuild.
 	sync_id     string
@@ -85,7 +85,7 @@ const main_height = 340.0
 const small_top = 576.0
 
 fn layout() Layout {
-	win := ui2.bounds()
+	win := ui.bounds()
 	column := (win.width - 96) / 3
 	return Layout{
 		width:  win.width
@@ -97,46 +97,46 @@ fn layout() Layout {
 	}
 }
 
-fn files_frame(l Layout) ui2.Rect {
-	return ui2.rect(l.x1, top, l.column, main_height)
+fn files_frame(l Layout) ui.Rect {
+	return ui.rect(l.x1, top, l.column, main_height)
 }
 
-fn people_frame(l Layout) ui2.Rect {
-	return ui2.rect(l.x2, top, l.column, l.height - top - 24)
+fn people_frame(l Layout) ui.Rect {
+	return ui.rect(l.x2, top, l.column, l.height - top - 24)
 }
 
-fn pantry_frame(l Layout) ui2.Rect {
-	return ui2.rect(l.x3, top, l.column, main_height)
+fn pantry_frame(l Layout) ui.Rect {
+	return ui.rect(l.x3, top, l.column, main_height)
 }
 
-fn travel_frame(l Layout) ui2.Rect {
-	return ui2.rect(l.x3, small_top, l.column, l.height - small_top - 24)
+fn travel_frame(l Layout) ui.Rect {
+	return ui.rect(l.x3, small_top, l.column, l.height - small_top - 24)
 }
 
-fn small_frame(l Layout, index int) ui2.Rect {
+fn small_frame(l Layout, index int) ui.Rect {
 	width := (l.column - 16) / 2
-	return ui2.rect(l.x1 + f64(index) * (width + 16), small_top, width, l.height - small_top - 24)
+	return ui.rect(l.x1 + f64(index) * (width + 16), small_top, width, l.height - small_top - 24)
 }
 
 // ── Data ────────────────────────────────────────────────────────────
 
-fn file_sections() []ui2.ListSection {
-	trash := ui2.ListItemAction{
+fn file_sections() []ui.ListSection {
+	trash := ui.ListItemAction{
 		id:    'delete'
 		icon:  'trash'
 		label: 'Delete'
 	}
-	share := ui2.ListItemAction{
+	share := ui.ListItemAction{
 		id:    'share'
 		icon:  'square.and.arrow.up'
 		label: 'Share'
 	}
 	return [
-		ui2.ListSection{
+		ui.ListSection{
 			title: 'Pinned'
 			icon:  'star'
 			items: [
-				ui2.ListItem{
+				ui.ListItem{
 					id:          'readme'
 					title:       'README.md'
 					description: 'Edited 2 hours ago'
@@ -144,7 +144,7 @@ fn file_sections() []ui2.ListSection {
 					trailing:    '4 KB'
 					actions:     [share]
 				},
-				ui2.ListItem{
+				ui.ListItem{
 					id:          'roadmap'
 					title:       'Roadmap 2027'
 					description: 'Shared with the team'
@@ -155,27 +155,27 @@ fn file_sections() []ui2.ListSection {
 				},
 			]
 		},
-		ui2.ListSection{
+		ui.ListSection{
 			title:  'Documents'
 			icon:   'folder'
 			footer: '1 file is locked'
 			items:  [
-				ui2.ListItem{
+				ui.ListItem{
 					id:       'budget'
 					title:    'Budget.numbers'
 					icon:     'chart.bar'
 					trailing: '120 KB'
 					actions:  [trash]
 				},
-				ui2.ListItem{
+				ui.ListItem{
 					id:       'notes'
 					title:    'Meeting notes'
 					icon:     'doc'
 					trailing: 'Yesterday'
 					actions:  [trash]
 				},
-				ui2.list_separator(),
-				ui2.ListItem{
+				ui.list_separator(),
+				ui.ListItem{
 					id:       'contract'
 					title:    'Contract.pdf'
 					icon:     'lock.doc'
@@ -184,18 +184,18 @@ fn file_sections() []ui2.ListSection {
 				},
 			]
 		},
-		ui2.ListSection{
+		ui.ListSection{
 			title: 'People'
 			icon:  'person.2'
 			items: [
-				ui2.ListItem{
+				ui.ListItem{
 					id:          'ada'
 					title:       'Ada Lovelace'
 					description: 'ada@example.com'
 					avatar:      'Ada Lovelace'
 					badge:       '3'
 				},
-				ui2.ListItem{
+				ui.ListItem{
 					id:          'grace'
 					title:       'Grace Hopper'
 					description: 'grace@example.com'
@@ -204,15 +204,15 @@ fn file_sections() []ui2.ListSection {
 			]
 		},
 		// No rows, so neither its header nor its footer is drawn.
-		ui2.ListSection{
+		ui.ListSection{
 			title:  'Archived'
 			footer: 'Nothing archived'
 		},
 	]
 }
 
-fn files_config(app &Gallery, theme ui2.ComponentTheme) ui2.ListConfig {
-	return ui2.ListConfig{
+fn files_config(app &Gallery, theme ui.ComponentTheme) ui.ListConfig {
+	return ui.ListConfig{
 		id:                  'files'
 		frame:               files_frame(layout())
 		sections:            file_sections()
@@ -224,9 +224,9 @@ fn files_config(app &Gallery, theme ui2.ComponentTheme) ui2.ListConfig {
 	}
 }
 
-fn pantry_sections() []ui2.ListSection {
+fn pantry_sections() []ui.ListSection {
 	return [
-		ui2.ListSection{
+		ui.ListSection{
 			title: 'Fruits'
 			items: [
 				pantry_item('apple', 'Apple', '52 kcal'),
@@ -236,7 +236,7 @@ fn pantry_sections() []ui2.ListSection {
 				pantry_item('grape', 'Grape', '69 kcal'),
 			]
 		},
-		ui2.ListSection{
+		ui.ListSection{
 			title: 'Vegetables'
 			items: [
 				pantry_item('carrot', 'Carrot', '41 kcal'),
@@ -244,7 +244,7 @@ fn pantry_sections() []ui2.ListSection {
 				pantry_item('eggplant', 'Eggplant', '25 kcal'),
 			]
 		},
-		ui2.ListSection{
+		ui.ListSection{
 			title: 'Nuts'
 			items: [
 				pantry_item('almond', 'Almond', '579 kcal'),
@@ -254,16 +254,16 @@ fn pantry_sections() []ui2.ListSection {
 	]
 }
 
-fn pantry_item(id string, title string, energy string) ui2.ListItem {
-	return ui2.ListItem{
+fn pantry_item(id string, title string, energy string) ui.ListItem {
+	return ui.ListItem{
 		id:       id
 		title:    title
 		trailing: energy
 	}
 }
 
-fn pantry_config(app &Gallery, theme ui2.ComponentTheme) ui2.SearchableListConfig {
-	return ui2.SearchableListConfig{
+fn pantry_config(app &Gallery, theme ui.ComponentTheme) ui.SearchableListConfig {
+	return ui.SearchableListConfig{
 		id:                  'pantry'
 		frame:               pantry_frame(layout())
 		query:               app.pantry_query
@@ -277,24 +277,24 @@ fn pantry_config(app &Gallery, theme ui2.ComponentTheme) ui2.SearchableListConfi
 	}
 }
 
-fn travel_config(app &Gallery, theme ui2.ComponentTheme) ui2.SearchableListConfig {
-	return ui2.SearchableListConfig{
+fn travel_config(app &Gallery, theme ui.ComponentTheme) ui.SearchableListConfig {
+	return ui.SearchableListConfig{
 		id:                  'travel'
 		frame:               travel_frame(layout())
 		query:               app.travel_query
 		placeholder:         'Search destinations…'
 		items:               [
-			ui2.ListItem{
+			ui.ListItem{
 				id:    'lisbon'
 				title: 'Lisbon'
 				icon:  'location'
 			},
-			ui2.ListItem{
+			ui.ListItem{
 				id:    'kyoto'
 				title: 'Kyoto'
 				icon:  'location'
 			},
-			ui2.ListItem{
+			ui.ListItem{
 				id:    'quito'
 				title: 'Quito'
 				icon:  'location'
@@ -315,9 +315,9 @@ fn person_is_header(index int) bool {
 	return index % people_header_every == 0
 }
 
-fn person_item(index int) ui2.ListItem {
+fn person_item(index int) ui.ListItem {
 	name := person_name(index)
-	return ui2.ListItem{
+	return ui.ListItem{
 		id:          'p${index}'
 		title:       name
 		description: if index % 3 == 0 { '${teams[index % teams.len]} team' } else { '' }
@@ -334,7 +334,7 @@ fn people_sizes() []f64 {
 		sizes << if person_is_header(index) {
 			28.0
 		} else {
-			ui2.list_row_height(person_item(index), .medium)
+			ui.list_row_height(person_item(index), .medium)
 		}
 	}
 	return sizes
@@ -352,26 +352,26 @@ fn group_digits(value int) string {
 	return out
 }
 
-fn person_row(app &Gallery, theme ui2.ComponentTheme, index int, frame ui2.Rect) ui2.Element {
+fn person_row(app &Gallery, theme ui.ComponentTheme, index int, frame ui.Rect) ui.Element {
 	if person_is_header(index) {
 		last := if index + people_header_every - 1 < people_count {
 			index + people_header_every - 1
 		} else {
 			people_count - 1
 		}
-		return ui2.view('', frame, ui2.BoxStyle{ bg: theme.muted }, [
-			ui2.label('', 'Rows ${group_digits(index)} – ${group_digits(last)}', ui2.rect(12,
-				0, frame.width - 24, frame.height), ui2.TextStyle{
+		return ui.view('', frame, ui.BoxStyle{ bg: theme.muted }, [
+			ui.label('', 'Rows ${group_digits(index)} – ${group_digits(last)}', ui.rect(12,
+				0, frame.width - 24, frame.height), ui.TextStyle{
 				color: theme.muted_foreground
 				size:  12
 				bold:  true
 			}),
 		])
 	}
-	row := ui2.list_row(
+	row := ui.list_row(
 		list_id:  'people'
 		item:     person_item(index)
-		frame:    ui2.rect(frame.x + 4, frame.y, frame.width - 8, frame.height)
+		frame:    ui.rect(frame.x + 4, frame.y, frame.width - 8, frame.height)
 		selected: index == app.people_active
 		hovered:  index == app.people_hover
 		theme:    theme
@@ -383,22 +383,22 @@ fn people_viewport() f64 {
 	return people_frame(layout()).height
 }
 
-fn people_range(app &Gallery) ui2.VirtualListRange {
+fn people_range(app &Gallery) ui.VirtualListRange {
 	return app.people_layout.range(people_viewport(), app.people_offset, people_overscan)
 }
 
 // ── Building ────────────────────────────────────────────────────────
 
-fn text_style(theme ui2.ComponentTheme, size f64, bold bool, muted bool) ui2.TextStyle {
-	return ui2.TextStyle{
+fn text_style(theme ui.ComponentTheme, size f64, bold bool, muted bool) ui.TextStyle {
+	return ui.TextStyle{
 		color: if muted { theme.muted_foreground } else { theme.foreground }
 		size:  size
 		bold:  bold
 	}
 }
 
-fn note(theme ui2.ComponentTheme, text string, frame ui2.Rect) ui2.Element {
-	return ui2.label('', text, frame, ui2.TextStyle{
+fn note(theme ui.ComponentTheme, text string, frame ui.Rect) ui.Element {
+	return ui.label('', text, frame, ui.TextStyle{
 		color:  theme.muted_foreground
 		size:   13
 		lines:  2
@@ -406,26 +406,26 @@ fn note(theme ui2.ComponentTheme, text string, frame ui2.Rect) ui2.Element {
 	})
 }
 
-fn heading(theme ui2.ComponentTheme, text string, x f64, y f64, width f64) ui2.Element {
-	return ui2.label('', text, ui2.rect(x, y, width, 24), text_style(theme, 17, true, false))
+fn heading(theme ui.ComponentTheme, text string, x f64, y f64, width f64) ui.Element {
+	return ui.label('', text, ui.rect(x, y, width, 24), text_style(theme, 17, true, false))
 }
 
-fn click_modes(app &Gallery, theme ui2.ComponentTheme, l Layout) ui2.ButtonGroupConfig {
-	return ui2.ButtonGroupConfig{
+fn click_modes(app &Gallery, theme ui.ComponentTheme, l Layout) ui.ButtonGroupConfig {
+	return ui.ButtonGroupConfig{
 		id:                  'click-mode'
-		frame:               ui2.rect(l.x1, 152, l.column, 32)
+		frame:               ui.rect(l.x1, 152, l.column, 32)
 		items:               [
-			ui2.ButtonGroupItem{
+			ui.ButtonGroupItem{
 				value:    'plain'
 				label:    'Click'
 				selected: app.click_mode == .plain
 			},
-			ui2.ButtonGroupItem{
+			ui.ButtonGroupItem{
 				value:    'toggle'
 				label:    'Toggle'
 				selected: app.click_mode == .toggle
 			},
-			ui2.ButtonGroupItem{
+			ui.ButtonGroupItem{
 				value:    'extend'
 				label:    'Range'
 				selected: app.click_mode == .extend
@@ -438,17 +438,17 @@ fn click_modes(app &Gallery, theme ui2.ComponentTheme, l Layout) ui2.ButtonGroup
 	}
 }
 
-fn match_modes(app &Gallery, theme ui2.ComponentTheme, l Layout) ui2.ButtonGroupConfig {
-	return ui2.ButtonGroupConfig{
+fn match_modes(app &Gallery, theme ui.ComponentTheme, l Layout) ui.ButtonGroupConfig {
+	return ui.ButtonGroupConfig{
 		id:                  'match-mode'
-		frame:               ui2.rect(l.x3, 152, l.column, 32)
+		frame:               ui.rect(l.x3, 152, l.column, 32)
 		items:               [
-			ui2.ButtonGroupItem{
+			ui.ButtonGroupItem{
 				value:    'substring'
 				label:    'Substring'
 				selected: app.pantry_mode == .substring
 			},
-			ui2.ButtonGroupItem{
+			ui.ButtonGroupItem{
 				value:    'fuzzy'
 				label:    'Fuzzy'
 				selected: app.pantry_mode == .fuzzy
@@ -461,8 +461,8 @@ fn match_modes(app &Gallery, theme ui2.ComponentTheme, l Layout) ui2.ButtonGroup
 	}
 }
 
-fn jump_button(id string, caption string, frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.styled_button(
+fn jump_button(id string, caption string, frame ui.Rect, theme ui.ComponentTheme) ui.Element {
+	return ui.styled_button(
 		id:      id
 		label:   caption
 		frame:   frame
@@ -473,41 +473,41 @@ fn jump_button(id string, caption string, frame ui2.Rect, theme ui2.ComponentThe
 	) or { panic(err) }
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	mut app := gallery()
-	theme := ui2.component_theme(app.dark)
+	theme := ui.component_theme(app.dark)
 	l := layout()
 	people := people_range(app)
 	app.people_built = people
 	mut children := [
-		ui2.label('', 'Lists, virtual lists and searchable lists', ui2.rect(24, 16, 560, 30),
+		ui.label('', 'Lists, virtual lists and searchable lists', ui.rect(24, 16, 560, 30),
 			text_style(theme, 22, true, false)),
-		ui2.link(
+		ui.link(
 			id:    'theme'
 			text:  'Light / dark'
-			frame: ui2.rect(l.width - 124, 18, 100, 28)
+			frame: ui.rect(l.width - 124, 18, 100, 28)
 			theme: theme
 		) or { panic(err) },
-		ui2.label('', app.status, ui2.rect(24, 52, l.width - 48, 20), text_style(theme, 13,
+		ui.label('', app.status, ui.rect(24, 52, l.width - 48, 20), text_style(theme, 13,
 			false, true)),
 	]
 
 	// List.
 	children << heading(theme, 'List', l.x1, 88, l.column)
 	children << note(theme, 'Sections, icons, avatars, badges and row actions. Cmd-click toggles and Shift-click extends; a plain click does:',
-		ui2.rect(l.x1, 112, l.column, 36))
-	children << ui2.button_group(click_modes(app, theme, l)) or { panic(err) }
-	children << ui2.list(files_config(app, theme)) or { panic(err) }
+		ui.rect(l.x1, 112, l.column, 36))
+	children << ui.button_group(click_modes(app, theme, l)) or { panic(err) }
+	children << ui.list(files_config(app, theme)) or { panic(err) }
 	children << heading(theme, 'Loading', l.x1, 552, 160)
 	children << heading(theme, 'Empty', small_frame(l, 1).x, 552, 160)
-	children << ui2.list(
+	children << ui.list(
 		id:                  'loading'
 		frame:               small_frame(l, 0)
 		loading:             true
 		accessibility_label: 'Inbox'
 		theme:               theme
 	) or { panic(err) }
-	children << ui2.list(
+	children << ui.list(
 		id:                  'empty'
 		frame:               small_frame(l, 1)
 		empty_title:         'No messages'
@@ -521,19 +521,19 @@ fn build() ui2.Element {
 	children << heading(theme, 'Virtual list: ${group_digits(people_count)} rows', l.x2, 88,
 		l.column)
 	children << note(theme, 'Only the rows in view are built: ${people.len()} now, rows ${group_digits(people.visible_start)} to ${group_digits(people.visible_end - 1)}. Rows vary in height.',
-		ui2.rect(l.x2, 112, l.column, 36))
+		ui.rect(l.x2, 112, l.column, 36))
 	jump_width := (l.column - 16) / 3
 	for index, jump in [['jump-top', 'Top'], ['jump-middle', 'Row 5,000'], ['jump-bottom', 'Bottom']] {
-		children << jump_button(jump[0], jump[1], ui2.rect(l.x2 + f64(index) * (jump_width + 8),
+		children << jump_button(jump[0], jump[1], ui.rect(l.x2 + f64(index) * (jump_width + 8),
 			152, jump_width, 32), theme)
 	}
-	children << ui2.virtual_list(
+	children << ui.virtual_list(
 		id:                  'people'
 		frame:               people_frame(l)
 		layout:              app.people_layout
 		offset:              app.people_offset
 		overscan:            people_overscan
-		item:                fn [app, theme] (index int, frame ui2.Rect) ui2.Element {
+		item:                fn [app, theme] (index int, frame ui.Rect) ui.Element {
 			return person_row(app, theme, index, frame)
 		}
 		accessibility_label: 'People'
@@ -543,27 +543,27 @@ fn build() ui2.Element {
 	// Searchable lists.
 	children << heading(theme, 'Searchable list', l.x3, 88, l.column)
 	children << note(theme, 'Type to filter. Up and Down move the highlight while the field keeps focus; Return chooses.',
-		ui2.rect(l.x3, 112, l.column, 36))
-	children << ui2.button_group(match_modes(app, theme, l)) or { panic(err) }
-	children << ui2.searchable_list(pantry_config(app, theme)) or { panic(err) }
+		ui.rect(l.x3, 112, l.column, 36))
+	children << ui.button_group(match_modes(app, theme, l)) or { panic(err) }
+	children << ui.searchable_list(pantry_config(app, theme)) or { panic(err) }
 	children << heading(theme, 'No results', l.x3, 552, l.column)
-	children << ui2.searchable_list(travel_config(app, theme)) or { panic(err) }
-	return ui2.screen(theme.background, children)
+	children << ui.searchable_list(travel_config(app, theme)) or { panic(err) }
+	return ui.screen(theme.background, children)
 }
 
 // ── Events ──────────────────────────────────────────────────────────
 
 // modifiers are the keys held during the click, or what the click-mode switch
 // makes a plain click do (for touch screens).
-fn (app &Gallery) modifiers() ui2.ListModifiers {
-	held := ui2.list_held_modifiers()
-	return ui2.ListModifiers{
+fn (app &Gallery) modifiers() ui.ListModifiers {
+	held := ui.list_held_modifiers()
+	return ui.ListModifiers{
 		toggle: held.toggle || app.click_mode == .toggle
 		extend: held.extend || app.click_mode == .extend
 	}
 }
 
-fn (mut app Gallery) files_step(step ui2.ListStep) {
+fn (mut app Gallery) files_step(step ui.ListStep) {
 	app.files = step.state
 	app.focus = 'files'
 	if step.action.len > 0 {
@@ -576,15 +576,15 @@ fn (mut app Gallery) files_step(step ui2.ListStep) {
 		app.status = 'Selected: ${step.state.selected.join(', ')}.'
 	}
 	if step.reveal {
-		config := files_config(app, ui2.component_theme(app.dark))
-		if offset := ui2.list_reveal_offset(config, step.state.active) {
-			app.scroll_later(ui2.list_scroll_id('files'), offset)
+		config := files_config(app, ui.component_theme(app.dark))
+		if offset := ui.list_reveal_offset(config, step.state.active) {
+			app.scroll_later(ui.list_scroll_id('files'), offset)
 		}
 	}
 }
 
-fn (mut app Gallery) searchable_step(which string, step ui2.SearchableListStep) {
-	theme := ui2.component_theme(app.dark)
+fn (mut app Gallery) searchable_step(which string, step ui.SearchableListStep) {
+	theme := ui.component_theme(app.dark)
 	config := if which == 'pantry' {
 		app.pantry_query = step.query
 		app.pantry = step.state
@@ -601,14 +601,14 @@ fn (mut app Gallery) searchable_step(which string, step ui2.SearchableListStep) 
 		app.status = 'Cancelled.'
 	}
 	if step.sync_field {
-		app.sync_id = ui2.searchable_list_field_id(which)
+		app.sync_id = ui.searchable_list_field_id(which)
 		app.sync_text = step.query
 		app.focus_id = app.sync_id
 	}
 	if step.reveal {
-		list_config := ui2.searchable_list_list_config(config) or { return }
-		if offset := ui2.list_reveal_offset(list_config, step.state.active) {
-			app.scroll_later(ui2.searchable_list_scroll_id(which), offset)
+		list_config := ui.searchable_list_list_config(config) or { return }
+		if offset := ui.list_reveal_offset(list_config, step.state.active) {
+			app.scroll_later(ui.searchable_list_scroll_id(which), offset)
 		}
 	}
 }
@@ -618,7 +618,7 @@ fn (mut app Gallery) scroll_later(id string, offset f64) {
 	app.scroll_to = offset
 }
 
-fn (mut app Gallery) people_jump(index int, align ui2.VirtualListAlign) {
+fn (mut app Gallery) people_jump(index int, align ui.VirtualListAlign) {
 	offset := app.people_layout.scroll_offset_for(index, people_viewport(), app.people_offset,
 		align)
 	app.people_offset = offset
@@ -638,8 +638,8 @@ fn person_index(id string) ?int {
 }
 
 fn (mut app Gallery) handle_people(event string) bool {
-	if pointer := ui2.parse_pointer_event(event) {
-		press := ui2.list_press('people', pointer.action) or { return false }
+	if pointer := ui.parse_pointer_event(event) {
+		press := ui.list_press('people', pointer.action) or { return false }
 		index := person_index(press.item_id) or { return false }
 		if pointer.phase == 'enter' {
 			app.people_hover = index
@@ -650,7 +650,7 @@ fn (mut app Gallery) handle_people(event string) bool {
 		}
 		return true
 	}
-	press := ui2.list_press('people', event) or { return false }
+	press := ui.list_press('people', event) or { return false }
 	index := person_index(press.item_id) or { return false }
 	app.people_active = index
 	app.focus = 'people'
@@ -660,8 +660,8 @@ fn (mut app Gallery) handle_people(event string) bool {
 
 // handle returns whether the event changed anything.
 fn (mut app Gallery) handle(event string) bool {
-	theme := ui2.component_theme(app.dark)
-	if step := ui2.list_update(files_config(app, theme), event, app.modifiers()) {
+	theme := ui.component_theme(app.dark)
+	if step := ui.list_update(files_config(app, theme), event, app.modifiers()) {
 		app.files_step(step)
 		return true
 	}
@@ -669,16 +669,16 @@ fn (mut app Gallery) handle(event string) bool {
 		return true
 	}
 	pantry := pantry_config(app, theme)
-	if step := ui2.searchable_list_update(pantry, event, ui2.text(ui2.searchable_list_field_id('pantry'))) {
+	if step := ui.searchable_list_update(pantry, event, ui.text(ui.searchable_list_field_id('pantry'))) {
 		app.searchable_step('pantry', step)
 		return true
 	}
 	travel := travel_config(app, theme)
-	if step := ui2.searchable_list_update(travel, event, ui2.text(ui2.searchable_list_field_id('travel'))) {
+	if step := ui.searchable_list_update(travel, event, ui.text(ui.searchable_list_field_id('travel'))) {
 		app.searchable_step('travel', step)
 		return true
 	}
-	if value := ui2.button_group_value_from_action(click_modes(app, theme, layout()), event) {
+	if value := ui.button_group_value_from_action(click_modes(app, theme, layout()), event) {
 		app.click_mode = match value {
 			'toggle' { ClickMode.toggle }
 			'extend' { ClickMode.extend }
@@ -686,9 +686,9 @@ fn (mut app Gallery) handle(event string) bool {
 		}
 		return true
 	}
-	if value := ui2.button_group_value_from_action(match_modes(app, theme, layout()), event) {
-		app.pantry_mode = if value == 'fuzzy' { ui2.ListMatchMode.fuzzy } else { .substring }
-		app.pantry = ui2.searchable_list_query_state(pantry_config(app, theme), app.pantry_query)
+	if value := ui.button_group_value_from_action(match_modes(app, theme, layout()), event) {
+		app.pantry_mode = if value == 'fuzzy' { ui.ListMatchMode.fuzzy } else { .substring }
+		app.pantry = ui.searchable_list_query_state(pantry_config(app, theme), app.pantry_query)
 		return true
 	}
 	match event {
@@ -714,19 +714,19 @@ fn (mut app Gallery) handle(event string) bool {
 // settle rebuilds, then does what has to wait for the new tree: putting a
 // field's text back, moving focus and scrolling.
 fn (mut app Gallery) settle() {
-	ui2.refresh()
+	ui.refresh()
 	if app.sync_id.len > 0 {
-		if ui2.text(app.sync_id) != app.sync_text {
-			ui2.set_text(app.sync_id, app.sync_text)
+		if ui.text(app.sync_id) != app.sync_text {
+			ui.set_text(app.sync_id, app.sync_text)
 		}
 		app.sync_id = ''
 	}
 	if app.focus_id.len > 0 {
-		ui2.focus(app.focus_id)
+		ui.focus(app.focus_id)
 		app.focus_id = ''
 	}
 	if app.scroll_id.len > 0 {
-		ui2.scroll_to_offset(app.scroll_id, app.scroll_to)
+		ui.scroll_to_offset(app.scroll_id, app.scroll_to)
 		app.scroll_id = ''
 	}
 }
@@ -738,13 +738,13 @@ fn on_event(event string) {
 	}
 }
 
-fn on_key(event ui2.KeyEvent) {
+fn on_key(event ui.KeyEvent) {
 	mut app := gallery()
-	theme := ui2.component_theme(app.dark)
-	focused := ui2.focused_id()
-	which := if focused == ui2.searchable_list_field_id('pantry') {
+	theme := ui.component_theme(app.dark)
+	focused := ui.focused_id()
+	which := if focused == ui.searchable_list_field_id('pantry') {
 		'pantry'
-	} else if focused == ui2.searchable_list_field_id('travel') {
+	} else if focused == ui.searchable_list_field_id('travel') {
 		'travel'
 	} else {
 		app.focus
@@ -756,7 +756,7 @@ fn on_key(event ui2.KeyEvent) {
 			} else {
 				travel_config(app, theme)
 			}
-			step := ui2.searchable_list_key(config, event) or { return }
+			step := ui.searchable_list_key(config, event) or { return }
 			app.searchable_step(which, step)
 		}
 		'people' {
@@ -773,11 +773,11 @@ fn on_key(event ui2.KeyEvent) {
 			app.people_jump(app.people_active, .nearest)
 		}
 		else {
-			step := ui2.list_key(files_config(app, theme), event) or { return }
+			step := ui.list_key(files_config(app, theme), event) or { return }
 			app.files_step(step)
 		}
 	}
-	ui2.consume_key()
+	ui.consume_key()
 	app.settle()
 }
 
@@ -787,32 +787,32 @@ fn on_key(event ui2.KeyEvent) {
 fn on_scroll(id string) {
 	mut app := gallery()
 	if id == 'people' {
-		app.people_offset = ui2.scroll_offset(id)
+		app.people_offset = ui.scroll_offset(id)
 		next := people_range(app)
 		if next.start != app.people_built.start || next.end != app.people_built.end {
-			ui2.request_refresh()
+			ui.request_refresh()
 		}
-	} else if id == ui2.list_scroll_id('files') {
-		app.files_offset = ui2.scroll_offset(id)
-	} else if id == ui2.searchable_list_scroll_id('pantry') {
-		app.pantry_offset = ui2.scroll_offset(id)
+	} else if id == ui.list_scroll_id('files') {
+		app.files_offset = ui.scroll_offset(id)
+	} else if id == ui.searchable_list_scroll_id('pantry') {
+		app.pantry_offset = ui.scroll_offset(id)
 	}
 }
 
 fn main() {
 	mut app := gallery()
-	app.people_layout = ui2.virtual_list_sized(people_sizes(), 0) or { panic(err) }
-	app.pantry = ui2.searchable_list_query_state(pantry_config(app, ui2.component_theme(false)),
+	app.people_layout = ui.virtual_list_sized(people_sizes(), 0) or { panic(err) }
+	app.pantry = ui.searchable_list_query_state(pantry_config(app, ui.component_theme(false)),
 		app.pantry_query)
-	app.pantry = ui2.ListState{
+	app.pantry = ui.ListState{
 		...app.pantry
 		selected: ['banana']
 	}
 	// Open the virtual list at row 5,000; the offset is taken up when the
 	// scroll is first laid out.
 	app.people_offset = app.people_layout.scroll_offset_for(5000, 800 - top - 24, 0, .start)
-	ui2.scroll_to_offset('people', app.people_offset)
-	ui2.on_key_event(on_key)
-	ui2.on_scroll(on_scroll)
-	ui2.run_window('GPUI Kit lists', 1200, 800, build, on_event)
+	ui.scroll_to_offset('people', app.people_offset)
+	ui.on_key_event(on_key)
+	ui.on_scroll(on_scroll)
+	ui.run_window('GPUI Kit lists', 1200, 800, build, on_event)
 }

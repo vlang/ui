@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import os
 
@@ -206,16 +206,16 @@ fn test_ui2_font_overrides_the_chosen_family() {
 	dir := font_test_dir('env', ['Custom.ttf', 'Custom-Bold.ttf'])
 	defer {
 		os.rmdir_all(dir) or {}
-		os.setenv('UI2_FONT', '', true)
-		os.setenv('UI2_FONT_BOLD', '', true)
+		os.setenv('UI_FONT', '', true)
+		os.setenv('UI_FONT_BOLD', '', true)
 	}
-	os.setenv('UI2_FONT', os.join_path(dir, 'Custom.ttf'), true)
-	os.setenv('UI2_FONT_BOLD', os.join_path(dir, 'Custom-Bold.ttf'), true)
+	os.setenv('UI_FONT', os.join_path(dir, 'Custom.ttf'), true)
+	os.setenv('UI_FONT_BOLD', os.join_path(dir, 'Custom-Bold.ttf'), true)
 	regular, bold := font_paths()
 	assert regular == os.join_path(dir, 'Custom.ttf')
 	assert bold == os.join_path(dir, 'Custom-Bold.ttf')
 
-	os.setenv('UI2_FONT_BOLD', os.join_path(dir, 'Missing-Bold.ttf'), true)
+	os.setenv('UI_FONT_BOLD', os.join_path(dir, 'Missing-Bold.ttf'), true)
 	_, missing_bold := font_paths()
 	assert missing_bold == ''
 }
@@ -239,7 +239,7 @@ fn test_font_metrics_read_an_installed_font() {
 	}
 }
 
-// The font ui2 ships is the one the custom renderer draws with on every
+// The font ui ships is the one the custom renderer draws with on every
 // platform, so it has to be present, readable by the same parser the renderer
 // uses, and reachable without anything installed on the machine.
 fn test_the_bundled_roboto_is_what_the_renderer_picks() {
@@ -327,7 +327,7 @@ fn test_mono_fallback_reports_nothing_when_no_mono_face_exists() {
 
 // ── Symbols ────────────────────────────────────────────────────────
 
-// The faces ui2 ships are what keep a triangle, an arrow, a check mark or an
+// The faces ui ships are what keep a triangle, an arrow, a check mark or an
 // emoji from coming out as an empty box on a machine with nothing installed, so
 // they have to be present, readable by the same parser the renderer uses, and
 // searched before anything else. Symbols come before emoji: the two overlap
@@ -377,16 +377,16 @@ fn test_the_symbol_chain_takes_at_most_one_installed_face() {
 
 fn test_ui2_font_symbols_is_searched_before_the_bundled_face() {
 	regular, _ := font_pick(font_bundle_dirs())
-	os.setenv('UI2_FONT_SYMBOLS', regular, true)
+	os.setenv('UI_FONT_SYMBOLS', regular, true)
 	defer {
-		os.unsetenv('UI2_FONT_SYMBOLS')
+		os.unsetenv('UI_FONT_SYMBOLS')
 	}
 	paths := font_symbol_paths()
 	assert paths[0] == regular
 	assert os.file_name(paths[1]) == 'MaterialIcons-Regular.ttf'
 
 	// A path that names no file is ignored rather than searched.
-	os.setenv('UI2_FONT_SYMBOLS', os.join_path(os.temp_dir(), 'ui2_no_such_font.ttf'), true)
+	os.setenv('UI_FONT_SYMBOLS', os.join_path(os.temp_dir(), 'ui2_no_such_font.ttf'), true)
 	assert os.file_name(font_symbol_paths()[0]) == 'MaterialIcons-Regular.ttf'
 }
 

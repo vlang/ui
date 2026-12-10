@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Application menus: the window's top level menu bar and the status area
 // ("system tray") icon with its own menu.

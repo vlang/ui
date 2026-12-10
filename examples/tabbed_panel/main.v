@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const tabbed_width = 440
 const tabbed_height = 300
@@ -24,7 +24,7 @@ pub fn (mut app TabbedPanelDemo) show_security() {
 }
 
 fn main() {
-	ui2.run_vml[TabbedPanelDemo](
+	ui.run_vml[TabbedPanelDemo](
 		source: tabbed_vml_source
 		model:  TabbedPanelDemo{}
 		title:  'Tabbed Panel'

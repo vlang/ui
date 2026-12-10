@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn screen_manager_test_screens() []ManagedScreen {
 	return [

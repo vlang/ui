@@ -1,8 +1,8 @@
-module ui2
+module ui
 
 import math
 
-// A code editor after GPUI Kit's Editor, composed from what ui2 already has: a
+// A code editor after GPUI Kit's Editor, composed from what ui already has: a
 // rich text area (the native text view on AppKit) holds and edits the text,
 // colored by the runs code_highlight_runs makes, inside a scroll together with a
 // gutter of line numbers, fold markers and diagnostic markers, so the two
@@ -10,7 +10,7 @@ import math
 // its own), which is what keeps the gutter beside its lines.
 //
 // The application owns the text, the selection, the search and the completion
-// state, as with every ui2 component, and applies the edits the editing
+// state, as with every ui component, and applies the edits the editing
 // helpers return (code_editor_command, code_editor_after_input, ...).
 
 // CodeEditorConfig is everything the editor draws from. Build it from the
@@ -142,7 +142,7 @@ const code_editor_appkit_tab_stop = 28.0 // NSParagraphStyle's default tab stops
 // AppKit the transparent text view shows what lies beneath, and a view on top
 // would take its clicks.
 fn code_editor_overlays_on_top() bool {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return true
 	} $else $if linux || freebsd || openbsd || netbsd || dragonfly || solaris || android {
 		return true
@@ -181,7 +181,7 @@ fn code_editor_font_ems(family string) (f64, f64, f64) {
 // ascender, descender and leading; the custom renderer at 1.25 em. Windows
 // gets an estimate.
 fn code_editor_backend_line_height(style TextStyle) f64 {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return font_line_height(style.size)
 	} $else $if linux || freebsd || openbsd || netbsd || dragonfly || solaris || android {
 		return font_line_height(style.size)
@@ -214,7 +214,7 @@ pub fn code_editor_metrics(config CodeEditorConfig) CodeEditorMetrics {
 	} else {
 		math.max(1.0, code_editor_backend_line_height(style))
 	}
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return code_editor_custom_metrics(style, line_height, char_width)
 	} $else $if linux || freebsd || openbsd || netbsd || dragonfly || solaris || android {
 		return code_editor_custom_metrics(style, line_height, char_width)

@@ -1,6 +1,6 @@
-module ui2
+module ui
 
-$if macos && !ui2_custom_rendering ? {
+$if macos && !ui_custom_rendering ? {
 	fn test_native_visual_reuse_keeps_all_display_inputs_and_excludes_editable_controls() {
 		for kind in [Kind.view, .label, .button] {
 			base := Element{

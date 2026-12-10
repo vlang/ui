@@ -1,7 +1,7 @@
 // NSHapticFeedbackManager and NSDockTile only need the Objective-C runtime
 // bridge, so this file serves custom-rendered macOS windows as well as the
 // AppKit backend.
-module ui2
+module ui
 
 import macos
 
@@ -11,7 +11,7 @@ import macos
 fn C.ui2_platform_perform_feedback(performer voidptr, pattern i64, performance_time i64)
 fn C.ui2_platform_open_url(workspace voidptr, url voidptr) bool
 
-// NSHapticFeedbackPerformanceTime from AppKit's NSHapticFeedback.h. ui2 asks
+// NSHapticFeedbackPerformanceTime from AppKit's NSHapticFeedback.h. ui asks
 // for .now so a tap fires immediately rather than waiting for the next drawing
 // pass, which is what .default currently means.
 enum NSHapticFeedbackPerformanceTime {

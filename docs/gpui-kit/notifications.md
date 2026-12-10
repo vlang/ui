@@ -12,7 +12,7 @@ owns the state, builds never change it, and actions are decoded in `on_event`.
 ## Notification
 
 GPUI Kit keeps a `NotificationList` inside the window's `Root` and pushes into
-it with `window.push_notification`. In ui2 the application owns a
+it with `window.push_notification`. In ui the application owns a
 `NotificationList` value and draws it with `notification_stacks`. Every change
 to the list returns the timers it needs as `[]NotificationTimer` data, which
 `list.schedule(id, timers)` turns into `after`/`cancel_timer` calls; when a
@@ -39,7 +39,7 @@ starts a timer, so it is deterministic and is tested with a fake clock.
 | `list.respond(event)` | GPUI Kit's built-in responses: close, action and click dismiss; hover pauses |
 | `notification_action_id(id, seq, part)` | The action a part emits |
 
-`NotificationStackConfig` has `id`, `frame` (usually `ui2.bounds()`), `list`,
+`NotificationStackConfig` has `id`, `frame` (usually `ui.bounds()`), `list`,
 `width` (382, GPUI Kit's), `margin` (16), `gap` (12), `animate` (true), `size`
 and `theme`. `notification_stacks` returns a list rather than one element:
 each stack is only as large as its notifications, so the rest of the window
@@ -53,34 +53,34 @@ children so they are drawn on top.
 @[heap]
 struct App {
 mut:
-	notes ui2.NotificationList
+	notes ui.NotificationList
 }
 
 const app = &App{}
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	state := unsafe { app }
-	theme := ui2.component_theme(false)
-	mut children := []ui2.Element{}
-	children << ui2.button('save', 'Save', ui2.rect(20, 20, 120, 32), ui2.BoxStyle{}, ui2.TextStyle{})
+	theme := ui.component_theme(false)
+	mut children := []ui.Element{}
+	children << ui.button('save', 'Save', ui.rect(20, 20, 120, 32), ui.BoxStyle{}, ui.TextStyle{})
 	// Last, so the stacks draw on top.
-	children << ui2.notification_stacks(
+	children << ui.notification_stacks(
 		id:    'toasts'
-		frame: ui2.bounds()
+		frame: ui.bounds()
 		list:  state.notes
 		theme: theme
 	) or { panic(err) }
-	return ui2.screen(theme.background, children)
+	return ui.screen(theme.background, children)
 }
 
 fn on_event(event string) {
 	mut state := unsafe { app }
-	if note := ui2.notification_event_from_action('toasts', state.notes, event) {
+	if note := ui.notification_event_from_action('toasts', state.notes, event) {
 		if note.kind == .action && note.key == 'connection' {
 			// Retry here.
 		}
 		state.notes.schedule('toasts', state.notes.respond(note))
-		ui2.refresh()
+		ui.refresh()
 		return
 	}
 	if event == 'save' {
@@ -89,7 +89,7 @@ fn on_event(event string) {
 			title:   'Saved'
 			message: 'Your changes have been saved.'
 		))
-		ui2.refresh()
+		ui.refresh()
 	}
 }
 ```
@@ -153,7 +153,7 @@ callback, never from a build.
 
 ### Implemented and omitted
 
-| GPUI Kit feature | ui2 |
+| GPUI Kit feature | ui |
 | --- | --- |
 | Message, title, types with icons, custom icon | Implemented |
 | Auto-hide after 5 s, `autohide(false)`, action disables auto-hide | Implemented; `duration` is configurable |
@@ -167,12 +167,12 @@ callback, never from a build.
 | Unique ids (`id::<T>()`, `id1`) and `remove_notification` | `key`, replacing on push, and `dismiss_key` |
 | `clear_notifications` | `clear` |
 | Custom content builder | `content` elements in a `content_height` box below the message |
-| Enter/exit animation (slide and fade) | Slide only: ui2 has no opacity to animate |
+| Enter/exit animation (slide and fade) | Slide only: ui has no opacity to animate |
 | Collapsed Sonner-style stack that expands on hover | Omitted: notifications are always listed; expanding on hover would move cards under the pointer without the springs GPUI Kit animates them with |
 | Close button shown on hover only | Always shown: touch backends have no hover, and a hidden control is hard to discover |
-| Middle-click to dismiss | Omitted: ui2 reports no auxiliary clicks |
-| Shadow | Omitted: ui2 boxes have no shadow; the card has a border |
-| System notifications (`NotificationDelivery`) | Omitted: ui2 has no OS notification API |
+| Middle-click to dismiss | Omitted: ui reports no auxiliary clicks |
+| Shadow | Omitted: ui boxes have no shadow; the card has a border |
+| System notifications (`NotificationDelivery`) | Omitted: ui has no OS notification API |
 | `margins`, `width` settings | `margin` and `width` on `NotificationStackConfig` |
 
 ## Clipboard
@@ -181,7 +181,7 @@ callback, never from a build.
 that turns into a check mark after copying. Building it never touches the
 clipboard; it emits `clipboard_action_id(id)` and the application copies the
 current value in `on_event` (GPUI Kit's `value`/`value_fn`), then shows the
-copied state, which ui2 leaves to application state.
+copied state, which ui leaves to application state.
 
 | Item | Purpose |
 | --- | --- |
@@ -201,19 +201,19 @@ copied state, which ui2 leaves to application state.
 @[heap]
 struct App {
 mut:
-	clips ui2.ClipboardFeedback
-	notes ui2.NotificationList
+	clips ui.ClipboardFeedback
+	notes ui.NotificationList
 }
 
 const app = &App{}
-const clipboard_ok = ui2.clipboard_supported() // Cache it: on Linux and the BSDs it searches PATH.
+const clipboard_ok = ui.clipboard_supported() // Cache it: on Linux and the BSDs it searches PATH.
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	state := unsafe { app }
-	return ui2.screen(0xffffff, [
-		ui2.copyable_text(
+	return ui.screen(0xffffff, [
+		ui.copyable_text(
 			id:                  'api-key'
-			frame:               ui2.rect(20, 20, 300, 36)
+			frame:               ui.rect(20, 20, 300, 36)
 			text:                'sk-1234567890abcdef'
 			monospace:           true
 			copied:              state.clips.copied('api-key')
@@ -228,14 +228,14 @@ fn on_event(event string) {
 	if state.clips.copy_from_action('api-key', 'sk-1234567890abcdef', event) {
 		// GPUI Kit's on_copied: here, a notification.
 		state.notes.schedule('toasts', state.notes.push(kind: .success, message: 'API key copied'))
-		ui2.refresh()
+		ui.refresh()
 	}
 }
 ```
 
 ### Implemented and omitted
 
-| GPUI Kit feature | ui2 |
+| GPUI Kit feature | ui |
 | --- | --- |
 | Copy icon, check icon after copying, for 2 s | Implemented through `ClipboardFeedback`; `copied` is controlled |
 | `value` and `value_fn` | The value is passed when the action is handled, so it is always current |

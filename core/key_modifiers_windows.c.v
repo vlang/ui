@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 #flag windows -luser32
 

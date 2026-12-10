@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_text_input_defaults_to_multiline_editor() {
 	el := text_input(

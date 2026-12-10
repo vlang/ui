@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // clipboard_supported reports whether this platform has a system clipboard
 // set_clipboard_text and clipboard_text can reach. Linux needs wl-clipboard,

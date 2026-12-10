@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const chunkview_width = 820
 const chunkview_height = 560
@@ -44,7 +44,7 @@ pub fn (mut app ChunkviewDemo) reset_chunks() {
 }
 
 fn main() {
-	ui2.run_vml[ChunkviewDemo](
+	ui.run_vml[ChunkviewDemo](
 		source: chunkview_vml_source
 		model:  ChunkviewDemo{}
 		title:  'Chunk View'

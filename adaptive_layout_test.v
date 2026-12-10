@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_adaptive_parent_pins_centers_and_stretch() {
 	design := rect(20, 30, 100, 50)

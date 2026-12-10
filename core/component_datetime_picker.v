@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -63,7 +63,7 @@ pub:
 	calendar CalendarConfig // Mode, state, months, bounds, disabled days, today; the picker sets its id, frame, size, theme, enabled and border.
 	open     bool
 	// The window the overlay covers to catch outside clicks, and keeps the
-	// popover inside. ui2.bounds() returns it.
+	// popover inside. ui.bounds() returns it.
 	window_width  f64
 	window_height f64
 	// The trigger in the overlay's (window) coordinates, when frame is relative

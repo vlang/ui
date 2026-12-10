@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // AreaChartConfig describes GPUI Kit's AreaChart: each series filled down to
 // the baseline (overlapping), or stacked on the ones before it, with an

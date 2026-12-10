@@ -10,7 +10,7 @@ Screen {
         y: 0
         width: 900
         height: 56
-        title: "UI2 Widget Showcase"
+        title: "UI Widget Showcase"
         background: #2563EB
         color: #FFFFFF
     }

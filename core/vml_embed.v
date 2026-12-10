@@ -6,7 +6,7 @@
 // it — not the platform — decides how large each application's content area
 // is. `VmlApp` is the same machinery with those three assumptions removed, so
 // an embedder can hold as many as it likes and drive them from its own loop.
-module ui2
+module ui
 
 // VmlApp holds a parsed VML document together with its model and turns the two
 // into an element tree on demand. It draws nothing and waits for nothing: the

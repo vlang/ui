@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_accent_element(element ui2.Element, id string) ?ui2.Element {
+fn find_accent_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -50,7 +50,7 @@ fn test_accent_channels_clamp_and_track_their_fraction() {
 
 fn test_accent_pointer_lands_on_the_channel_it_was_dragged_over() {
 	mut app := accent_color_demo()
-	track_width := accent_track_width(ui2.rect(0, 0, accent_color_width, accent_color_height))
+	track_width := accent_track_width(ui.rect(0, 0, accent_color_width, accent_color_height))
 	assert track_width == accent_color_width - 232
 	app.handle_event('pointer:drag:track_green:${track_root_x + track_width / 2}:120', track_width)
 	assert app.green == 128
@@ -62,9 +62,9 @@ fn test_accent_pointer_lands_on_the_channel_it_was_dragged_over() {
 
 fn test_accent_vml_paints_every_swatch_and_the_demo_stack() {
 	app := accent_color_demo()
-	frame := ui2.rect(0, 0, accent_color_width, accent_color_height)
-	root := ui2.element_from_vml_model(accent_color_vml_source, app, frame) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	frame := ui.rect(0, 0, accent_color_width, accent_color_height)
+	root := ui.element_from_vml_model(accent_color_vml_source, app, frame) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	track := find_accent_element(root, 'track_red') or { panic('missing red track') }
 	assert track.draggable && track.action_id == 'track_red'
 	assert track.frame.x == track_root_x - 16

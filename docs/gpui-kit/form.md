@@ -15,7 +15,7 @@ controls, and `core/component_form_test.v` covers the logic.
   component. The frame must be finite and non-negative, the form needs a
   non-empty `id`, and child frames are parent-local.
 - The form lays out; the application owns every control and every value. A
-  field's `control` is a closure that builds any ui2 element (a text field,
+  field's `control` is a closure that builds any ui element (a text field,
   `dropdown`, `checkbox`, `switch_control`, `number_input`, `select_box`,
   `date_picker`, `radio_group`, a view holding several of them...) at the frame
   the form gives it. The control keeps its own id, events and decoder.
@@ -28,47 +28,47 @@ controls, and `core/component_form_test.v` covers the logic.
 ## Form
 
 ```v
-fn signup_config(m &Model) ui2.FormConfig {
+fn signup_config(m &Model) ui.FormConfig {
 	errors := if m.tried { signup_errors(m) } else { map[string]string{} }
-	return ui2.FormConfig{
+	return ui.FormConfig{
 		id:      'signup'
-		frame:   ui2.rect(24, 24, 360, 0)
+		frame:   ui.rect(24, 24, 360, 0)
 		fields:  [
-			ui2.FormField{
+			ui.FormField{
 				id:          'email'
 				label:       'Email'
 				required:    true
 				description: 'We will send a confirmation link.'
 				error:       errors['email'] or { '' }
-				control:     fn [m] (frame ui2.Rect) !ui2.Element {
-					return ui2.text_field_with_change_and_submit('email',
-						ui2.form_submit_action('signup'), 'you@example.com', m.email, frame,
-						ui2.BoxStyle{ radius: 6 }, ui2.TextStyle{ size: 14 }, ui2.keyboard_default)
+				control:     fn [m] (frame ui.Rect) !ui.Element {
+					return ui.text_field_with_change_and_submit('email',
+						ui.form_submit_action('signup'), 'you@example.com', m.email, frame,
+						ui.BoxStyle{ radius: 6 }, ui.TextStyle{ size: 14 }, ui.keyboard_default)
 				}
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:           'terms'
 				label_indent: false
-				control:      fn [m] (frame ui2.Rect) !ui2.Element {
-					return ui2.checkbox('terms', 'I agree to the terms', m.terms, frame,
-						ui2.TextStyle{ size: 14 })
+				control:      fn [m] (frame ui.Rect) !ui.Element {
+					return ui.checkbox('terms', 'I agree to the terms', m.terms, frame,
+						ui.TextStyle{ size: 14 })
 				}
 			},
 		]
-		actions: [ui2.FormAction{ id: 'create', label: 'Create account', kind: .submit }]
+		actions: [ui.FormAction{ id: 'create', label: 'Create account', kind: .submit }]
 	}
 }
 
 // build:
-ui2.form(signup_config(m)) or { panic(err) }
+ui.form(signup_config(m)) or { panic(err) }
 
 // on_event:
-if event := ui2.form_event(signup_config(m), action) {
+if event := ui.form_event(signup_config(m), action) {
 	if event.kind == .submit {
 		m.tried = true // the next build shows the messages
 	}
 } else if action == 'email' {
-	m.email = ui2.text('email')
+	m.email = ui.text('email')
 }
 ```
 
@@ -106,7 +106,7 @@ value drawn where the control would be), `accessibility_label`.
   fields after them move up; their native state (text being edited, focus) is
   not kept. Combine `visible` and `required` for conditional fields.
 - **`label_indent`** keeps the label's room for a field without a label: the
-  label column in a horizontal layout (GPUI Kit's meaning) and, in ui2, also
+  label column in a horizontal layout (GPUI Kit's meaning) and, in ui, also
   the label row in a vertical layout, so a label-less checkbox lines up with
   the inputs beside it. `false` lets the control use that room. A label that is
   set is always drawn.
@@ -144,7 +144,7 @@ value drawn where the control would be), `accessibility_label`.
 
 The `control` closure receives the control's frame in the form's coordinates
 and returns the control placed there. V closures capture by value: capture a
-reference to the model (`fn [m] (frame ui2.Rect) !ui2.Element`) or the values
+reference to the model (`fn [m] (frame ui.Rect) !ui.Element`) or the values
 the control needs. An error returned by the closure is returned by `form`.
 
 - **Several controls in one field** (first and last name, city and postal
@@ -159,15 +159,15 @@ the control needs. An error returned by the closure is returned by `form`.
   control's own frame:
 
   ```v
-  fn country_config(m &Model) ui2.SelectConfig {
-  	anchor := ui2.form_control_frame(address_config(m), 'country') or { ui2.Rect{} }
-  	return ui2.SelectConfig{ id: 'country', frame: anchor, anchor: anchor, ... }
+  fn country_config(m &Model) ui.SelectConfig {
+  	anchor := ui.form_control_frame(address_config(m), 'country') or { ui.Rect{} }
+  	return ui.SelectConfig{ id: 'country', frame: anchor, anchor: anchor, ... }
   }
   // the field's control:
-  control: fn [m] (frame ui2.Rect) !ui2.Element {
-  	return ui2.select_box(ui2.SelectConfig{ ...country_config(m), frame: frame })
+  control: fn [m] (frame ui.Rect) !ui.Element {
+  	return ui.select_box(ui.SelectConfig{ ...country_config(m), frame: frame })
   }
-  // after the forms in build: ui2.select_popup(country_config(m))
+  // after the forms in build: ui.select_popup(country_config(m))
   ```
 
   Calling the form's config function from inside a closure is safe: building
@@ -216,13 +216,13 @@ Pure helpers that turn values into messages; the application stores them and
 passes them back as each field's `error`.
 
 ```v
-errors := ui2.form_validate([
-	ui2.FormValue{ field: 'email', label: 'Email', value: m.email,
-		rules: [ui2.form_required(), ui2.form_email()] },
-	ui2.FormValue{ field: 'confirm', label: 'Confirm password', value: m.confirm,
-		rules: [ui2.form_equals(m.password).with_message('The passwords do not match.')] },
-	ui2.FormValue{ field: 'zip', label: 'ZIP code', value: m.zip,
-		rules: [ui2.form_pattern('#####|#####-####')] },
+errors := ui.form_validate([
+	ui.FormValue{ field: 'email', label: 'Email', value: m.email,
+		rules: [ui.form_required(), ui.form_email()] },
+	ui.FormValue{ field: 'confirm', label: 'Confirm password', value: m.confirm,
+		rules: [ui.form_equals(m.password).with_message('The passwords do not match.')] },
+	ui.FormValue{ field: 'zip', label: 'ZIP code', value: m.zip,
+		rules: [ui.form_pattern('#####|#####-####')] },
 ])
 // errors == {'email': 'Email is required.', ...}; empty when everything passes.
 ```
@@ -267,7 +267,7 @@ labelled "Error", section titles have the role `heading` and rules
 
 ## GPUI Kit features
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | `Form::new()`, `v_form()`, `h_form()`, `layout`, `label_layout(Axis)` | `FormConfig.label_layout` (`.vertical` / `.horizontal`) |
 | `columns(n)`, `Field::col_span`, `col_start` | Implemented, with CSS grid's sparse placement |
@@ -286,7 +286,7 @@ labelled "Error", section titles have the role `heading` and rules
 | Validation (left to the application upstream) | Added: rules, `form_check`, `form_validate`, `form_email_valid`, `form_pattern_matches`, `error` messages that color the description |
 | Sections in the settings example (labelled separators) | `kind: .section` with title, description and rule |
 | Responsive `columns(if is_mobile { 1 } else { 2 })` | `collapse_below` and `form_responsive_columns` |
-| Rows sized by flexbox to their content | Rows are as tall as their tallest field; text heights are estimated, since ui2 has no text measurement |
+| Rows sized by flexbox to their content | Rows are as tall as their tallest field; text heights are estimated, since ui has no text measurement |
 
 ## Platform notes
 
@@ -307,10 +307,10 @@ hidden fields leaving no row) are adapted from
 
 ```sh
 v test core/component_form_test.v
-v -d ui2_custom_rendering test core/component_form_test.v
+v -d ui_custom_rendering test core/component_form_test.v
 v run examples/gpui_form/main.v
-v -d ui2_custom_rendering run examples/gpui_form/main.v
-UI2_FORM_DARK=1 v run examples/gpui_form/main.v
+v -d ui_custom_rendering run examples/gpui_form/main.v
+UI_FORM_DARK=1 v run examples/gpui_form/main.v
 ```
 
 The tests cover grid placement (flow, spans, column starts, holes, clamping,

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Tests for the embedder-facing window API.
 //
@@ -20,7 +20,7 @@ fn test_native_window_handle_reports_the_published_handle() {
 	assert native_window_handle() == unsafe { nil }
 }
 
-$if windows && !ui2_custom_rendering ? {
+$if windows && !ui_custom_rendering ? {
 	// On Windows the published handle is the real HWND of the main window.
 	fn test_windows_native_window_handle_reports_the_main_hwnd() {
 		previous := menu_window()
@@ -135,7 +135,7 @@ $if windows && !ui2_custom_rendering ? {
 	}
 }
 
-$if ui2_custom_rendering ? {
+$if ui_custom_rendering ? {
 	// The custom renderer draws inside its own window and has no native handle
 	// to embed into, so the hook still fires but with nil.
 	fn window_ready_custom_test_handler(handle voidptr) {
@@ -164,7 +164,7 @@ $if ui2_custom_rendering ? {
 	}
 }
 
-$if ui2_custom_rendering ? {
+$if ui_custom_rendering ? {
 	fn window_resize_custom_test_handler(_width int, _height int) {}
 
 	// The gg backends have no native child to size, so the hook is a

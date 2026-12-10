@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -312,7 +312,7 @@ fn tv_display(s string) string {
 // bundled Roboto faces in the custom renderer and were measured from
 // NSTextField on AppKit.
 fn tv_baseline_ratio(mono bool) f64 {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return if mono { 0.388 } else { 0.342 }
 	} $else $if linux || freebsd || openbsd || netbsd || dragonfly || solaris || android {
 		return if mono { 0.388 } else { 0.342 }
@@ -327,7 +327,7 @@ fn tv_baseline_ratio(mono bool) f64 {
 // truncate it (the custom renderer draws text at integer positions), so runs
 // next to each other are off by half a point at most instead of a whole one.
 fn tv_snap(v f64) f64 {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return math.round(v)
 	} $else $if linux || freebsd || openbsd || netbsd || dragonfly || solaris || android {
 		return math.round(v)

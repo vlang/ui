@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_circle_drawer_element(element ui2.Element, id string) ?ui2.Element {
+fn find_circle_drawer_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -34,8 +34,8 @@ fn test_circle_drawer_add_select_resize_undo_and_redo() {
 fn test_circle_drawer_vml_builds_clickable_canvas_and_keyed_circles() {
 	mut app := CircleDrawerDemo{}
 	app.add_or_select(120, 100)
-	root := ui2.element_from_vml_model(circle_drawer_vml_source, app, ui2.rect(0, 0, circle_drawer_width, circle_drawer_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(circle_drawer_vml_source, app, ui.rect(0, 0, circle_drawer_width, circle_drawer_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	canvas := find_circle_drawer_element(root, 'circle_canvas') or { panic('missing canvas') }
 	assert canvas.clickable
 	assert canvas.action_id == 'circle_canvas'

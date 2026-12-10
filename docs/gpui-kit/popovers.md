@@ -17,7 +17,7 @@ and a menu with an open submenu showing from the start.
   as one of the last children of the screen.
 - **Window coordinates.** Each overlay takes `anchor`, the rectangle it opens
   next to (usually its trigger's frame), and `window`, the rectangle it has to stay
-  inside: pass `ui2.bounds()`. Both are in window coordinates, which for a
+  inside: pass `ui.bounds()`. Both are in window coordinates, which for a
   trigger that is a direct child of the screen is simply its frame. The overlay
   places itself; there is no layout pass to wait for.
 - **Controlled state.** The application owns whether an overlay is open (and a
@@ -39,9 +39,9 @@ and a menu with an open submenu showing from the start.
 ## Placement
 
 ```v
-placed := ui2.popover_place(
+placed := ui.popover_place(
     anchor: trigger_frame
-    window: ui2.bounds()
+    window: ui.bounds()
     width:  240
     height: 120
     side:   .bottom // .top, .bottom, .left, .right
@@ -66,7 +66,7 @@ position of the arrow tip along the edge facing the anchor: the anchor's center,
 clamped so the arrow clears the corners.
 
 GPUI Kit names a popover's position with an `Anchor` (the popover's own corner)
-and does not flip. The same positions in ui2 terms:
+and does not flip. The same positions in ui terms:
 
 | GPUI Kit `Anchor` | `side` | `align` |
 | --- | --- | --- |
@@ -81,15 +81,15 @@ Pass `flip: false` for GPUI Kit's clamp-without-flipping behavior.
 
 ```v
 // The trigger toggles the popover; any button can be one.
-ui2.with_action(ui2.button('details-button', 'Details', trigger_frame, box, style),
-    ui2.popover_toggle_action('details'))
+ui.with_action(ui.button('details-button', 'Details', trigger_frame, box, style),
+    ui.popover_toggle_action('details'))
 
 // Last in the screen's children:
-ui2.popover(
+ui.popover(
     id:       'details'
     open:     app.details_open
     anchor:   trigger_frame
-    window:   ui2.bounds()
+    window:   ui.bounds()
     width:    260
     height:   150
     side:     .bottom
@@ -100,12 +100,12 @@ ui2.popover(
 )!
 
 // on_event: the toggle action, and the dismiss action a press outside emits.
-if open := ui2.popover_open_from_action('details', app.details_open, event) {
+if open := ui.popover_open_from_action('details', app.details_open, event) {
     app.details_open = open
 }
 // on_key_event: Escape closes it.
-if ui2.popover_dismiss_key(app.details_open, key) {
-    ui2.consume_key()
+if ui.popover_dismiss_key(app.details_open, key) {
+    ui.consume_key()
     app.details_open = false
 }
 ```
@@ -145,8 +145,8 @@ each step asks for with `after` and `cancel_timer`:
 @[heap]
 struct App {
 mut:
-    card       ui2.HoverCardState // HoverCardState{ open_delay: 0.2, close_delay: 0.1 } for a fast one
-    card_timer ui2.TimerId
+    card       ui.HoverCardState // HoverCardState{ open_delay: 0.2, close_delay: 0.1 } for a fast one
+    card_timer ui.TimerId
 }
 
 const app_state = &App{}
@@ -157,29 +157,29 @@ fn app() &App {
 
 // apply_card stores the next state and runs the timer work it asks for. The
 // timer feeds the card its generation back when it fires.
-fn apply_card(step ui2.HoverCardStep) {
+fn apply_card(step ui.HoverCardStep) {
     mut model := app()
     model.card = step.state
     if step.cancel {
-        ui2.cancel_timer(model.card_timer)
+        ui.cancel_timer(model.card_timer)
     }
     if step.schedule {
         generation := step.state.generation
-        model.card_timer = ui2.after(step.delay, fn [generation] () {
+        model.card_timer = ui.after(step.delay, fn [generation] () {
             apply_card(app().card.timer_fired(generation))
         })
     }
 }
 
 // build: the trigger keeps its own action (a link here), wrapped in the hover area.
-ui2.hover_card_trigger('profile', ui2.link(id: 'ada', text: '@ada', action_id: 'open-profile',
+ui.hover_card_trigger('profile', ui.link(id: 'ada', text: '@ada', action_id: 'open-profile',
     frame: trigger_frame)!)!
 // ...and last in the screen's children:
-ui2.hover_card(
+ui.hover_card(
     id:       'profile'
     state:    app().card
     anchor:   trigger_frame
-    window:   ui2.bounds()
+    window:   ui.bounds()
     width:    300
     height:   104
     arrow:    true
@@ -187,7 +187,7 @@ ui2.hover_card(
 )!
 
 // on_event:
-if step := ui2.hover_card_step('profile', app().card, event) {
+if step := ui.hover_card_step('profile', app().card, event) {
     apply_card(step)
 }
 ```
@@ -219,39 +219,39 @@ action arrives there.
 ## Dropdown menu
 
 ```v
-fn edit_items(app &App) []ui2.DropdownMenuItem {
+fn edit_items(app &App) []ui.DropdownMenuItem {
     return [
-        ui2.dropdown_menu_heading('Clipboard'),
-        ui2.DropdownMenuItem{
-            ...ui2.dropdown_menu_item('cut', 'Cut')
+        ui.dropdown_menu_heading('Clipboard'),
+        ui.DropdownMenuItem{
+            ...ui.dropdown_menu_item('cut', 'Cut')
             icon:     'scissors' // a symbol name
             shortcut: 'cmd+x'    // shown as ⌘X on macOS, Ctrl+X elsewhere
         },
-        ui2.DropdownMenuItem{
-            ...ui2.dropdown_menu_item('paste', 'Paste')
+        ui.DropdownMenuItem{
+            ...ui.dropdown_menu_item('paste', 'Paste')
             enabled: false
         },
-        ui2.dropdown_menu_separator(),
-        ui2.dropdown_menu_checkbox('wrap', 'Word wrap', app.word_wrap),
-        ui2.dropdown_menu_submenu('Sort by', [
-            ui2.dropdown_menu_radio('name', 'Name', app.sort == 'name'),
-            ui2.dropdown_menu_radio('size', 'Size', app.sort == 'size'),
+        ui.dropdown_menu_separator(),
+        ui.dropdown_menu_checkbox('wrap', 'Word wrap', app.word_wrap),
+        ui.dropdown_menu_submenu('Sort by', [
+            ui.dropdown_menu_radio('name', 'Name', app.sort == 'name'),
+            ui.dropdown_menu_radio('size', 'Size', app.sort == 'size'),
         ]),
     ]
 }
 
 // build, last in the screen's children:
-ui2.dropdown_menu(
+ui.dropdown_menu(
     id:     'edit-menu'
-    state:  app.edit_menu // ui2.DropdownMenuState
+    state:  app.edit_menu // ui.DropdownMenuState
     items:  edit_items(app)
     anchor: button_frame
-    window: ui2.bounds()
+    window: ui.bounds()
     label:  'Edit'
 )!
 
 // on_event: toggle, outside press, choosing a row, hovering a row.
-if step := ui2.dropdown_menu_update('edit-menu', edit_items(app), app.edit_menu, event) {
+if step := ui.dropdown_menu_update('edit-menu', edit_items(app), app.edit_menu, event) {
     app.edit_menu = step.state
     if step.chosen {
         match step.item.id {
@@ -262,8 +262,8 @@ if step := ui2.dropdown_menu_update('edit-menu', edit_items(app), app.edit_menu,
     }
 }
 // on_key_event:
-if step := ui2.dropdown_menu_key(edit_items(app), app.edit_menu, key) {
-    ui2.consume_key()
+if step := ui.dropdown_menu_key(edit_items(app), app.edit_menu, key) {
+    ui.consume_key()
     // ...the same handling as above
 }
 ```
@@ -312,9 +312,9 @@ window edge. `dropdown_menu_item_from_action(id, items, action)` decodes a
 choice on its own, and `dropdown_menu_item_action(id, path)` builds a row's
 action, for tests or for driving a menu programmatically.
 
-### Relationship to ui2's other menus
+### Relationship to ui's other menus
 
-ui2 already has three kinds of menu, and the dropdown menu complements them:
+ui already has three kinds of menu, and the dropdown menu complements them:
 
 - `Element.menu` (`[]MenuEntry`) attaches a native right-click menu to an
   element: drawn by the system, a flat list of titles that emit their ids.
@@ -323,7 +323,7 @@ ui2 already has three kinds of menu, and the dropdown menu complements them:
   (README "Menus and the tray").
 - `dropdown` is the native select control.
 
-`dropdown_menu` is drawn by ui2 itself, inside the window, so it looks the same
+`dropdown_menu` is drawn by ui itself, inside the window, so it looks the same
 on every backend and can carry icons, radio rows, headings, custom content and
 hover highlights, and it can open from any rectangle. To show the same choices
 in both places, `dropdown_menu_items_from_menu([]MenuItem)` and
@@ -336,7 +336,7 @@ for a native right-click menu, or open a `dropdown_menu` anchored at
 ## Dropdown button
 
 ```v
-ui2.dropdown_button(
+ui.dropdown_button(
     id:      'edit-button'
     menu_id: 'edit-menu' // the dropdown_menu it opens
     label:   'Edit'
@@ -346,7 +346,7 @@ ui2.dropdown_button(
 )!
 
 // A split button: the main half has its own action, the chevron opens the menu.
-ui2.dropdown_button(
+ui.dropdown_button(
     id:         'save-button'
     menu_id:    'save-menu'
     label:      'Save'
@@ -393,7 +393,7 @@ so those rows keep the view's own role there.
 | Dismiss from inside the content (`DismissEvent`) | Implemented: emit `popover_dismiss_action(id)` |
 | `default_open` | Not needed: initialise the app's `open` |
 | `trigger(...)`, `Selectable::open` styling | Omitted: the app builds its own trigger and styles it from `open` (the gallery's side buttons do) |
-| `mouse_button(Right)` | Omitted: ui2 reports no mouse button; use `Element.menu` or a clickable view's pointer events |
+| `mouse_button(Right)` | Omitted: ui reports no mouse button; use `Element.menu` or a clickable view's pointer events |
 | `appearance(false)`, `Styled` refinements | Omitted: pass `padding: 0` and draw your own content; surface colors come from the theme |
 | `content` builder closure | Not applicable: content is an element list rebuilt with the tree |
 | Focus capture and restoration, Enter/Space on the trigger | Omitted: components cannot take focus; native buttons keep their own keyboard activation |
@@ -426,7 +426,7 @@ so those rows keep the view's own role there.
 | Custom element items (`menu_element`) | Implemented as `children` + `height` |
 | Scrollable menus, `min_w`/`max_w`/`max_h` | Implemented; a submenu of a scrolled level is placed as if the level were scrolled to the top, and the keyboard highlight is not scrolled into view (the component cannot read the scroll position) |
 | Anchor positions (`dropdown_menu_with_anchor`) | Implemented as `side`/`align` |
-| Link items (`link`, external-link icon) | Omitted: ui2 components never open URLs; use an item and open it in the app |
+| Link items (`link`, external-link icon) | Omitted: ui components never open URLs; use an item and open it in the app |
 | `check_side(Right)` | Omitted |
 | Actions, `action_context`, key-binding lookup | Not applicable: rows emit ids through the app's event handler |
 | Context menu on right click | Native via `Element.menu`; a drawn one can be anchored at a pointer position |
@@ -449,9 +449,9 @@ so those rows keep the view's own role there.
 
 ```sh
 v test core/component_popovers_test.v
-v -d ui2_custom_rendering test core/component_popovers_test.v
+v -d ui_custom_rendering test core/component_popovers_test.v
 v run examples/gpui_popovers/main.v
-v -d ui2_custom_rendering run examples/gpui_popovers/main.v
+v -d ui_custom_rendering run examples/gpui_popovers/main.v
 ```
 
 The tests cover placement (preferred and flipped sides, the roomier side when

@@ -5,8 +5,8 @@
 // skipping, completion and submit events, the navigation visibility rules and
 // the choose/confirm behavior are ported to V as pure functions over a
 // controlled state; conditional items, selection limits, the page layout and
-// the update/decoder model are new UI2 implementations. See third_party/gpui-kit.
-module ui2
+// the update/decoder model are new UI implementations. See third_party/gpui-kit.
+module ui
 
 // Questionnaire, after GPUI Kit's component of that name: an ordered set of
 // questions answered one step at a time (or all on one page), with single and
@@ -30,7 +30,7 @@ module ui2
 // screen, selected, before its item confirms: long enough to register the
 // choice, short enough not to read as a wait. A QuestionnaireUpdate with
 // confirm_later set asks the application to call questionnaire_confirm_pending
-// once it has passed, typically with ui2.after.
+// once it has passed, typically with ui.after.
 pub const questionnaire_confirm_delay = 0.15
 
 // ── Schema ──────────────────────────────────────────────────────────
@@ -439,7 +439,7 @@ pub struct QuestionnaireUpdate {
 pub:
 	state  QuestionnaireState
 	events []QuestionnaireEvent
-	// focus is an element id to pass to ui2.focus after rebuilding, such as
+	// focus is an element id to pass to ui.focus after rebuilding, such as
 	// the freeform input of the item now shown; '' leaves focus alone.
 	focus string
 	// confirm_later asks for questionnaire_confirm_pending to be called after
@@ -1526,7 +1526,7 @@ pub fn questionnaire_set_answer(config QuestionnaireConfig, name string, answer 
 }
 
 // questionnaire_set_input_text replaces an input's draft as typing would,
-// without events. Pass the same text to ui2.set_text when the field is
+// without events. Pass the same text to ui.set_text when the field is
 // mounted, since a refresh keeps what a field shows.
 pub fn questionnaire_set_input_text(config QuestionnaireConfig, name string, draft string) !QuestionnaireState {
 	index := questionnaire_known(config, name)!
@@ -1557,7 +1557,7 @@ pub fn questionnaire_clear_external_error(config QuestionnaireConfig, name strin
 // questionnaire_reset returns to the initial state: default choices and
 // drafts, no skips, no validation attempts, not complete, and the first shown
 // item current. External errors stay: they belong to the owner. Remember to
-// put reset drafts back into mounted fields with ui2.set_text.
+// put reset drafts back into mounted fields with ui.set_text.
 pub fn questionnaire_reset(config QuestionnaireConfig) QuestionnaireState {
 	initial := questionnaire_initial_state(config.items) or { return config.state }
 	mut qs := initial

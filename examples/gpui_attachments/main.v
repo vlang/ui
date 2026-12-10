@@ -1,7 +1,7 @@
 module main
 
 import os
-import ui2
+import ui
 
 // Attachments ported from GPUI Kit. A chat composer holds a row of uploads in
 // every status: one advances with an `after` timer, one failed and offers a
@@ -19,7 +19,7 @@ mut:
 	key      string
 	name     string
 	bytes    i64
-	status   ui2.AttachmentStatus = .complete
+	status   ui.AttachmentStatus = .complete
 	progress f64
 	reason   string // Why it failed.
 	image    string
@@ -29,7 +29,7 @@ mut:
 	tile     bool
 	retry    bool
 	remove   bool = true
-	actions  []ui2.AttachmentAction
+	actions  []ui.AttachmentAction
 	click    bool
 	// fails makes a retried upload fail again, so the failed state stays in view.
 	fails bool
@@ -44,16 +44,16 @@ mut:
 	previews []Upload
 	hovered  map[string]string // The hovered item of each group.
 	offset   f64               // The composer row's scroll position.
-	timer    ui2.TimerId
+	timer    ui.TimerId
 	status   string = 'Hover a message attachment, click it, or use its actions.'
 }
 
 const gallery = &Gallery{}
 
-// asset finds a file of the ui2 checkout: beside this example when it is run
+// asset finds a file of the ui checkout: beside this example when it is run
 // from the repository, else in the installed module.
 fn asset(parts ...string) string {
-	roots := [os.join_path(os.dir(@FILE), '..', '..'), os.join_path(os.vmodules_dir(), 'ui2')]
+	roots := [os.join_path(os.dir(@FILE), '..', '..'), os.join_path(os.vmodules_dir(), 'ui')]
 	for root in roots {
 		path := os.join_path(root, ...parts)
 		if os.exists(path) {
@@ -133,7 +133,7 @@ fn initial_state(mut app Gallery) {
 			bytes:   1_258_291
 			remove:  false
 			click:   true
-			actions: [ui2.attachment_download_action(), ui2.attachment_open_action()]
+			actions: [ui.attachment_download_action(), ui.attachment_open_action()]
 		},
 		Upload{
 			key:     'guidelines'
@@ -141,7 +141,7 @@ fn initial_state(mut app Gallery) {
 			bytes:   15_938_355
 			remove:  false
 			click:   true
-			actions: [ui2.attachment_download_action(), ui2.attachment_open_action()]
+			actions: [ui.attachment_download_action(), ui.attachment_open_action()]
 		},
 		Upload{
 			key:     'recording'
@@ -149,7 +149,7 @@ fn initial_state(mut app Gallery) {
 			bytes:   204_472_320
 			remove:  false
 			click:   true
-			actions: [ui2.attachment_download_action()]
+			actions: [ui.attachment_download_action()]
 		},
 		Upload{
 			key:     'script'
@@ -157,7 +157,7 @@ fn initial_state(mut app Gallery) {
 			bytes:   918
 			remove:  false
 			click:   true
-			actions: [ui2.attachment_download_action()]
+			actions: [ui.attachment_download_action()]
 		},
 	]
 	app.previews = [
@@ -169,7 +169,7 @@ fn initial_state(mut app Gallery) {
 			image_w:  920
 			image_h:  680
 			vertical: true
-			actions:  [ui2.attachment_open_action()]
+			actions:  [ui.attachment_open_action()]
 		},
 		Upload{
 			key:      'avatar'
@@ -198,8 +198,8 @@ fn initial_state(mut app Gallery) {
 	]
 }
 
-fn (u Upload) config() ui2.AttachmentConfig {
-	return ui2.AttachmentConfig{
+fn (u Upload) config() ui.AttachmentConfig {
+	return ui.AttachmentConfig{
 		id:            u.key
 		name:          u.name
 		bytes:         u.bytes
@@ -223,8 +223,8 @@ fn (u Upload) config() ui2.AttachmentConfig {
 	}
 }
 
-fn composer_config(app &Gallery, frame ui2.Rect, surface u32, theme ui2.ComponentTheme) ui2.AttachmentGroupConfig {
-	return ui2.AttachmentGroupConfig{
+fn composer_config(app &Gallery, frame ui.Rect, surface u32, theme ui.ComponentTheme) ui.AttachmentGroupConfig {
+	return ui.AttachmentGroupConfig{
 		id:            composer_id
 		frame:         frame
 		items:         app.composer.map(it.config())
@@ -236,8 +236,8 @@ fn composer_config(app &Gallery, frame ui2.Rect, surface u32, theme ui2.Componen
 	}
 }
 
-fn sent_config(app &Gallery, frame ui2.Rect, theme ui2.ComponentTheme) ui2.AttachmentGroupConfig {
-	return ui2.AttachmentGroupConfig{
+fn sent_config(app &Gallery, frame ui.Rect, theme ui.ComponentTheme) ui.AttachmentGroupConfig {
+	return ui.AttachmentGroupConfig{
 		id:      sent_id
 		frame:   frame
 		items:   app.sent.map(it.config())
@@ -248,8 +248,8 @@ fn sent_config(app &Gallery, frame ui2.Rect, theme ui2.ComponentTheme) ui2.Attac
 	}
 }
 
-fn previews_config(app &Gallery, frame ui2.Rect, theme ui2.ComponentTheme) ui2.AttachmentGroupConfig {
-	return ui2.AttachmentGroupConfig{
+fn previews_config(app &Gallery, frame ui.Rect, theme ui.ComponentTheme) ui.AttachmentGroupConfig {
+	return ui.AttachmentGroupConfig{
 		id:      previews_id
 		frame:   frame
 		items:   app.previews.map(it.config())
@@ -259,44 +259,44 @@ fn previews_config(app &Gallery, frame ui2.Rect, theme ui2.ComponentTheme) ui2.A
 	}
 }
 
-fn symbol(name string, frame ui2.Rect, color u32) ui2.Element {
-	return ui2.Element{
-		...ui2.image('', 'symbol:' + name, frame)
-		text_style: ui2.TextStyle{
+fn symbol(name string, frame ui.Rect, color u32) ui.Element {
+	return ui.Element{
+		...ui.image('', 'symbol:' + name, frame)
+		text_style: ui.TextStyle{
 			color: color
 		}
 	}
 }
 
-fn heading(text string, x f64, y f64, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.label('', text, ui2.rect(x, y, 420, 22), ui2.TextStyle{
+fn heading(text string, x f64, y f64, theme ui.ComponentTheme) ui.Element {
+	return ui.label('', text, ui.rect(x, y, 420, 22), ui.TextStyle{
 		color: theme.foreground
 		size:  15
 		bold:  true
 	})
 }
 
-fn note(text string, x f64, y f64, width f64, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.label('', text, ui2.rect(x, y, width, 18), ui2.TextStyle{
+fn note(text string, x f64, y f64, width f64, theme ui.ComponentTheme) ui.Element {
+	return ui.label('', text, ui.rect(x, y, width, 18), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  12
 	})
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	app := unsafe { gallery }
-	theme := ui2.component_theme(app.dark)
+	theme := ui.component_theme(app.dark)
 	page := theme.background
-	mut children := []ui2.Element{}
-	children << ui2.label('', 'Attachments', ui2.rect(24, 18, 400, 30), ui2.TextStyle{
+	mut children := []ui.Element{}
+	children << ui.label('', 'Attachments', ui.rect(24, 18, 400, 30), ui.TextStyle{
 		color: theme.foreground
 		size:  22
 		bold:  true
 	})
-	children << ui2.link(
+	children << ui.link(
 		id:    'theme'
 		text:  'Toggle light / dark'
-		frame: ui2.rect(24, 50, 136, 24)
+		frame: ui.rect(24, 50, 136, 24)
 		theme: theme
 	) or { panic(err) }
 
@@ -304,27 +304,27 @@ fn build() ui2.Element {
 	children << heading('Chat composer', 24, 88, theme)
 	children << note('A row that scrolls sideways. The upload advances on a timer; retry the failed photo; remove anything.',
 		24, 110, 700, theme)
-	composer := ui2.rect(24, 136, 996, 158)
-	row_frame := ui2.rect(12, 8, composer.width - 24, 82)
+	composer := ui.rect(24, 136, 996, 158)
+	row_frame := ui.rect(12, 8, composer.width - 24, 82)
 	composer_children := [
-		ui2.attachment_group(composer_config(app, row_frame, page, theme)) or { panic(err) },
-		ui2.view('', ui2.rect(12, 98, composer.width - 24, 1), ui2.BoxStyle{
+		ui.attachment_group(composer_config(app, row_frame, page, theme)) or { panic(err) },
+		ui.view('', ui.rect(12, 98, composer.width - 24, 1), ui.BoxStyle{
 			bg: theme.border
-		}, []ui2.Element{}),
-		symbol('paperclip', ui2.rect(16, 118, 20, 20), theme.muted_foreground),
-		ui2.label('', 'Ask anything about these files…', ui2.rect(46, 110, 420, 36),
-			ui2.TextStyle{
+		}, []ui.Element{}),
+		symbol('paperclip', ui.rect(16, 118, 20, 20), theme.muted_foreground),
+		ui.label('', 'Ask anything about these files…', ui.rect(46, 110, 420, 36),
+			ui.TextStyle{
 				color: theme.muted_foreground
 				size:  14
 			}),
-		ui2.button_view('send', ui2.rect(composer.width - 48, 112, 32, 32), ui2.BoxStyle{
+		ui.button_view('send', ui.rect(composer.width - 48, 112, 32, 32), ui.BoxStyle{
 			bg:     theme.primary
 			radius: 16
 		}, [
-			symbol('arrow.up', ui2.rect(8, 8, 16, 16), theme.primary_foreground),
+			symbol('arrow.up', ui.rect(8, 8, 16, 16), theme.primary_foreground),
 		]),
 	]
-	children << ui2.view('composer-box', composer, ui2.BoxStyle{
+	children << ui.view('composer-box', composer, ui.BoxStyle{
 		bg:            page
 		radius:        14
 		border_color:  theme.border
@@ -338,7 +338,7 @@ fn build() ui2.Element {
 	children << heading('Sent with a message', 24, 320, theme)
 	children << note('A list: whole-card click, hover, download and open.', 24, 342, 420,
 		theme)
-	children << ui2.attachment_group(sent_config(app, ui2.rect(24, 368, 420, 248), theme)) or {
+	children << ui.attachment_group(sent_config(app, ui.rect(24, 368, 420, 248), theme)) or {
 		panic(err)
 	}
 
@@ -346,15 +346,15 @@ fn build() ui2.Element {
 	children << heading('Preview cards', 480, 320, theme)
 	children << note('Vertical cards wrap; an image keeps its colors under a scrim.', 480, 342,
 		540, theme)
-	children << ui2.attachment_group(previews_config(app, ui2.rect(480, 368, 540, 190),
+	children << ui.attachment_group(previews_config(app, ui.rect(480, 368, 540, 190),
 		theme)) or { panic(err) }
 
 	// The three sizes.
 	children << heading('Sizes', 24, 638, theme)
 	mut x := 24.0
-	for size in [ui2.ComponentSize.small, .medium, .large] {
-		el := ui2.attachment(
-			frame: ui2.rect(x, 666, 0, 0)
+	for size in [ui.ComponentSize.small, .medium, .large] {
+		el := ui.attachment(
+			frame: ui.rect(x, 666, 0, 0)
 			name:  'contract-${size}.docx'
 			bytes: 86_016
 			size:  size
@@ -363,12 +363,12 @@ fn build() ui2.Element {
 		children << el
 		x += el.frame.width + 16
 	}
-	children << ui2.label('', app.status, ui2.rect(480, 580, 540, 40), ui2.TextStyle{
+	children << ui.label('', app.status, ui.rect(480, 580, 540, 40), ui.TextStyle{
 		color: theme.foreground
 		size:  13
 		lines: 0
 	})
-	return ui2.screen(page, children)
+	return ui.screen(page, children)
 }
 
 // advance moves the uploads of list that know their progress along, and
@@ -401,10 +401,10 @@ fn tick() {
 	composer_moving := advance(mut app.composer)
 	previews_moving := advance(mut app.previews)
 	if composer_moving || previews_moving {
-		app.timer = ui2.after(0.25, tick)
+		app.timer = ui.after(0.25, tick)
 		return
 	}
-	app.timer = ui2.after(3, fn () {
+	app.timer = ui.after(3, fn () {
 		mut g := unsafe { gallery }
 		for mut u in g.composer {
 			if u.key == 'report' && u.status == .complete {
@@ -427,7 +427,7 @@ fn complete(mut list []Upload, key string) {
 
 // finish completes a processing upload after a moment.
 fn finish(key string) {
-	ui2.after(1.2, fn [key] () {
+	ui.after(1.2, fn [key] () {
 		mut g := unsafe { gallery }
 		complete(mut g.composer, key)
 		complete(mut g.previews, key)
@@ -438,12 +438,12 @@ fn finish(key string) {
 // so there is only ever one chain of ticks.
 fn restart_ticking() {
 	mut app := unsafe { gallery }
-	ui2.cancel_timer(app.timer)
-	app.timer = ui2.after(0.25, tick)
+	ui.cancel_timer(app.timer)
+	app.timer = ui.after(0.25, tick)
 }
 
 // handle_group applies an event of group id to its uploads and returns them.
-fn handle_group(mut app Gallery, id string, uploads []Upload, event ui2.AttachmentEvent) []Upload {
+fn handle_group(mut app Gallery, id string, uploads []Upload, event ui.AttachmentEvent) []Upload {
 	mut list := uploads.clone()
 	mut index := -1
 	for i, u in list {
@@ -486,21 +486,21 @@ fn handle_group(mut app Gallery, id string, uploads []Upload, event ui2.Attachme
 
 fn on_event(event string) {
 	mut app := unsafe { gallery }
-	theme := ui2.component_theme(app.dark)
+	theme := ui.component_theme(app.dark)
 	page := theme.background
-	zero := ui2.rect(0, 0, 0, 0)
-	if decoded := ui2.attachment_group_event_from_action(composer_config(app, zero, page,
+	zero := ui.rect(0, 0, 0, 0)
+	if decoded := ui.attachment_group_event_from_action(composer_config(app, zero, page,
 		theme), event)
 	{
 		app.composer = handle_group(mut app, composer_id, app.composer, decoded)
 		if decoded.kind == .retry {
 			restart_ticking()
 		}
-	} else if decoded := ui2.attachment_group_event_from_action(sent_config(app, zero,
+	} else if decoded := ui.attachment_group_event_from_action(sent_config(app, zero,
 		theme), event)
 	{
 		app.sent = handle_group(mut app, sent_id, app.sent, decoded)
-	} else if decoded := ui2.attachment_group_event_from_action(previews_config(app, zero,
+	} else if decoded := ui.attachment_group_event_from_action(previews_config(app, zero,
 		theme), event)
 	{
 		app.previews = handle_group(mut app, previews_id, app.previews, decoded)
@@ -514,21 +514,21 @@ fn on_event(event string) {
 	} else {
 		return
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn on_scroll(id string) {
 	mut app := unsafe { gallery }
-	if id == ui2.attachment_group_scroll_id(composer_id) {
-		app.offset = ui2.scroll_horizontal_offset(id)
-		ui2.request_refresh()
+	if id == ui.attachment_group_scroll_id(composer_id) {
+		app.offset = ui.scroll_horizontal_offset(id)
+		ui.request_refresh()
 	}
 }
 
 fn main() {
 	mut app := unsafe { gallery }
 	initial_state(mut app)
-	ui2.on_scroll(on_scroll)
+	ui.on_scroll(on_scroll)
 	restart_ticking()
-	ui2.run_window('GPUI Kit attachments', 1044, 752, build, on_event)
+	ui.run_window('GPUI Kit attachments', 1044, 752, build, on_event)
 }

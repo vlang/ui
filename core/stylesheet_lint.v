@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Stylesheet lint: static notes about a parsed sheet, without an element
 // tree. The parser already rejects syntax errors with line:col positions;

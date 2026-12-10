@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_crud_element(element ui2.Element, id string) ?ui2.Element {
+fn find_crud_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -39,8 +39,8 @@ fn test_crud_filters_selects_updates_creates_and_deletes() {
 }
 
 fn test_crud_vml_builds_filtered_list_and_native_actions() {
-	root := ui2.element_from_vml_model(crud_vml_source, initial_crud(), ui2.rect(0, 0, crud_width, crud_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(crud_vml_source, initial_crud(), ui.rect(0, 0, crud_width, crud_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 
 	list := find_crud_element(root, 'people_list') or { panic('missing people list') }
 	assert list.children.len == 6

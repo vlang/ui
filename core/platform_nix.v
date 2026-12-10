@@ -3,7 +3,7 @@
 // file suffix keeps the file out of Windows builds only, so the desktop scope
 // is spelled out: macOS and iOS have their own bridge files, Windows and
 // Android theirs, and the default answers for the rest.
-module ui2
+module ui
 
 import os
 
@@ -34,7 +34,7 @@ $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
 		// waiting on the UI thread, and reap the child in the background. Pass
 		// literal argv through the shell, which supplies redirection only.
 		mut process := os.new_process('/bin/sh')
-		process.set_args(['-c', 'exec "$@" < /dev/null > /dev/null 2>&1', 'ui2-url', open, url])
+		process.set_args(['-c', 'exec "$@" < /dev/null > /dev/null 2>&1', 'ui-url', open, url])
 		process.run()
 		if process.status != .running {
 			process.close()

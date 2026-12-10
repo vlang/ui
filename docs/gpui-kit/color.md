@@ -31,7 +31,7 @@ the logic.
   in the window: `frame` is parent-local as everywhere else, and
   `origin_x`/`origin_y` is the window position of that parent (zero for a child
   of the screen). A popover is placed in window coordinates and must be a child
-  of the screen; give it `window: ui2.bounds()`.
+  of the screen; give it `window: ui.bounds()`.
 - Components cannot capture keys. `color_picker_value_after_key` nudges a part
   with the arrow keys and `color_picker_dismiss_on_key` recognizes Escape; call
   them from `on_key_event`.
@@ -39,13 +39,13 @@ the logic.
 ## Color model
 
 ```v
-brand := ui2.color_from_rgb(0x3366ff)      // or color_from_hex('#36f') or { ... }
+brand := ui.color_from_rgb(0x3366ff)      // or color_from_hex('#36f') or { ... }
 brand.hex()                                // '#3366FF'
 brand.with_alpha(0.5).hex()                // '#3366FF80'
 brand.css_rgb()                            // 'rgb(51, 102, 255)'
 brand.css_hsl()                            // 'hsl(225, 100%, 60%)'
 brand.hsla()                               // ColorHsla{h: 225, s: 1, l: 0.6, a: 1}
-ui2.color_from_hsla(225, 1, 0.6, 1).rgb()  // 0x3366ff, for BoxStyle.bg
+ui.color_from_hsla(225, 1, 0.6, 1).rgb()  // 0x3366ff, for BoxStyle.bg
 ```
 
 | Type or function | Purpose |
@@ -70,10 +70,10 @@ back keeps the saturation. White has none to keep.
 ## Color picker
 
 ```v
-fn brand_config(m &Model) ui2.ColorPickerConfig {
-	return ui2.ColorPickerConfig{
+fn brand_config(m &Model) ui.ColorPickerConfig {
+	return ui.ColorPickerConfig{
 		id:       'brand'
-		frame:    ui2.rect(24, 24, 288, 0) // zero height: color_picker_height
+		frame:    ui.rect(24, 24, 288, 0) // zero height: color_picker_height
 		value:    m.brand
 		hex_text: m.brand_hex // ?string: what the user is typing, if anything
 		preview:  m.brand_preview
@@ -83,24 +83,24 @@ fn brand_config(m &Model) ui2.ColorPickerConfig {
 }
 
 // build:
-ui2.color_picker(brand_config(m)) or { panic(err) }
+ui.color_picker(brand_config(m)) or { panic(err) }
 
 // on_event:
 config := brand_config(m)
-if event := ui2.color_picker_event(config, action) {
+if event := ui.color_picker_event(config, action) {
 	match event.kind {
 		.change, .select {
 			m.brand = event.value
 			m.brand_hex = none
 		}
 		.hex_change {
-			typed := ui2.text(ui2.color_picker_hex_field_id('brand'))
+			typed := ui.text(ui.color_picker_hex_field_id('brand'))
 			m.brand_hex = typed
-			m.brand = ui2.color_picker_hex_value(config, typed) or { m.brand }
+			m.brand = ui.color_picker_hex_value(config, typed) or { m.brand }
 		}
 		.hex_submit {
-			typed := ui2.text(ui2.color_picker_hex_field_id('brand'))
-			m.brand = ui2.color_picker_hex_value(config, typed) or { m.brand }
+			typed := ui.text(ui.color_picker_hex_field_id('brand'))
+			m.brand = ui.color_picker_hex_value(config, typed) or { m.brand }
 			m.brand_hex = none
 		}
 		.preview { m.brand_preview = event.value }
@@ -115,21 +115,21 @@ if event := ui2.color_picker_event(config, action) {
 The popover variants put a trigger in the layout and the panel in an overlay:
 
 ```v
-fn tint_config(m &Model) ui2.ColorPickerConfig {
-	return ui2.ColorPickerConfig{
+fn tint_config(m &Model) ui.ColorPickerConfig {
+	return ui.ColorPickerConfig{
 		...brand_config(m)
 		id:      'tint'
-		frame:   ui2.rect(24, 400, 240, 32)
+		frame:   ui.rect(24, 400, 240, 32)
 		variant: .field // or .swatch, with `label` and optionally `icon`
 		open:    m.tint_open
-		window:  ui2.bounds()
+		window:  ui.bounds()
 	}
 }
 
 // build: the trigger where it belongs, the popover last among the screen's children
-children << ui2.color_picker(tint_config(m)) or { panic(err) }
+children << ui.color_picker(tint_config(m)) or { panic(err) }
 // ...
-children << ui2.color_picker_popover(tint_config(m)) or { panic(err) }
+children << ui.color_picker_popover(tint_config(m)) or { panic(err) }
 ```
 
 ### Variants and panels
@@ -170,7 +170,7 @@ children << ui2.color_picker_popover(tint_config(m)) or { panic(err) }
 | `featured []u32`, `palettes []ColorPalette` | Swatches; empty uses the defaults. At most `color_picker_max_swatches` (512) in total. |
 | `area_height` | Zero: at least 0.6 of the inner width, and tall enough that the spectrum tab is as tall as the others. |
 | `opaque_gradients` | Draw without per-stop opacity; see Drawing. |
-| `panel_width = 288`, `anchor`, `window` | The popover panel's width, the corner that meets the trigger, and the window (`ui2.bounds()`). |
+| `panel_width = 288`, `anchor`, `window` | The popover panel's width, the corner that meets the trigger, and the window (`ui.bounds()`). |
 | `label`, `icon`, `placeholder` | Trigger text, a symbol (see `symbol_known`) in place of the swatch, and the field's text without a color. |
 | `enabled` | False: nothing is emitted or decoded and the popover does not open. |
 | `focused_part ?ColorPickerPart` | Draws a focus ring on the part the application sends arrow keys to. |
@@ -270,9 +270,9 @@ palette family) and valued `checked`/`unchecked`; tabs come from a button
 group; the swatch trigger is a `button` and the field trigger a `combobox`,
 both valued with the hex color or "none". The backdrop is `presentation`.
 
-## GPUI Kit and ui2
+## GPUI Kit and ui
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | `ColorPicker` (swatch or icon button, label, popover) | `variant: .swatch` with `label`, `icon` and `color_picker_popover` |
 | `ColorSelect` (framed field, placeholder, sizes) | `variant: .field`, `placeholder`, `size` |
@@ -286,12 +286,12 @@ both valued with the hex color or "none". The backdrop is `presentation`.
 | Selecting a swatch or Enter closes; sliders keep the popover open | `event.open` |
 | Enter toggles and Escape dismisses the focused trigger | `color_picker_dismiss_on_key`; activation is the trigger's button behavior (Enter/Space on Windows) |
 | `anchor(Anchor)` | `anchor`, with flipping and window clamping |
-| `featured_colors`, `label`, `accessibility_label`, `icon`, sizes | Implemented (three sizes; ui2 has no xsmall) |
+| `featured_colors`, `label`, `accessibility_label`, `icon`, sizes | Implemented (three sizes; ui has no xsmall) |
 | Swatch radio semantics, hex names | Implemented (`radio` role) |
 | Saturation and brightness area | Added (upstream has none), with arrow-key nudging |
 | RGB and HSL text inputs | Not in upstream; the model has `css_rgb`/`css_hsl` and conversions for applications that want them |
-| Focus traversal between swatches, focus rings | Omitted: ui2 views do not take keyboard focus; `focused_part` draws the ring for the part the application routes keys to |
-| Styling through `Styled`/`refine_style` | Omitted: the theme and size set the look, as for other ui2 components |
+| Focus traversal between swatches, focus rings | Omitted: ui views do not take keyboard focus; `focused_part` draws the ring for the part the application routes keys to |
+| Styling through `Styled`/`refine_style` | Omitted: the theme and size set the look, as for other ui components |
 | Theme-derived default featured colors (`theme.red`, `red_light`, ...) | `ComponentTheme` has no such colors; the default featured row is the palette's middle shades, gray, black and white |
 
 ## Attribution
@@ -306,7 +306,7 @@ implementation of the documented concepts.
 
 ```sh
 v test core/component_color_test.v
-v -d ui2_custom_rendering test core/component_color_test.v
+v -d ui_custom_rendering test core/component_color_test.v
 v run examples/gpui_color/main.v
-v -d ui2_custom_rendering run examples/gpui_color/main.v
+v -d ui_custom_rendering run examples/gpui_color/main.v
 ```

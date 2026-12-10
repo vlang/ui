@@ -1,9 +1,9 @@
-module ui2
+module ui
 
 import math
 
 // PathPoint is a point in a shape's frame-local coordinates: x to the right, y
-// down, as everywhere in ui2.
+// down, as everywhere in ui.
 pub struct PathPoint {
 pub:
 	x f64

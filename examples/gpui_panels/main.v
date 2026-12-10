@@ -2,7 +2,7 @@ module main
 
 import math
 import os
-import ui2
+import ui
 
 // GPUI Kit's Dock and Resizable panels. The Workspace page is an IDE built
 // with dock_area: an explorer and search on the left, editor tabs in the
@@ -22,15 +22,15 @@ struct App {
 mut:
 	dark     bool
 	page     Page = .workspace
-	layout   ui2.DockLayout
-	dock     ui2.DockAreaState
+	layout   ui.DockLayout
+	dock     ui.DockAreaState
 	saved    string
 	status   string = 'Drag an edge or a divider, or open a panel menu with "..."'
 	selected string = 'main.v'
 	expanded map[string]bool
 	// The Resizable page: an outer row and the column inside its main panel.
-	outer          ui2.ResizableState
-	inner          ui2.ResizableState
+	outer          ui.ResizableState
+	inner          ui.ResizableState
 	show_inspector bool = true
 }
 
@@ -48,36 +48,36 @@ const outer_id = 'resizable-outer'
 const inner_id = 'resizable-inner'
 const files = ['main.v', 'dock.v', 'layout.v', 'README.md', 'v.mod']
 
-fn default_layout() ui2.DockLayout {
-	return ui2.DockLayout{
+fn default_layout() ui.DockLayout {
+	return ui.DockLayout{
 		version: layout_version
-		center:  ui2.DockRegion{
+		center:  ui.DockRegion{
 			groups: [
-				ui2.DockGroup{
+				ui.DockGroup{
 					panels: ['main.v', 'dock.v', 'README.md']
 				},
 			]
 		}
-		left:    ui2.DockRegion{
+		left:    ui.DockRegion{
 			size:   260
 			groups: [
-				ui2.DockGroup{
+				ui.DockGroup{
 					panels: ['explorer', 'search']
 				},
 			]
 		}
-		right:   ui2.DockRegion{
+		right:   ui.DockRegion{
 			size:   232
 			groups: [
-				ui2.DockGroup{
+				ui.DockGroup{
 					panels: ['outline']
 				},
 			]
 		}
-		bottom:  ui2.DockRegion{
+		bottom:  ui.DockRegion{
 			size:   214
 			groups: [
-				ui2.DockGroup{
+				ui.DockGroup{
 					panels: ['terminal', 'problems', 'output']
 				},
 			]
@@ -95,52 +95,52 @@ fn file_icon(name string) string {
 	}
 }
 
-fn dock_panels() []ui2.DockPanel {
+fn dock_panels() []ui.DockPanel {
 	mut panels := [
-		ui2.DockPanel{
+		ui.DockPanel{
 			id:    'explorer'
 			title: 'Explorer'
 			icon:  'folder'
 		},
-		ui2.DockPanel{
+		ui.DockPanel{
 			id:    'search'
 			title: 'Search'
 			icon:  'magnifyingglass'
 		},
-		ui2.DockPanel{
+		ui.DockPanel{
 			id:    'outline'
 			title: 'Outline'
 			icon:  'list.bullet'
 		},
-		ui2.DockPanel{
+		ui.DockPanel{
 			id:          'terminal'
 			title:       'Terminal'
 			icon:        'chevron.right'
 			zoom_button: true
 		},
-		ui2.DockPanel{
+		ui.DockPanel{
 			id:    'problems'
 			title: 'Problems'
 			icon:  'exclamationmark.triangle'
 		},
-		ui2.DockPanel{
+		ui.DockPanel{
 			id:    'output'
 			title: 'Output'
 			icon:  'text.alignleft'
 		},
 	]
 	for name in files {
-		panels << ui2.DockPanel{
+		panels << ui.DockPanel{
 			id:         name
 			title:      name
 			icon:       file_icon(name)
 			menu_items: [
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('copy-path', 'Copy Path')
+				ui.DropdownMenuItem{
+					...ui.dropdown_menu_item('copy-path', 'Copy Path')
 					icon: 'doc.on.doc'
 				},
-				ui2.DropdownMenuItem{
-					...ui2.dropdown_menu_item('reveal', 'Reveal in Explorer')
+				ui.DropdownMenuItem{
+					...ui.dropdown_menu_item('reveal', 'Reveal in Explorer')
 					icon: 'folder'
 				},
 			]
@@ -208,66 +208,66 @@ fn mono_advance(size f64) f64 {
 	}
 }
 
-fn symbol(name string, frame ui2.Rect, color u32) ui2.Element {
-	return ui2.Element{
-		...ui2.image('', 'symbol:' + name, frame)
-		text_style: ui2.TextStyle{
+fn symbol(name string, frame ui.Rect, color u32) ui.Element {
+	return ui.Element{
+		...ui.image('', 'symbol:' + name, frame)
+		text_style: ui.TextStyle{
 			color: color
 		}
 	}
 }
 
-fn text(value string, frame ui2.Rect, color u32, size f64, bold bool) ui2.Element {
-	return ui2.label('', value, frame, ui2.TextStyle{
+fn text(value string, frame ui.Rect, color u32, size f64, bold bool) ui.Element {
+	return ui.label('', value, frame, ui.TextStyle{
 		color: color
 		size:  size
 		bold:  bold
 	})
 }
 
-fn fill(frame ui2.Rect, color u32) ui2.Element {
-	return ui2.view('', frame, ui2.BoxStyle{ bg: color }, []ui2.Element{})
+fn fill(frame ui.Rect, color u32) ui.Element {
+	return ui.view('', frame, ui.BoxStyle{ bg: color }, []ui.Element{})
 }
 
 // ── Editor ──────────────────────────────────────────────────────────
 
 const main_source = "module main
 
-import ui2
+import ui
 
 // App keeps the layout the user arranged.
 struct App {
 mut:
-	layout ui2.DockLayout
-	state  ui2.DockAreaState
+	layout ui.DockLayout
+	state  ui.DockAreaState
 	dark   bool
 }
 
-fn build() ui2.Element {
-	win := ui2.bounds()
-	return ui2.screen(0xffffff, [
-		ui2.dock_area(config(win)) or { panic(err) },
+fn build() ui.Element {
+	win := ui.bounds()
+	return ui.screen(0xffffff, [
+		ui.dock_area(config(win)) or { panic(err) },
 	])
 }
 
 fn on_event(event string) {
-	if e := ui2.dock_area_event(config(ui2.bounds()), event) {
+	if e := ui.dock_area_event(config(ui.bounds()), event) {
 		app.layout = e.layout
 		app.state = e.state
-		ui2.refresh()
+		ui.refresh()
 	}
 }
 
 fn save() {
-	text := ui2.dock_layout_encode(app.layout)
+	text := ui.dock_layout_encode(app.layout)
 	os.write_file('layout.txt', text) or {}
 }
 
 fn main() {
-	ui2.run_window('Studio', 1280, 800, build, on_event)
+	ui.run_window('Studio', 1280, 800, build, on_event)
 }"
 
-const dock_source = 'module ui2
+const dock_source = 'module ui
 
 // dock_layout_move moves a panel to another region.
 pub fn dock_layout_move(layout DockLayout, panel string,
@@ -299,9 +299,9 @@ fn sizes(width f64) []f64 {
 	return [f64(sidebar), main, inspector]
 }'
 
-const readme_source = "# ui2 Studio
+const readme_source = "# ui Studio
 
-A small IDE layout built with ui2's dock area.
+A small IDE layout built with ui's dock area.
 
 - Drag the edges of the docks to resize them.
 - Drag a dock edge past half its minimum to close it.
@@ -314,10 +314,10 @@ store it anywhere, decode it on the next launch."
 
 const vmod_source = "Module {
 	name: 'studio'
-	description: 'A ui2 dock area demo'
+	description: 'A ui dock area demo'
 	version: '0.1.0'
 	license: 'MIT'
-	dependencies: ['ui2']
+	dependencies: ['ui']
 }"
 
 fn source_of(name string) string {
@@ -432,7 +432,7 @@ fn tokens_of(line string, markdown bool, pal Palette) []Token {
 	return out
 }
 
-fn editor_panel(name string, frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
+fn editor_panel(name string, frame ui.Rect, theme ui.ComponentTheme) ui.Element {
 	pal := palette(app().dark)
 	size := 12.5
 	line_height := 20.0
@@ -440,15 +440,15 @@ fn editor_panel(name string, frame ui2.Rect, theme ui2.ComponentTheme) ui2.Eleme
 	gutter := 46.0
 	lines := source_of(name).split_into_lines()
 	current := 11
-	mut rows := []ui2.Element{}
+	mut rows := []ui.Element{}
 	for n, source in lines {
 		y := 8 + f64(n) * line_height
-		mut cells := []ui2.Element{}
+		mut cells := []ui.Element{}
 		if n == current {
-			cells << fill(ui2.rect(0, 0, math.max(frame.width, 600), line_height), mix(theme.background,
+			cells << fill(ui.rect(0, 0, math.max(frame.width, 600), line_height), mix(theme.background,
 				theme.primary, 0.07))
 		}
-		cells << ui2.label('', '${n + 1}', ui2.rect(0, 0, gutter - 14, line_height), ui2.TextStyle{
+		cells << ui.label('', '${n + 1}', ui.rect(0, 0, gutter - 14, line_height), ui.TextStyle{
 			color:       if n == current { theme.foreground } else { theme.muted_foreground }
 			size:        size - 1
 			align:       .right
@@ -459,8 +459,8 @@ fn editor_panel(name string, frame ui2.Rect, theme ui2.ComponentTheme) ui2.Eleme
 			if token.text.trim_space().len > 0 {
 				// Generous widths: a native label insets its text a little, and a
 				// label too narrow for its text would cut it short.
-				cells << ui2.label('', token.text, ui2.rect(gutter + f64(column) * advance,
-					0, f64(token.text.len + 4) * advance, line_height), ui2.TextStyle{
+				cells << ui.label('', token.text, ui.rect(gutter + f64(column) * advance,
+					0, f64(token.text.len + 4) * advance, line_height), ui.TextStyle{
 					color:       token.color
 					size:        size
 					font_family: 'Menlo'
@@ -468,14 +468,14 @@ fn editor_panel(name string, frame ui2.Rect, theme ui2.ComponentTheme) ui2.Eleme
 			}
 			column += token.text.len
 		}
-		rows << ui2.Element{
-			...ui2.view('', ui2.rect(0, y, math.max(frame.width, 600), line_height), ui2.BoxStyle{
+		rows << ui.Element{
+			...ui.view('', ui.rect(0, y, math.max(frame.width, 600), line_height), ui.BoxStyle{
 				transparent: true
 			}, cells)
 			key: 'line:${n}'
 		}
 	}
-	return ui2.scroll('editor-' + name.replace('.', '-'), frame, theme.background, rows)
+	return ui.scroll('editor-' + name.replace('.', '-'), frame, theme.background, rows)
 }
 
 // ── Explorer, search and outline ────────────────────────────────────
@@ -495,8 +495,8 @@ fn tree_row(name string, depth int, folder bool) TreeRow {
 }
 
 fn tree_rows(state &App) []TreeRow {
-	mut rows := [tree_row('ui2-studio', 0, true)]
-	if state.expanded['ui2-studio'] {
+	mut rows := [tree_row('ui-studio', 0, true)]
+	if state.expanded['ui-studio'] {
 		rows << tree_row('src', 1, true)
 		if state.expanded['src'] {
 			for name in ['main.v', 'dock.v', 'layout.v'] {
@@ -513,19 +513,19 @@ fn tree_rows(state &App) []TreeRow {
 	return rows
 }
 
-fn explorer_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
+fn explorer_panel(frame ui.Rect, theme ui.ComponentTheme) ui.Element {
 	state := app()
 	row_height := 26.0
-	mut rows := []ui2.Element{}
+	mut rows := []ui.Element{}
 	for n, row in tree_rows(state) {
 		x := 10 + f64(row.depth) * 16
 		selected := !row.folder && row.name == state.selected
-		mut cells := []ui2.Element{}
+		mut cells := []ui.Element{}
 		if row.folder {
 			cells << symbol(if state.expanded[row.name] { 'chevron.down' } else { 'chevron.right' },
-				ui2.rect(x, 8, 10, 10), theme.muted_foreground)
+				ui.rect(x, 8, 10, 10), theme.muted_foreground)
 		}
-		cells << symbol(if row.folder { 'folder.fill' } else { file_icon(row.name) }, ui2.rect(x + 14,
+		cells << symbol(if row.folder { 'folder.fill' } else { file_icon(row.name) }, ui.rect(x + 14,
 			6, 14, 14), if row.folder {
 			theme.primary
 		} else if selected {
@@ -533,7 +533,7 @@ fn explorer_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
 		} else {
 			theme.muted_foreground
 		})
-		cells << text(row.name, ui2.rect(x + 34, 0, math.max(frame.width - x - 44, 0), row_height),
+		cells << text(row.name, ui.rect(x + 34, 0, math.max(frame.width - x - 44, 0), row_height),
 			if selected {
 				theme.foreground
 			} else {
@@ -541,15 +541,15 @@ fn explorer_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
 			},
 			13, selected)
 		action := if row.folder { 'folder:' + row.name } else { 'open:' + row.name }
-		rows << ui2.Element{
-			...ui2.button_view('tree-' + n.str(), ui2.rect(4, 6 + f64(n) * row_height,
+		rows << ui.Element{
+			...ui.button_view('tree-' + n.str(), ui.rect(4, 6 + f64(n) * row_height,
 				math.max(frame.width - 8, 0), row_height), if selected {
-				ui2.BoxStyle{
+				ui.BoxStyle{
 					bg:     mix(theme.background, theme.primary, 0.12)
 					radius: 5
 				}
 			} else {
-				ui2.BoxStyle{
+				ui.BoxStyle{
 					transparent: true
 					radius:      5
 				}
@@ -558,19 +558,19 @@ fn explorer_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
 			action_id: action
 		}
 	}
-	return ui2.scroll('explorer-tree', frame, theme.background, rows)
+	return ui.scroll('explorer-tree', frame, theme.background, rows)
 }
 
-fn search_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
+fn search_panel(frame ui.Rect, theme ui.ComponentTheme) ui.Element {
 	results := [
-		['main.v', '12', 'fn build() ui2.Element {'],
+		['main.v', '12', 'fn build() ui.Element {'],
 		['main.v', '19', 'fn on_event(event string) {'],
 		['dock.v', '4', 'pub fn dock_layout_move(layout DockLayout,'],
 		['dock.v', '13', 'pub fn dock_layout_toggle(layout DockLayout,'],
 	]
 	mut children := [
-		ui2.text_field('search-field', 'Search files', 'fn ', ui2.rect(10, 10, math.max(frame.width - 20,
-			0), 28), ui2.BoxStyle{
+		ui.text_field('search-field', 'Search files', 'fn ', ui.rect(10, 10, math.max(frame.width - 20,
+			0), 28), ui.BoxStyle{
 			bg:            theme.background
 			radius:        6
 			border_color:  theme.border
@@ -578,53 +578,53 @@ fn search_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
 			border_top:    1
 			border_right:  1
 			border_bottom: 1
-		}, ui2.TextStyle{
+		}, ui.TextStyle{
 			color: theme.foreground
 			size:  13
-		}, ui2.keyboard_default),
-		text('4 results in 2 files', ui2.rect(12, 44, math.max(frame.width - 24, 0), 20), theme.muted_foreground,
+		}, ui.keyboard_default),
+		text('4 results in 2 files', ui.rect(12, 44, math.max(frame.width - 24, 0), 20), theme.muted_foreground,
 			12, false),
 	]
 	for n, result in results {
 		y := 70 + f64(n) * 42
-		children << symbol(file_icon(result[0]), ui2.rect(12, y + 3, 13, 13), theme.primary)
-		children << text('${result[0]}:${result[1]}', ui2.rect(32, y, frame.width - 44, 20), theme.foreground,
+		children << symbol(file_icon(result[0]), ui.rect(12, y + 3, 13, 13), theme.primary)
+		children << text('${result[0]}:${result[1]}', ui.rect(32, y, frame.width - 44, 20), theme.foreground,
 			12, true)
-		children << ui2.label('', result[2], ui2.rect(32, y + 18, math.max(frame.width - 44, 0),
-			18), ui2.TextStyle{
+		children << ui.label('', result[2], ui.rect(32, y + 18, math.max(frame.width - 44, 0),
+			18), ui.TextStyle{
 			color:       theme.muted_foreground
 			size:        11.5
 			font_family: 'Menlo'
 		})
 	}
-	return ui2.view('search-body', frame, ui2.BoxStyle{ transparent: true }, children)
+	return ui.view('search-body', frame, ui.BoxStyle{ transparent: true }, children)
 }
 
-fn outline_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
+fn outline_panel(frame ui.Rect, theme ui.ComponentTheme) ui.Element {
 	entries := [['curlybraces', 'App', 'struct'], ['function', 'build', 'fn'],
 		['function', 'on_event', 'fn'], ['function', 'save', 'fn'], ['function', 'main', 'fn']]
 	mut children := [
-		text(app().selected, ui2.rect(12, 8, math.max(frame.width - 24, 0), 22), theme.muted_foreground,
+		text(app().selected, ui.rect(12, 8, math.max(frame.width - 24, 0), 22), theme.muted_foreground,
 			12, true),
 	]
 	for n, entry in entries {
 		y := 34 + f64(n) * 26
 		color := if entry[2] == 'struct' { theme.warning } else { theme.primary }
-		children << symbol(entry[0], ui2.rect(14, y + 6, 14, 14), color)
-		children << text(entry[1], ui2.rect(36, y, math.max(frame.width - 90, 0), 26), theme.foreground,
+		children << symbol(entry[0], ui.rect(14, y + 6, 14, 14), color)
+		children << text(entry[1], ui.rect(36, y, math.max(frame.width - 90, 0), 26), theme.foreground,
 			13, false)
-		children << ui2.label('', entry[2], ui2.rect(frame.width - 60, y, 48, 26), ui2.TextStyle{
+		children << ui.label('', entry[2], ui.rect(frame.width - 60, y, 48, 26), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  11
 			align: .right
 		})
 	}
-	return ui2.view('outline-body', frame, ui2.BoxStyle{ transparent: true }, children)
+	return ui.view('outline-body', frame, ui.BoxStyle{ transparent: true }, children)
 }
 
 // ── Bottom panels ───────────────────────────────────────────────────
 
-fn terminal_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
+fn terminal_panel(frame ui.Rect, theme ui.ComponentTheme) ui.Element {
 	pal := palette(app().dark)
 	lines := [
 		['$ ', 'v run examples/gpui_panels'],
@@ -634,75 +634,75 @@ fn terminal_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
 		['', 'OK  core/component_panels_test.v'],
 		['$ ', ''],
 	]
-	mut children := []ui2.Element{}
+	mut children := []ui.Element{}
 	for n, line in lines {
 		y := 8 + f64(n) * 20
-		children << ui2.label('', line[0], ui2.rect(12, y, 16, 20), ui2.TextStyle{
+		children << ui.label('', line[0], ui.rect(12, y, 16, 20), ui.TextStyle{
 			color:       pal.str
 			size:        12.5
 			bold:        true
 			font_family: 'Menlo'
 		})
-		children << ui2.label('', line[1], ui2.rect(if line[0].len > 0 { 28.0 } else { 12.0 },
-			y, math.max(frame.width - 40, 0), 20), ui2.TextStyle{
+		children << ui.label('', line[1], ui.rect(if line[0].len > 0 { 28.0 } else { 12.0 },
+			y, math.max(frame.width - 40, 0), 20), ui.TextStyle{
 			color:       if line[0].len > 0 { theme.foreground } else { theme.muted_foreground }
 			size:        12.5
 			font_family: 'Menlo'
 		})
 	}
-	children << fill(ui2.rect(28, 8 + 5 * 20 + 3, 8, 15), theme.foreground)
-	return ui2.view('terminal-body', frame, ui2.BoxStyle{ transparent: true }, children)
+	children << fill(ui.rect(28, 8 + 5 * 20 + 3, 8, 15), theme.foreground)
+	return ui.view('terminal-body', frame, ui.BoxStyle{ transparent: true }, children)
 }
 
-fn problems_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
+fn problems_panel(frame ui.Rect, theme ui.ComponentTheme) ui.Element {
 	problems := [
 		['xmark.circle', 'unknown field `drag` in DockAreaState', 'main.v', '18:5'],
 		['exclamationmark.triangle', 'variable `text` shadows a function declaration', 'main.v',
 			'28:2'],
 		['exclamationmark.triangle', 'unused parameter `placement`', 'dock.v', '14:2'],
 	]
-	mut children := []ui2.Element{}
+	mut children := []ui.Element{}
 	for n, problem in problems {
 		y := 6 + f64(n) * 28
-		children << symbol(problem[0], ui2.rect(14, y + 7, 14, 14), if problem[0] == 'xmark.circle' {
+		children << symbol(problem[0], ui.rect(14, y + 7, 14, 14), if problem[0] == 'xmark.circle' {
 			theme.danger
 		} else {
 			mix(theme.warning, theme.foreground, 0.25)
 		})
-		children << text(problem[1], ui2.rect(38, y, math.max(frame.width - 200, 0), 28), theme.foreground,
+		children << text(problem[1], ui.rect(38, y, math.max(frame.width - 200, 0), 28), theme.foreground,
 			13, false)
-		children << ui2.label('', '${problem[2]}  ${problem[3]}', ui2.rect(frame.width - 150,
-			y, 136, 28), ui2.TextStyle{
+		children << ui.label('', '${problem[2]}  ${problem[3]}', ui.rect(frame.width - 150,
+			y, 136, 28), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  12
 			align: .right
 		})
 	}
-	return ui2.view('problems-body', frame, ui2.BoxStyle{ transparent: true }, children)
+	return ui.view('problems-body', frame, ui.BoxStyle{ transparent: true }, children)
 }
 
-fn output_panel(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
+fn output_panel(frame ui.Rect, theme ui.ComponentTheme) ui.Element {
 	state := app()
 	saved := if state.saved.len > 0 { '${state.saved.len} bytes' } else { 'nothing yet' }
 	lines := [
-		'[layout] ${ui2.dock_layout_panels(state.layout).len} panels open',
+		'[layout] ${ui.dock_layout_panels(state.layout).len} panels open',
 		'[layout] saved: ${saved}',
 		'[status] ${state.status}',
 	]
-	mut children := []ui2.Element{}
+	mut children := []ui.Element{}
 	for n, line in lines {
-		children << ui2.label('', line, ui2.rect(12, 8 + f64(n) * 20, math.max(frame.width - 24,
-			0), 20), ui2.TextStyle{
+		children << ui.label('', line, ui.rect(12, 8 + f64(n) * 20, math.max(frame.width - 24,
+			0), 20), ui.TextStyle{
 			color:       theme.muted_foreground
 			size:        12
 			font_family: 'Menlo'
 		})
 	}
-	return ui2.view('output-body', frame, ui2.BoxStyle{ transparent: true }, children)
+	return ui.view('output-body', frame, ui.BoxStyle{ transparent: true }, children)
 }
 
-fn build_panel(panel string, frame ui2.Rect) ui2.Element {
-	theme := ui2.component_theme(app().dark)
+fn build_panel(panel string, frame ui.Rect) ui.Element {
+	theme := ui.component_theme(app().dark)
 	return match panel {
 		'explorer' { explorer_panel(frame, theme) }
 		'search' { search_panel(frame, theme) }
@@ -714,77 +714,77 @@ fn build_panel(panel string, frame ui2.Rect) ui2.Element {
 	}
 }
 
-fn dock_config(state &App) ui2.DockAreaConfig {
-	win := ui2.bounds()
-	return ui2.DockAreaConfig{
+fn dock_config(state &App) ui.DockAreaConfig {
+	win := ui.bounds()
+	return ui.DockAreaConfig{
 		id:      area_id
-		frame:   ui2.rect(0, toolbar_height, win.width, math.max(win.height - toolbar_height - status_height,
+		frame:   ui.rect(0, toolbar_height, win.width, math.max(win.height - toolbar_height - status_height,
 			0))
 		layout:  state.layout
 		state:   state.dock
 		panels:  dock_panels()
 		content: build_panel
-		theme:   ui2.component_theme(state.dark)
+		theme:   ui.component_theme(state.dark)
 	}
 }
 
 // ── Resizable page ──────────────────────────────────────────────────
 
-fn size_text(frame ui2.Rect) string {
+fn size_text(frame ui.Rect) string {
 	return '${int(math.round(frame.width))} × ${int(math.round(frame.height))}'
 }
 
 // panel_card is what each resizable panel shows: its name, its size as laid
 // out, and its constraints.
-fn panel_card(title string, icon string, rules string, frame ui2.Rect, tint u32) ui2.Element {
-	theme := ui2.component_theme(app().dark)
+fn panel_card(title string, icon string, rules string, frame ui.Rect, tint u32) ui.Element {
+	theme := ui.component_theme(app().dark)
 	bg := mix(theme.background, tint, if app().dark { 0.16 } else { 0.07 })
 	w := frame.width
 	h := frame.height
 	top := math.max(math.round(h / 2 - 46), 8)
-	mut children := []ui2.Element{}
+	mut children := []ui.Element{}
 	if w >= 60 && h >= 80 {
-		children << symbol(icon, ui2.rect(math.round(w / 2 - 11), top, 22, 22), tint)
-		children << ui2.label('', title, ui2.rect(8, top + 28, math.max(w - 16, 0), 22), ui2.TextStyle{
+		children << symbol(icon, ui.rect(math.round(w / 2 - 11), top, 22, 22), tint)
+		children << ui.label('', title, ui.rect(8, top + 28, math.max(w - 16, 0), 22), ui.TextStyle{
 			color: theme.foreground
 			size:  14
 			bold:  true
 			align: .center
 		})
-		children << ui2.label('', size_text(frame), ui2.rect(8, top + 52, math.max(w - 16, 0),
-			28), ui2.TextStyle{
+		children << ui.label('', size_text(frame), ui.rect(8, top + 52, math.max(w - 16, 0),
+			28), ui.TextStyle{
 			color:       tint
 			size:        20
 			bold:        true
 			align:       .center
 			font_family: 'Menlo'
 		})
-		children << ui2.label('', rules, ui2.rect(8, top + 82, math.max(w - 16, 0), 18), ui2.TextStyle{
+		children << ui.label('', rules, ui.rect(8, top + 82, math.max(w - 16, 0), 18), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  11.5
 			align: .center
 		})
 	}
-	return ui2.view('', frame, ui2.BoxStyle{ bg: bg }, children)
+	return ui.view('', frame, ui.BoxStyle{ bg: bg }, children)
 }
 
-fn inner_config(state &App, frame ui2.Rect) ui2.ResizablePanelsConfig {
-	theme := ui2.component_theme(state.dark)
-	return ui2.ResizablePanelsConfig{
+fn inner_config(state &App, frame ui.Rect) ui.ResizablePanelsConfig {
+	theme := ui.component_theme(state.dark)
+	return ui.ResizablePanelsConfig{
 		id:     inner_id
 		frame:  frame
 		axis:   .vertical
 		state:  state.inner
 		panels: [
-			ui2.ResizablePanel{
+			ui.ResizablePanel{
 				key:      'preview'
 				label:    'Preview'
 				min_size: 120
-				build:    fn [theme] (frame ui2.Rect) ui2.Element {
+				build:    fn [theme] (frame ui.Rect) ui.Element {
 					return panel_card('Preview', 'photo', 'flexible · min 120', frame, theme.primary)
 				}
 			},
-			ui2.ResizablePanel{
+			ui.ResizablePanel{
 				key:            'console'
 				label:          'Console'
 				size:           170
@@ -792,7 +792,7 @@ fn inner_config(state &App, frame ui2.Rect) ui2.ResizablePanelsConfig {
 				max_size:       320
 				collapsible:    true
 				collapsed_size: 28
-				build:          fn [theme] (frame ui2.Rect) ui2.Element {
+				build:          fn [theme] (frame ui.Rect) ui.Element {
 					return console_card(frame, theme)
 				}
 			},
@@ -802,12 +802,12 @@ fn inner_config(state &App, frame ui2.Rect) ui2.ResizablePanelsConfig {
 }
 
 // console_card shows the console, or the strip it collapses to.
-fn console_card(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
+fn console_card(frame ui.Rect, theme ui.ComponentTheme) ui.Element {
 	if frame.height < 40 {
 		bg := mix(theme.background, theme.success, if app().dark { 0.16 } else { 0.07 })
-		return ui2.view('', frame, ui2.BoxStyle{ bg: bg }, [
-			symbol('chevron.up', ui2.rect(12, 8, 12, 12), theme.success),
-			text('Console (collapsed): drag its divider up or press Enter on it', ui2.rect(32,
+		return ui.view('', frame, ui.BoxStyle{ bg: bg }, [
+			symbol('chevron.up', ui.rect(12, 8, 12, 12), theme.success),
+			text('Console (collapsed): drag its divider up or press Enter on it', ui.rect(32,
 				0, math.max(frame.width - 40, 0), frame.height), theme.muted_foreground, 12, false),
 		])
 	}
@@ -815,43 +815,43 @@ fn console_card(frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
 		frame, theme.success)
 }
 
-fn outer_config(state &App, frame ui2.Rect) ui2.ResizablePanelsConfig {
-	theme := ui2.component_theme(state.dark)
-	return ui2.ResizablePanelsConfig{
+fn outer_config(state &App, frame ui.Rect) ui.ResizablePanelsConfig {
+	theme := ui.component_theme(state.dark)
+	return ui.ResizablePanelsConfig{
 		id:     outer_id
 		frame:  frame
 		state:  state.outer
 		panels: [
-			ui2.ResizablePanel{
+			ui.ResizablePanel{
 				key:         'sidebar'
 				label:       'Sidebar'
 				size:        230
 				min_size:    160
 				max_size:    360
 				collapsible: true
-				build:       fn [theme] (frame ui2.Rect) ui2.Element {
+				build:       fn [theme] (frame ui.Rect) ui.Element {
 					return panel_card('Sidebar', 'sidebar.right', '230 · min 160 · max 360 · collapsible',
 						frame, theme.primary)
 				}
 			},
-			ui2.ResizablePanel{
+			ui.ResizablePanel{
 				key:      'main'
 				label:    'Main'
 				min_size: 240
-				build:    fn [state] (frame ui2.Rect) ui2.Element {
-					return ui2.resizable_panels(inner_config(state, frame)) or {
-						ui2.view('', frame, ui2.BoxStyle{ transparent: true }, []ui2.Element{})
+				build:    fn [state] (frame ui.Rect) ui.Element {
+					return ui.resizable_panels(inner_config(state, frame)) or {
+						ui.view('', frame, ui.BoxStyle{ transparent: true }, []ui.Element{})
 					}
 				}
 			},
-			ui2.ResizablePanel{
+			ui.ResizablePanel{
 				key:      'inspector'
 				label:    'Inspector'
 				size:     250
 				min_size: 180
 				fixed:    true
 				visible:  state.show_inspector
-				build:    fn [theme] (frame ui2.Rect) ui2.Element {
+				build:    fn [theme] (frame ui.Rect) ui.Element {
 					return panel_card('Inspector', 'slider.horizontal.3', '250 · min 180 · fixed',
 						frame, theme.warning)
 				}
@@ -861,44 +861,44 @@ fn outer_config(state &App, frame ui2.Rect) ui2.ResizablePanelsConfig {
 	}
 }
 
-fn resizable_frame() ui2.Rect {
-	win := ui2.bounds()
+fn resizable_frame() ui.Rect {
+	win := ui.bounds()
 	top := toolbar_height + 64
-	return ui2.rect(20, top, math.max(win.width - 40, 0), math.max(win.height - top - status_height - 20,
+	return ui.rect(20, top, math.max(win.width - 40, 0), math.max(win.height - top - status_height - 20,
 		0))
 }
 
-fn resizable_page(state &App, theme ui2.ComponentTheme) []ui2.Element {
+fn resizable_page(state &App, theme ui.ComponentTheme) []ui.Element {
 	frame := resizable_frame()
-	win := ui2.bounds()
+	win := ui.bounds()
 	sidebar_collapsed := state.outer.collapsed.len > 0 && state.outer.collapsed[0]
 	mut children := [
-		text('Resizable panels', ui2.rect(20, toolbar_height + 12, 300, 22), theme.foreground, 16,
+		text('Resizable panels', ui.rect(20, toolbar_height + 12, 300, 22), theme.foreground, 16,
 			true),
 		text('Drag a divider. Press one, then use the arrows, Home/End, or Enter to collapse.',
-			ui2.rect(20, toolbar_height + 34, math.max(win.width - 480, 0), 18), theme.muted_foreground,
+			ui.rect(20, toolbar_height + 34, math.max(win.width - 480, 0), 18), theme.muted_foreground,
 			12, false),
-		ui2.styled_button(
+		ui.styled_button(
 			id:      'collapse-sidebar'
-			frame:   ui2.rect(win.width - 440, toolbar_height + 16, 150, 28)
+			frame:   ui.rect(win.width - 440, toolbar_height + 16, 150, 28)
 			label:   if sidebar_collapsed { 'Expand sidebar' } else { 'Collapse sidebar' }
 			icon:    'sidebar.right'
 			size:    .small
 			outline: true
 			theme:   theme
 		) or { panic(err) },
-		ui2.styled_button(
+		ui.styled_button(
 			id:      'toggle-inspector'
-			frame:   ui2.rect(win.width - 282, toolbar_height + 16, 150, 28)
+			frame:   ui.rect(win.width - 282, toolbar_height + 16, 150, 28)
 			label:   if state.show_inspector { 'Hide inspector' } else { 'Show inspector' }
 			icon:    if state.show_inspector { 'eye.slash' } else { 'eye' }
 			size:    .small
 			outline: true
 			theme:   theme
 		) or { panic(err) },
-		ui2.styled_button(
+		ui.styled_button(
 			id:      'reset-sizes'
-			frame:   ui2.rect(win.width - 124, toolbar_height + 16, 104, 28)
+			frame:   ui.rect(win.width - 124, toolbar_height + 16, 104, 28)
 			label:   'Reset'
 			icon:    'arrow.uturn.backward'
 			size:    .small
@@ -908,38 +908,38 @@ fn resizable_page(state &App, theme ui2.ComponentTheme) []ui2.Element {
 	]
 	// A border around the group, drawn as a border-colored box under it so the
 	// corners stay round on every renderer.
-	children << ui2.view('', ui2.rect(frame.x - 1, frame.y - 1, frame.width + 2, frame.height + 2),
-		ui2.BoxStyle{
+	children << ui.view('', ui.rect(frame.x - 1, frame.y - 1, frame.width + 2, frame.height + 2),
+		ui.BoxStyle{
 			bg:     theme.border
 			radius: 2
-		}, []ui2.Element{})
-	children << ui2.resizable_panels(outer_config(state, frame)) or { panic(err) }
+		}, []ui.Element{})
+	children << ui.resizable_panels(outer_config(state, frame)) or { panic(err) }
 	return children
 }
 
 // ── Chrome ──────────────────────────────────────────────────────────
 
-fn toolbar(state &App, theme ui2.ComponentTheme) []ui2.Element {
-	win := ui2.bounds()
+fn toolbar(state &App, theme ui.ComponentTheme) []ui.Element {
+	win := ui.bounds()
 	bar_bg := mix(theme.background, theme.muted, 0.6)
 	mut children := [
-		ui2.view('toolbar', ui2.rect(0, 0, win.width, toolbar_height), ui2.BoxStyle{ bg: bar_bg },
+		ui.view('toolbar', ui.rect(0, 0, win.width, toolbar_height), ui.BoxStyle{ bg: bar_bg },
 			[
-				fill(ui2.rect(0, toolbar_height - 1, win.width, 1), theme.border),
+				fill(ui.rect(0, toolbar_height - 1, win.width, 1), theme.border),
 			]),
-		symbol('square.stack.3d.up', ui2.rect(16, 13, 18, 18), theme.primary),
-		text('Panels', ui2.rect(42, 0, 120, toolbar_height), theme.foreground, 15, true),
-		ui2.button_group(
+		symbol('square.stack.3d.up', ui.rect(16, 13, 18, 18), theme.primary),
+		text('Panels', ui.rect(42, 0, 120, toolbar_height), theme.foreground, 15, true),
+		ui.button_group(
 			id:    'page'
-			frame: ui2.rect(130, 10, 220, 24)
+			frame: ui.rect(130, 10, 220, 24)
 			items: [
-				ui2.ButtonGroupItem{
+				ui.ButtonGroupItem{
 					value:    'workspace'
 					label:    'Workspace'
 					icon:     'rectangle.3.group'
 					selected: state.page == .workspace
 				},
-				ui2.ButtonGroupItem{
+				ui.ButtonGroupItem{
 					value:    'resizable'
 					label:    'Resizable'
 					icon:     'rectangle.split.3x1'
@@ -952,9 +952,9 @@ fn toolbar(state &App, theme ui2.ComponentTheme) []ui2.Element {
 	]
 	mut x := win.width - 16
 	x -= 32
-	children << ui2.toggle(
+	children << ui.toggle(
 		id:                  'theme'
-		frame:               ui2.rect(x, 10, 26, 24)
+		frame:               ui.rect(x, 10, 26, 24)
 		icon:                if state.dark { 'sun.max' } else { 'moon' }
 		pressed:             state.dark
 		accessibility_label: 'Dark theme'
@@ -965,11 +965,11 @@ fn toolbar(state &App, theme ui2.ComponentTheme) []ui2.Element {
 		for spec in [['reset', 'Reset', 'arrow.uturn.backward'],
 			['restore', 'Restore', 'arrow.down.to.line'],
 			['save', 'Save layout', 'square.and.arrow.down']] {
-			width := ui2.styled_button_width(spec[1], spec[2], .small)
+			width := ui.styled_button_width(spec[1], spec[2], .small)
 			x -= width + 8
-			children << ui2.styled_button(
+			children << ui.styled_button(
 				id:      spec[0]
-				frame:   ui2.rect(x, 10, width, 24)
+				frame:   ui.rect(x, 10, width, 24)
 				label:   spec[1]
 				icon:    spec[2]
 				enabled: spec[0] != 'restore' || state.saved.len > 0
@@ -982,16 +982,16 @@ fn toolbar(state &App, theme ui2.ComponentTheme) []ui2.Element {
 	return children
 }
 
-fn status_bar(state &App, theme ui2.ComponentTheme) []ui2.Element {
-	win := ui2.bounds()
+fn status_bar(state &App, theme ui.ComponentTheme) []ui.Element {
+	win := ui.bounds()
 	y := win.height - status_height
 	bar_bg := mix(theme.background, theme.muted, 0.6)
 	right := if state.page == .workspace && state.layout.zoomed.len > 0 {
 		'zoomed ${state.layout.zoomed}'
 	} else if state.page == .workspace {
-		geometry := ui2.dock_area_layout(dock_config(state)) or { ui2.DockAreaLayout{} }
+		geometry := ui.dock_area_layout(dock_config(state)) or { ui.DockAreaLayout{} }
 		mut parts := []string{}
-		for placement in [ui2.DockPlacement.left, .bottom, .right] {
+		for placement in [ui.DockPlacement.left, .bottom, .right] {
 			if !state.layout.region(placement).has_panels() {
 				continue
 			}
@@ -1000,7 +1000,7 @@ fn status_bar(state &App, theme ui2.ComponentTheme) []ui2.Element {
 				.right { geometry.right.width }
 				else { geometry.bottom.height }
 			}
-			shown := if ui2.dock_layout_is_open(state.layout, placement) {
+			shown := if ui.dock_layout_is_open(state.layout, placement) {
 				int(size).str()
 			} else {
 				'closed'
@@ -1009,22 +1009,22 @@ fn status_bar(state &App, theme ui2.ComponentTheme) []ui2.Element {
 		}
 		parts.join('  ·  ')
 	} else {
-		outer := ui2.resizable_panels_layout(outer_config(state, resizable_frame())) or {
-			ui2.ResizableLayout{}
+		outer := ui.resizable_panels_layout(outer_config(state, resizable_frame())) or {
+			ui.ResizableLayout{}
 		}
-		inner := ui2.resizable_panels_layout(inner_config(state, inner_frame(state))) or {
-			ui2.ResizableLayout{}
+		inner := ui.resizable_panels_layout(inner_config(state, inner_frame(state))) or {
+			ui.ResizableLayout{}
 		}
 		'row ' + outer.sizes.map(int(math.round(it)).str()).join(' / ') + '  ·  column ' +
 			inner.sizes.map(int(math.round(it)).str()).join(' / ')
 	}
 	return [
-		ui2.view('status', ui2.rect(0, y, win.width, status_height), ui2.BoxStyle{ bg: bar_bg }, [
-			fill(ui2.rect(0, 0, win.width, 1), theme.border),
-			symbol('checkmark.circle', ui2.rect(12, 7, 13, 13), theme.success),
-			text(state.status, ui2.rect(32, 1, math.max(win.width - 400, 0), status_height - 1),
+		ui.view('status', ui.rect(0, y, win.width, status_height), ui.BoxStyle{ bg: bar_bg }, [
+			fill(ui.rect(0, 0, win.width, 1), theme.border),
+			symbol('checkmark.circle', ui.rect(12, 7, 13, 13), theme.success),
+			text(state.status, ui.rect(32, 1, math.max(win.width - 400, 0), status_height - 1),
 				theme.muted_foreground, 12, false),
-			ui2.label('', right, ui2.rect(win.width - 372, 1, 360, status_height - 1), ui2.TextStyle{
+			ui.label('', right, ui.rect(win.width - 372, 1, 360, status_height - 1), ui.TextStyle{
 				color: theme.muted_foreground
 				size:  12
 				align: .right
@@ -1033,30 +1033,30 @@ fn status_bar(state &App, theme ui2.ComponentTheme) []ui2.Element {
 	]
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	state := app()
-	theme := ui2.component_theme(state.dark)
-	mut children := []ui2.Element{}
+	theme := ui.component_theme(state.dark)
+	mut children := []ui.Element{}
 	if state.page == .workspace {
-		children << ui2.dock_area(dock_config(state)) or { panic(err) }
+		children << ui.dock_area(dock_config(state)) or { panic(err) }
 	} else {
 		children << resizable_page(state, theme)
 	}
 	children << toolbar(state, theme)
 	children << status_bar(state, theme)
-	return ui2.screen(theme.background, children)
+	return ui.screen(theme.background, children)
 }
 
 // ── Events ──────────────────────────────────────────────────────────
 
-fn describe(e ui2.DockAreaEvent) string {
+fn describe(e ui.DockAreaEvent) string {
 	return match e.kind {
 		.activate { 'Showing ${e.panel}' }
 		.close { 'Closed ${e.panel}' }
 		.move { 'Moved ${e.panel} to the ${e.placement.title().to_lower()}' }
 		.split { 'Split ${e.panel} into a group of its own' }
 		.toggle_dock {
-			verb := if ui2.dock_layout_is_open(e.layout, e.placement) { 'Opened' } else { 'Closed' }
+			verb := if ui.dock_layout_is_open(e.layout, e.placement) { 'Opened' } else { 'Closed' }
 			'${verb} the ${e.placement.title().to_lower()}'
 		}
 		.zoom {
@@ -1073,27 +1073,27 @@ fn describe(e ui2.DockAreaEvent) string {
 
 fn open_file(mut state App, name string) {
 	state.selected = name
-	if _ := ui2.dock_layout_find(state.layout, name) {
-		if next := ui2.dock_layout_activate(state.layout, name) {
+	if _ := ui.dock_layout_find(state.layout, name) {
+		if next := ui.dock_layout_activate(state.layout, name) {
 			state.layout = next
 		}
 	} else {
-		state.layout = ui2.dock_layout_add(state.layout, name, .center)
+		state.layout = ui.dock_layout_add(state.layout, name, .center)
 	}
-	state.dock = ui2.DockAreaState{
+	state.dock = ui.DockAreaState{
 		...state.dock
 		current: name
 	}
 	state.status = 'Opened ${name}'
 }
 
-fn apply_dock(mut state App, e ui2.DockAreaEvent) {
+fn apply_dock(mut state App, e ui.DockAreaEvent) {
 	state.layout = e.layout
 	state.dock = e.state
 	if e.kind == .menu_item {
 		if e.item == 'copy-path' {
 			path := 'src/' + e.panel
-			ui2.set_clipboard_text(path)
+			ui.set_clipboard_text(path)
 			state.status = 'Copied ${path}'
 		} else {
 			state.selected = e.panel
@@ -1108,11 +1108,11 @@ fn apply_dock(mut state App, e ui2.DockAreaEvent) {
 	state.status = describe(e)
 }
 
-fn apply_resizable(mut state App, outer bool, step ui2.ResizablePanelsStep) {
+fn apply_resizable(mut state App, outer bool, step ui.ResizablePanelsStep) {
 	if outer {
 		state.outer = step.state
 		if step.kind == .resize_start {
-			state.inner = ui2.ResizableState{
+			state.inner = ui.ResizableState{
 				...state.inner
 				focused: -1
 			}
@@ -1120,7 +1120,7 @@ fn apply_resizable(mut state App, outer bool, step ui2.ResizablePanelsStep) {
 	} else {
 		state.inner = step.state
 		if step.kind == .resize_start {
-			state.outer = ui2.ResizableState{
+			state.outer = ui.ResizableState{
 				...state.outer
 				focused: -1
 			}
@@ -1134,10 +1134,10 @@ fn apply_resizable(mut state App, outer bool, step ui2.ResizablePanelsStep) {
 	}
 }
 
-fn inner_frame(state &App) ui2.Rect {
-	l := ui2.resizable_panels_layout(outer_config(state, resizable_frame())) or { return ui2.Rect{} }
+fn inner_frame(state &App) ui.Rect {
+	l := ui.resizable_panels_layout(outer_config(state, resizable_frame())) or { return ui.Rect{} }
 	f := l.frames[1]
-	return ui2.rect(0, 0, f.width, f.height)
+	return ui.rect(0, 0, f.width, f.height)
 }
 
 fn on_event(event string) {
@@ -1147,27 +1147,27 @@ fn on_event(event string) {
 			state.dark = !state.dark
 		}
 		'save' {
-			state.saved = ui2.dock_layout_encode(state.layout)
+			state.saved = ui.dock_layout_encode(state.layout)
 			state.status = 'Saved the layout (${state.saved.len} bytes)'
 		}
 		'restore' {
-			if restored := ui2.dock_layout_decode(state.saved) {
+			if restored := ui.dock_layout_decode(state.saved) {
 				if restored.version == layout_version {
-					state.layout = ui2.dock_layout_retain(restored, panel_ids())
-					state.dock = ui2.DockAreaState{}
+					state.layout = ui.dock_layout_retain(restored, panel_ids())
+					state.dock = ui.DockAreaState{}
 					state.status = 'Restored the saved layout'
 				}
 			}
 		}
 		'reset' {
 			state.layout = default_layout()
-			state.dock = ui2.DockAreaState{
+			state.dock = ui.DockAreaState{
 				current: 'main.v'
 			}
 			state.status = 'Reset the layout'
 		}
 		'collapse-sidebar' {
-			if next := ui2.resizable_panels_toggle(outer_config(state, resizable_frame()), 0) {
+			if next := ui.resizable_panels_toggle(outer_config(state, resizable_frame()), 0) {
 				state.outer = next
 			}
 		}
@@ -1175,8 +1175,8 @@ fn on_event(event string) {
 			state.show_inspector = !state.show_inspector
 		}
 		'reset-sizes' {
-			state.outer = ui2.ResizableState{}
-			state.inner = ui2.ResizableState{}
+			state.outer = ui.ResizableState{}
+			state.inner = ui.ResizableState{}
 			state.show_inspector = true
 			state.status = 'Reset the panel sizes'
 		}
@@ -1186,24 +1186,24 @@ fn on_event(event string) {
 			} else if event.starts_with('folder:') {
 				name := event['folder:'.len..]
 				state.expanded[name] = !state.expanded[name]
-			} else if value := ui2.button_group_value_from_action(ui2.ButtonGroupConfig{
+			} else if value := ui.button_group_value_from_action(ui.ButtonGroupConfig{
 				id:    'page'
-				items: [ui2.ButtonGroupItem{
+				items: [ui.ButtonGroupItem{
 					value: 'workspace'
-				}, ui2.ButtonGroupItem{
+				}, ui.ButtonGroupItem{
 					value: 'resizable'
 				}]
 			}, event)
 			{
 				state.page = if value == 'resizable' { Page.resizable } else { Page.workspace }
 			} else if state.page == .workspace {
-				e := ui2.dock_area_event(dock_config(state), event) or { return }
+				e := ui.dock_area_event(dock_config(state), event) or { return }
 				apply_dock(mut state, e)
-			} else if step := ui2.resizable_panels_event(outer_config(state, resizable_frame()),
+			} else if step := ui.resizable_panels_event(outer_config(state, resizable_frame()),
 				event)
 			{
 				apply_resizable(mut state, true, step)
-			} else if step := ui2.resizable_panels_event(inner_config(state, inner_frame(state)),
+			} else if step := ui.resizable_panels_event(inner_config(state, inner_frame(state)),
 				event)
 			{
 				apply_resizable(mut state, false, step)
@@ -1212,42 +1212,42 @@ fn on_event(event string) {
 			}
 		}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
-fn on_key_event(event ui2.KeyEvent) {
+fn on_key_event(event ui.KeyEvent) {
 	mut state := app()
 	if state.page == .workspace {
-		e := ui2.dock_area_key(dock_config(state), event) or { return }
-		ui2.consume_key()
+		e := ui.dock_area_key(dock_config(state), event) or { return }
+		ui.consume_key()
 		apply_dock(mut state, e)
-	} else if step := ui2.resizable_panels_key(outer_config(state, resizable_frame()), event) {
-		ui2.consume_key()
+	} else if step := ui.resizable_panels_key(outer_config(state, resizable_frame()), event) {
+		ui.consume_key()
 		apply_resizable(mut state, true, step)
-	} else if step := ui2.resizable_panels_key(inner_config(state, inner_frame(state)), event) {
-		ui2.consume_key()
+	} else if step := ui.resizable_panels_key(inner_config(state, inner_frame(state)), event) {
+		ui.consume_key()
 		apply_resizable(mut state, false, step)
 	} else {
 		return
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
 	mut state := app()
 	state.layout = default_layout()
-	state.dock = ui2.DockAreaState{
+	state.dock = ui.DockAreaState{
 		current: 'main.v'
 	}
-	state.expanded['ui2-studio'] = true
+	state.expanded['ui-studio'] = true
 	state.expanded['src'] = true
-	// UI2_PANELS_PAGE=resizable opens the Resizable page first.
-	if os.getenv('UI2_PANELS_PAGE') == 'resizable' {
+	// UI_PANELS_PAGE=resizable opens the Resizable page first.
+	if os.getenv('UI_PANELS_PAGE') == 'resizable' {
 		state.page = .resizable
 	}
-	if os.getenv('UI2_PANELS_DARK') == '1' {
+	if os.getenv('UI_PANELS_DARK') == '1' {
 		state.dark = true
 	}
-	ui2.on_key_event(on_key_event)
-	ui2.run_window('UI2 Dock and Resizable Panels', 1280, 800, build, on_event)
+	ui.on_key_event(on_key_event)
+	ui.run_window('UI Dock and Resizable Panels', 1280, 800, build, on_event)
 }

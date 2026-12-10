@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // ── Helpers ─────────────────────────────────────────────────────────
 
@@ -813,9 +813,9 @@ fn test_tree_view_move_nodes() {
 		target:   'ui'
 		position: .inside
 	}) or { panic('move refused') }
-	ui := tree_view_find(inside, 'ui') or { panic('') }
-	assert ui.expanded
-	assert ui.children.map(it.id) == ['tree', 'readme']
+	folder := tree_view_find(inside, 'ui') or { panic('') }
+	assert folder.expanded
+	assert folder.children.map(it.id) == ['tree', 'readme']
 	assert inside.len == 3
 	before := tree_view_move_nodes(nodes, TreeViewMove{
 		node:     'readme'

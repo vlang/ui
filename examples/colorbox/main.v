@@ -1,7 +1,7 @@
 module main
 
 import math
-import ui2
+import ui
 
 const colorbox_width = 760
 const colorbox_height = 580
@@ -318,9 +318,9 @@ fn colorbox_pointer(event string) ?(string, f64, f64) {
 
 fn (mut app ColorBoxDemo) handle_event(event string) {
 	match event {
-		'red_input' { app.apply_channel('red', ui2.text('red_input')) }
-		'green_input' { app.apply_channel('green', ui2.text('green_input')) }
-		'blue_input' { app.apply_channel('blue', ui2.text('blue_input')) }
+		'red_input' { app.apply_channel('red', ui.text('red_input')) }
+		'green_input' { app.apply_channel('green', ui.text('green_input')) }
+		'blue_input' { app.apply_channel('blue', ui.text('blue_input')) }
 		'store' { app.store_swatch() }
 		else {
 			id, x, y := colorbox_pointer(event) or { return }
@@ -342,18 +342,18 @@ fn (mut app ColorBoxDemo) handle_event(event string) {
 	}
 }
 
-fn build_colorbox_screen() ui2.Element {
+fn build_colorbox_screen() ui.Element {
 	state := unsafe { colorbox_state }
-	return ui2.element_from_vml_model(colorbox_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(colorbox_vml_source, *state, ui.bounds()) or {
 		eprintln('colorbox VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
 fn handle_colorbox_event(event string) {
 	mut state := unsafe { colorbox_state }
 	state.handle_event(event)
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
@@ -361,5 +361,5 @@ fn main() {
 	unsafe {
 		*state = colorbox_demo()
 	}
-	ui2.run_window('Color Box', colorbox_width, colorbox_height, build_colorbox_screen, handle_colorbox_event)
+	ui.run_window('Color Box', colorbox_width, colorbox_height, build_colorbox_screen, handle_colorbox_event)
 }

@@ -1,7 +1,7 @@
 @[has_globals]
-module ui2
+module ui
 
-$if ui2_headless ? {
+$if ui_headless ? {
 	// The embedding renderer supplies its logical framebuffer bounds.
 	pub fn bounds() Rect { return Rect{ width: 1024, height: 768 } }
 	pub fn request_refresh() {}

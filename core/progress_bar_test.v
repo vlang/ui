@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_progress_bar_normalizes_and_clamps_values() {
 	assert progress_bar_value_normalized(25, 100) == 0.25

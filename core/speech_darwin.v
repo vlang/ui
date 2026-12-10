@@ -2,7 +2,7 @@
 // at run time, so this file serves custom-rendered macOS windows as well as the
 // AppKit backend. speech_darwin.h holds the bridge; it is plain C so that tcc
 // builds it too.
-module ui2
+module ui
 
 import macos as _
 

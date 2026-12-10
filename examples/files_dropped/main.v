@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const files_dropped_width = 620
 const files_dropped_height = 400
@@ -52,23 +52,23 @@ fn (mut app FilesDroppedDemo) receive(paths []string, dropped_text string) {
 	}
 }
 
-fn build_files_dropped_screen() ui2.Element {
+fn build_files_dropped_screen() ui.Element {
 	state := unsafe { files_dropped_state }
-	return ui2.element_from_vml_model(files_dropped_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(files_dropped_vml_source, *state, ui.bounds()) or {
 		eprintln('files-dropped VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
 fn handle_files_dropped_event(_event string) {}
 
-fn handle_files_drop(event ui2.DropEvent) {
+fn handle_files_drop(event ui.DropEvent) {
 	mut state := unsafe { files_dropped_state }
 	state.receive(event.paths, event.text)
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
-	ui2.on_drop(handle_files_drop)
-	ui2.run_window('Dropped Files', files_dropped_width, files_dropped_height, build_files_dropped_screen, handle_files_dropped_event)
+	ui.on_drop(handle_files_drop)
+	ui.run_window('Dropped Files', files_dropped_width, files_dropped_height, build_files_dropped_screen, handle_files_dropped_event)
 }

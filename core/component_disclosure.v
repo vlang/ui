@@ -1,14 +1,14 @@
-module ui2
+module ui
 
 import math
 
 // Disclosure components: the stack layout of `accordion` (GPUI Kit's
 // Accordion) and the shared animation helpers the accordion and the carousel
 // use. The carousel's viewport, controls and indicators live in
-// component_disclosure_carousel.v. Both are new UI2 implementations of the
+// component_disclosure_carousel.v. Both are new UI implementations of the
 // documented GPUI Kit behavior.
 //
-// A ui2 view does not clip its children, so content that has to be revealed
+// A ui view does not clip its children, so content that has to be revealed
 // gradually sits in an anonymous or fitted `scroll`: a scroll always clips to
 // its frame, and one whose content fits it has nothing to scroll and hands the
 // wheel to the pane around it.

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 pub struct ManagedScreen {
 pub:

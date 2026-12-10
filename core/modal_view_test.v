@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_modal_view_centers_hint_sized_content() {
 	geometry := modal_view_geometry(

@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const demo_width = 560
 const demo_height = 520
@@ -52,14 +52,14 @@ mut:
 	checked    bool
 	dark       bool
 	status     string = 'Hover the buttons, then toggle dark mode.'
-	sheet      ui2.Stylesheet
-	card_sheet ui2.Stylesheet
+	sheet      ui.Stylesheet
+	card_sheet ui.Stylesheet
 }
 
 const demo_state = &StylesheetDemo{}
 
-fn hoverable(el ui2.Element) ui2.Element {
-	return ui2.Element{
+fn hoverable(el ui.Element) ui.Element {
+	return ui.Element{
 		...el
 		hoverable: true
 	}
@@ -68,43 +68,43 @@ fn hoverable(el ui2.Element) ui2.Element {
 // demo_screen_bg reads the sheet's @bg for the active mode. screen() takes a
 // plain color, so the builder follows the mode itself, while the sheet stays
 // the one place the palette is written.
-fn demo_screen_bg(sheet ui2.Stylesheet) u32 {
-	value := sheet.resolve_var('@bg', ui2.stylesheet_dark_mode()) or { return 0xf1f5f9 }
-	token := ui2.component_theme_token(value) or { return 0xf1f5f9 }
+fn demo_screen_bg(sheet ui.Stylesheet) u32 {
+	value := sheet.resolve_var('@bg', ui.stylesheet_dark_mode()) or { return 0xf1f5f9 }
+	token := ui.component_theme_token(value) or { return 0xf1f5f9 }
 	return token.color
 }
 
-fn build_demo_screen() ui2.Element {
+fn build_demo_screen() ui.Element {
 	state := unsafe { demo_state }
-	return ui2.screen(demo_screen_bg(state.sheet), [
-		ui2.with_classes(ui2.label('title', 'Stylesheet Demo', ui2.rect(24, 16, 512, 30),
-			ui2.TextStyle{}), 'title'),
-		ui2.with_classes(ui2.label('subtitle', 'vss: one sheet for both backends',
-			ui2.rect(24, 48, 512, 20), ui2.TextStyle{}), 'muted'),
-		hoverable(ui2.with_classes(ui2.button('inc', 'Count: ${state.count}', ui2.rect(24,
-			84, 200, 38), ui2.BoxStyle{}, ui2.TextStyle{}), 'primary')),
-		hoverable(ui2.button('toggle_dark', if state.dark { 'Light mode' } else { 'Dark mode' },
-			ui2.rect(236, 84, 150, 38), ui2.BoxStyle{}, ui2.TextStyle{})),
-		ui2.Element{
-			...ui2.button('never', 'Disabled', ui2.rect(398, 84, 138, 38), ui2.BoxStyle{},
-				ui2.TextStyle{})
+	return ui.screen(demo_screen_bg(state.sheet), [
+		ui.with_classes(ui.label('title', 'Stylesheet Demo', ui.rect(24, 16, 512, 30),
+			ui.TextStyle{}), 'title'),
+		ui.with_classes(ui.label('subtitle', 'vss: one sheet for both backends',
+			ui.rect(24, 48, 512, 20), ui.TextStyle{}), 'muted'),
+		hoverable(ui.with_classes(ui.button('inc', 'Count: ${state.count}', ui.rect(24,
+			84, 200, 38), ui.BoxStyle{}, ui.TextStyle{}), 'primary')),
+		hoverable(ui.button('toggle_dark', if state.dark { 'Light mode' } else { 'Dark mode' },
+			ui.rect(236, 84, 150, 38), ui.BoxStyle{}, ui.TextStyle{})),
+		ui.Element{
+			...ui.button('never', 'Disabled', ui.rect(398, 84, 138, 38), ui.BoxStyle{},
+				ui.TextStyle{})
 			enabled: false
 		},
-		ui2.checkbox('check', 'Accent-checked box', state.checked, ui2.rect(24, 134, 300,
-			28), ui2.TextStyle{}),
-		ui2.with_stylesheet(ui2.with_classes(ui2.view('card', ui2.rect(24, 174, 512, 220),
-			ui2.BoxStyle{}, [
-				ui2.with_classes(ui2.label('card_title', 'Scoped card', ui2.rect(16, 12, 480,
-					24), ui2.TextStyle{}), 'title'),
-				ui2.with_classes(ui2.label('card_note', 'The teal button below comes from the card-scoped sheet, not the global one.',
-					ui2.rect(16, 40, 480, 40), ui2.TextStyle{}), 'muted'),
-				hoverable(ui2.button('scoped', 'Scoped action', ui2.rect(16, 96, 200, 38),
-					ui2.BoxStyle{}, ui2.TextStyle{})),
-				ui2.with_classes(ui2.label('scoped_styled', 'Styled from V code via the DSL constructor.',
-					ui2.rect(16, 146, 480, 24), ui2.TextStyle{}), 'from-dsl'),
+		ui.checkbox('check', 'Accent-checked box', state.checked, ui.rect(24, 134, 300,
+			28), ui.TextStyle{}),
+		ui.with_stylesheet(ui.with_classes(ui.view('card', ui.rect(24, 174, 512, 220),
+			ui.BoxStyle{}, [
+				ui.with_classes(ui.label('card_title', 'Scoped card', ui.rect(16, 12, 480,
+					24), ui.TextStyle{}), 'title'),
+				ui.with_classes(ui.label('card_note', 'The teal button below comes from the card-scoped sheet, not the global one.',
+					ui.rect(16, 40, 480, 40), ui.TextStyle{}), 'muted'),
+				hoverable(ui.button('scoped', 'Scoped action', ui.rect(16, 96, 200, 38),
+					ui.BoxStyle{}, ui.TextStyle{})),
+				ui.with_classes(ui.label('scoped_styled', 'Styled from V code via the DSL constructor.',
+					ui.rect(16, 146, 480, 24), ui.TextStyle{}), 'from-dsl'),
 			]), 'card'), state.card_sheet),
-		ui2.with_classes(ui2.label('status', state.status, ui2.rect(24, 406, 512, 60),
-			ui2.TextStyle{}), 'muted'),
+		ui.with_classes(ui.label('status', state.status, ui.rect(24, 406, 512, 60),
+			ui.TextStyle{}), 'muted'),
 	])
 }
 
@@ -117,7 +117,7 @@ fn handle_demo_event(event string) {
 		}
 		'toggle_dark' {
 			state.dark = !state.dark
-			ui2.set_stylesheet_dark(state.dark)
+			ui.set_stylesheet_dark(state.dark)
 			state.status = if state.dark {
 				'Dark variables active.'
 			} else {
@@ -139,12 +139,12 @@ fn handle_demo_event(event string) {
 			return
 		}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
-	global := ui2.parse_stylesheet(demo_sheet) or { panic(err) }
-	dsl_rule := ui2.style_rule('Label.from-dsl', {
+	global := ui.parse_stylesheet(demo_sheet) or { panic(err) }
+	dsl_rule := ui.style_rule('Label.from-dsl', {
 		'color':       '#0d9488'
 		'font-weight': 'bold'
 	}) or { panic(err) }
@@ -152,17 +152,17 @@ fn main() {
 	rules << dsl_rule
 	// Re-index after adding rules: the parsed sheet's index only knows the
 	// rules it was built from.
-	sheet := ui2.Stylesheet{
+	sheet := ui.Stylesheet{
 		...global
 		rules:      rules
-		rule_index: ui2.stylesheet_index_rules(rules)
+		rule_index: ui.stylesheet_index_rules(rules)
 	}
-	ui2.set_global_stylesheet(sheet)
+	ui.set_global_stylesheet(sheet)
 	mut state := unsafe { demo_state }
 	state.sheet = sheet
-	state.card_sheet = ui2.parse_stylesheet(card_sheet) or { panic(err) }
+	state.card_sheet = ui.parse_stylesheet(card_sheet) or { panic(err) }
 	// The mode follows the OS until toggled; start the toggle in sync.
-	state.dark = ui2.stylesheet_dark_mode()
-	ui2.run_window('Stylesheet Demo', demo_width, demo_height, build_demo_screen,
+	state.dark = ui.stylesheet_dark_mode()
+	ui.run_window('Stylesheet Demo', demo_width, demo_height, build_demo_screen,
 		handle_demo_event)
 }

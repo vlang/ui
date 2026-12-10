@@ -1,7 +1,7 @@
 module main
 
 import time
-import ui2
+import ui
 
 const iterations = 10_000
 const calculator_vml = $embed_file('form.vml').to_string()
@@ -38,14 +38,14 @@ fn benchmark_model() Calculator {
 	}
 }
 
-fn build_compiled(app &Calculator) ui2.Element {
+fn build_compiled(app &Calculator) ui.Element {
 	return $vml('form.vml')
 }
 
 fn main() {
 	app := benchmark_model()
-	frame := ui2.rect(0, 0, 800, 600)
-	mut runtime_app := ui2.new_vml_app(calculator_vml, app) or { panic(err) }
+	frame := ui.rect(0, 0, 800, 600)
+	mut runtime_app := ui.new_vml_app(calculator_vml, app) or { panic(err) }
 	_ = build_compiled(&app)
 	_ = runtime_app.build(frame) or { panic(err) }
 

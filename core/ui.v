@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 pub type BuildFn = fn () Element
 
@@ -21,7 +21,7 @@ pub type KeyFn = fn (string)
 // prefer normalized shortcut strings.
 pub type KeyEventFn = fn (KeyEvent)
 
-// KeyCode names the physical key positions shared by UI2's desktop backends.
+// KeyCode names the physical key positions shared by UI's desktop backends.
 // Printable values follow the conventional US key labels; the active keyboard
 // layout affects inserted text, but never changes this code.
 pub enum KeyCode {
@@ -218,7 +218,7 @@ pub type WheelFn = fn (dx f64, dy f64)
 pub type WindowReadyFn = fn (handle voidptr)
 
 // WindowResizeFn receives the main window's client size whenever it changes,
-// so an embedder can resize its child (e.g. a webview) to match. ui2 never
+// so an embedder can resize its child (e.g. a webview) to match. ui never
 // manages the child itself. The hook does not fire for the initial window
 // size: create and size the child in the on_window_ready callback instead.
 //
@@ -491,7 +491,7 @@ pub enum BackendSupport {
 // control_support makes backend differences explicit. Partial means the
 // control works but lacks some native behavior (for example Android rich text).
 pub fn control_support(kind Kind) BackendSupport {
-	$if (macos || windows) && ui2_custom_rendering ? {
+	$if (macos || windows) && ui_custom_rendering ? {
 		return match kind {
 			.text_area, .dropdown { .partial }
 			else { .supported }

@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_group2_element(element ui2.Element, id string) ?ui2.Element {
+fn find_group2_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -28,8 +28,8 @@ fn test_group2_fills_ipsum_and_validates_submission() {
 }
 
 fn test_group2_vml_contains_bound_groups_and_native_buttons() {
-	root := ui2.element_from_vml_model(group2_vml_source, Group2Demo{}, ui2.rect(0, 0, group2_width, group2_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(group2_vml_source, Group2Demo{}, ui.rect(0, 0, group2_width, group2_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 
 	first := find_group2_element(root, 'first_group') or { panic('missing first group') }
 	second := find_group2_element(root, 'second_group') or { panic('missing second group') }

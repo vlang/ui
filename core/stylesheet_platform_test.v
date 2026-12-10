@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn platform_test_card(id string) Element {
 	return Element{

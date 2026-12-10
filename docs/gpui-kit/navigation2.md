@@ -1,11 +1,11 @@
 # Tabs and tree: tab bar, tabbed panel, tree view
 
-An audit of ui2's existing `tabbed_panel` and `tree_view` against GPUI Kit's
+An audit of ui's existing `tabbed_panel` and `tree_view` against GPUI Kit's
 [Tabs](https://github.com/longbridge/gpui-kit/blob/main/website/component/tabs.md)
 and [Tree](https://github.com/longbridge/gpui-kit/blob/main/website/component/tree.md),
 and the features added to close the gaps.
 
-| GPUI Kit | ui2 | Source |
+| GPUI Kit | ui | Source |
 | --- | --- | --- |
 | `TabBar`, `Tab`, `TabVariant` | `tab_bar(TabBarConfig)`, `TabBarItem`, `TabVariant` | `core/component_navigation2_tabs.v`, `core/component_navigation2_tabs_draw.v` |
 | (a tab bar over its content) | `tabbed_panel` with `variant` or `theme` | `core/tabbed_panel.v`, `core/component_navigation2_panel.v` |
@@ -29,7 +29,7 @@ the dark theme.
 
 ```sh
 v run examples/gpui_navigation2/main.v
-v -d ui2_custom_rendering run examples/gpui_navigation2/main.v
+v -d ui_custom_rendering run examples/gpui_navigation2/main.v
 ```
 
 ## Conventions
@@ -56,30 +56,30 @@ v -d ui2_custom_rendering run examples/gpui_navigation2/main.v
 ## Tab bar
 
 ```v
-bar := ui2.TabBarConfig{
+bar := ui.TabBarConfig{
 	id:      'mail'
-	frame:   ui2.rect(20, 20, 600, ui2.tab_bar_height(.underline, .medium))
+	frame:   ui.rect(20, 20, 600, ui.tab_bar_height(.underline, .medium))
 	items:   [
-		ui2.TabBarItem{ id: 'inbox', label: 'Inbox', icon: 'tray', badge: '12' },
-		ui2.tab_bar_item('sent', 'Sent'),
-		ui2.TabBarItem{ id: 'drafts', label: 'Drafts', closable: true },
-		ui2.TabBarItem{ id: 'spam', label: 'Spam', enabled: false },
+		ui.TabBarItem{ id: 'inbox', label: 'Inbox', icon: 'tray', badge: '12' },
+		ui.tab_bar_item('sent', 'Sent'),
+		ui.TabBarItem{ id: 'drafts', label: 'Drafts', closable: true },
+		ui.TabBarItem{ id: 'spam', label: 'Spam', enabled: false },
 	]
-	state:   app.mail_tabs // ui2.TabBarState{ selected: 'inbox' }
+	state:   app.mail_tabs // ui.TabBarState{ selected: 'inbox' }
 	variant: .underline
-	theme:   ui2.component_theme(app.dark)
+	theme:   ui.component_theme(app.dark)
 }
-ui2.tab_bar(bar)!
+ui.tab_bar(bar)!
 
 // on_event:
-if step := ui2.tab_bar_update(bar, event) {
+if step := ui.tab_bar_update(bar, event) {
 	app.mail_tabs = step.state
 	if step.closed.len > 0 {
-		next := ui2.tab_bar_after_close(bar.items, step.state.selected, step.closed)
+		next := ui.tab_bar_after_close(bar.items, step.state.selected, step.closed)
 		// remove the tab, select `next`
 	}
 	if step.moved {
-		app.tabs = ui2.tab_bar_reorder(app.tabs, step.from, step.to)
+		app.tabs = ui.tab_bar_reorder(app.tabs, step.from, step.to)
 	}
 }
 ```
@@ -137,7 +137,7 @@ trackpad, a tilt wheel or Shift with a wheel scrolls a horizontal strip. When a 
 itself wins on a short bar), as GPUI Kit's `track_scroll` reveal does. Pass it
 to `scroll_to_horizontal_offset`. With `menu: true` the bar ends in a button
 that toggles `tab_bar_menu_id(id)`; draw the menu last with
-`tab_bar_menu(config, tab_bar_menu_anchor(config), ui2.bounds())`
+`tab_bar_menu(config, tab_bar_menu_anchor(config), ui.bounds())`
 (offset the anchor by where the bar's parent is in the window). The menu lists
 every tab with its full label, checks the selected one and disables disabled
 ones; `tab_bar_update` and `tab_bar_key` drive it.
@@ -157,11 +157,11 @@ the tab it shows. It snaps when only the layout changed (a resize), and
 
 ### Implemented, already present, omitted
 
-ui2 had `tabbed_panel` (application-styled headers on any side of the
+ui had `tabbed_panel` (application-styled headers on any side of the
 content, alignment, disabled tabs, controlled selection) but no tab bar on its
 own. Compared with GPUI Kit's TabBar and Tab:
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | `TabBar::new`, `child`, `children`, `selected_index`, `on_click` | `tab_bar` with `items` and `state.selected`; `tab_bar_update` reports the press (tabs are named by id rather than index) |
 | Variants `Tab`, `Outline`, `Pill`, `Segmented`, `Underline`, `Folder` | Implemented, with each variant's normal, hovered, selected and disabled colors |
@@ -187,24 +187,24 @@ own. Compared with GPUI Kit's TabBar and Tab:
 ## Tabbed panel
 
 ```v
-ui2.tabbed_panel(
+ui.tabbed_panel(
 	id:           'settings'
-	frame:        ui2.rect(20, 80, 520, 320)
+	frame:        ui.rect(20, 80, 520, 320)
 	current:      app.tab
 	tab_position: .left_top
 	variant:      .pill
-	theme:        ui2.component_theme(app.dark)
+	theme:        ui.component_theme(app.dark)
 	bar_size:     150
 	hovered:      app.tab_hovered
 	tabs:         [
-		ui2.TabbedPanelTab{ title: 'General', icon: 'gearshape', content: general },
-		ui2.TabbedPanelTab{ title: 'Privacy', icon: 'lock', content: privacy },
+		ui.TabbedPanelTab{ title: 'General', icon: 'gearshape', content: general },
+		ui.TabbedPanelTab{ title: 'Privacy', icon: 'lock', content: privacy },
 	]
 )!
 
 // on_event and on_key_event:
-if step := ui2.tabbed_panel_update(config, event) { app.tab = step.current; app.tab_hovered = step.hovered }
-if step := ui2.tabbed_panel_key(config, key) { app.tab = step.current }
+if step := ui.tabbed_panel_update(config, event) { app.tab = step.current; app.tab_hovered = step.hovered }
+if step := ui.tabbed_panel_key(config, key) { app.tab = step.current }
 ```
 
 New `TabbedPanelConfig` fields: `variant ?TabVariant`, `theme ?ComponentTheme`
@@ -227,30 +227,30 @@ index. `tabbed_panel_key` moves the selection in either look, and
 ## Tree view
 
 ```v
-config := ui2.TreeViewConfig{
+config := ui.TreeViewConfig{
 	id:          'files'
-	frame:       ui2.rect(20, 80, 320, 480)
+	frame:       ui.rect(20, 80, 320, 480)
 	nodes:       app.nodes
-	theme:       ui2.component_theme(app.dark)
+	theme:       ui.component_theme(app.dark)
 	selection:   .multiple
 	state:       app.tree_state
 	offset:      app.tree_offset
 	reorderable: true
 }
-ui2.tree_view(config)!
+ui.tree_view(config)!
 
 // on_event:
-if step := ui2.tree_view_update(config, event, ui2.list_held_modifiers()) {
+if step := ui.tree_view_update(config, event, ui.list_held_modifiers()) {
 	app.tree_state = step.state
-	app.nodes = ui2.tree_view_apply(app.nodes, step)
+	app.nodes = ui.tree_view_apply(app.nodes, step)
 	if step.load.len > 0 {
-		// fetch, then: app.nodes = ui2.tree_view_with_children(app.nodes, step.load, children)
+		// fetch, then: app.nodes = ui.tree_view_with_children(app.nodes, step.load, children)
 	}
 	if step.moved {
-		app.nodes = ui2.tree_view_move_nodes(app.nodes, step.move) or { app.nodes }
+		app.nodes = ui.tree_view_move_nodes(app.nodes, step.move) or { app.nodes }
 	}
 }
-// on_key_event: the same with ui2.tree_view_key(config, key)
+// on_key_event: the same with ui.tree_view_key(config, key)
 ```
 
 The selection, expansion and check marks stay on the nodes, as they were in
@@ -330,7 +330,7 @@ brings a row into view.
 
 ### Implemented, already present, omitted
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | Nested items, `children`, `expanded`, `disabled` | Already present (`TreeViewNode.children`, `expanded`, `enabled`) |
 | Expand and collapse with a disclosure | Already present (per-node `toggle_action_id`); themed: decoded by `tree_view_update` |
@@ -343,7 +343,7 @@ brings a row into view.
 | Virtualized `uniform_list` | Implemented (`virtualize`) on `VirtualListLayout` |
 | `render_item` closure | `row_content`, or the built-in icon, text and trailing text |
 | `context_menu` | `TreeViewNode.menu`, the native right-click menu |
-| Right-clicked row highlight | Omitted: ui2 reports no right-click events, only menu choices |
+| Right-clicked row highlight | Omitted: ui reports no right-click events, only menu choices |
 | Lazy loading (example) | Implemented: `has_children`, `load`, `loading`, `tree_view_with_children` |
 | Search and filter (example) | Implemented: `tree_view_filter` |
 | Multi-select (example, application-side) | Implemented in the component (`selection: .multiple`) |
@@ -372,13 +372,13 @@ The tab variants' sizes, paddings, gaps and colors, the sliding indicator, the
 folder tab's outline and the reveal-with-peek idea follow GPUI Kit's
 `crates/component/src/tab/tab.rs` and `tab_bar.rs`; the tree's keyboard model
 and reveal follow `crates/base/src/tree.rs`. Those files carry the Apache-2.0
-header; see `third_party/gpui-kit`. The rest is new ui2 code.
+header; see `third_party/gpui-kit`. The rest is new ui code.
 
 ## Verification
 
 ```sh
 v test core/component_navigation2_test.v
-v -d ui2_custom_rendering test core/component_navigation2_test.v
+v -d ui_custom_rendering test core/component_navigation2_test.v
 v test core/tabbed_panel_test.v core/tree_view_test.v core/vml_test.v core/vml_model_test.v
 v run examples/gpui_navigation2/main.v
 ```

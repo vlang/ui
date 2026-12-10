@@ -3,7 +3,7 @@
 // 2024 - 2026), crates/component/src/form/tests.rs: label orientation is
 // independent of the columns, and hidden fields leave no row behind. The other
 // tests are new. See third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 

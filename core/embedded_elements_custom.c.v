@@ -1,8 +1,8 @@
 // vfmt off
 @[has_globals]
-module ui2
+module ui
 
-$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 	import gg
 	import time
 	import sokol.sapp
@@ -49,7 +49,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		reset_embedded_immediate_state()
 		// Texture ownership stays with the embedding browser. Forget stale routes
 		// without destroying its cache entries, and protect current borrowed images
-		// from UI2's ordinary unmount cleanup.
+		// from UI's ordinary unmount cleanup.
 		for path, _ in embedded_image_paths { if path !in images { delete_embedded_image_id(path) } }
 		embedded_image_paths.clear()
 		for path, id in images { set_embedded_image_id(path, id); embedded_image_paths[path] = true }
@@ -78,7 +78,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		return []MenuEntry{}
 	}
 
-	// Consume only UI2 targets or an active pointer capture. The document keeps
+	// Consume only UI targets or an active pointer capture. The document keeps
 	// its keyboard and pointer dispatch when the pointer is outside this tree.
 	pub fn embedded_elements_event(event &gg.Event) bool {
 		if immediate_gg_ctx() == unsafe { nil } { return false }
@@ -110,8 +110,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 				rows << button(entry.id, entry.title, rect(0, f64(i) * 28, width, 28), BoxStyle{ bg: 0xf7f7f7 }, TextStyle{ size: 12 })
 			}
 			embedded_context = [
-				button('ui2-context-dismiss', '', rect(0, 0, f64(ctx.width), f64(ctx.height)), BoxStyle{ transparent: true }, TextStyle{}),
-				view('ui2-context-menu', rect(left, top, width, height), BoxStyle{ bg: 0xf7f7f7 }, rows),
+				button('ui-context-dismiss', '', rect(0, 0, f64(ctx.width), f64(ctx.height)), BoxStyle{ transparent: true }, TextStyle{}),
+				view('ui-context-menu', rect(left, top, width, height), BoxStyle{ bg: 0xf7f7f7 }, rows),
 			]
 			return true
 		}

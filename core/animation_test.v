@@ -1,5 +1,5 @@
 @[has_globals]
-module ui2
+module ui
 
 import math
 

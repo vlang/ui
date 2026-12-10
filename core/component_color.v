@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -81,7 +81,7 @@ pub:
 	opaque_gradients bool
 	panel_width      f64 = 288 // Popover panel width; the inline panel takes frame.width.
 	anchor           ColorPickerAnchor
-	window           Rect   // Popover: the window, ui2.bounds(), for placement and the dismiss backdrop.
+	window           Rect   // Popover: the window, ui.bounds(), for placement and the dismiss backdrop.
 	label            string // Text beside the swatch trigger.
 	icon             string // Swatch trigger: a symbol (see symbol_known) instead of the square.
 	placeholder      string = 'Select a color' // Field trigger with no color.

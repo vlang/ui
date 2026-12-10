@@ -4,8 +4,8 @@
 // progress_circle.rs. The size presets, the 20% track, the ring's stroke width
 // and the start/end curves of both indeterminate animations are ported to V;
 // drawing them from views, the ring of round cells, the keyframed loops and the
-// value transitions are new UI2 implementations. See third_party/gpui-kit.
-module ui2
+// value transitions are new UI implementations. See third_party/gpui-kit.
+module ui
 
 import math
 

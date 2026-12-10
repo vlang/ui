@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // The subject index must never change cascade results: an indexed sheet
 // (built by parse) applies identically to the same rules without an index

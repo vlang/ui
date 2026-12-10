@@ -1,9 +1,9 @@
 module main
 
 import os
-import ui2
+import ui
 
-fn find_rasterview_element(element ui2.Element, id string) ?ui2.Element {
+fn find_rasterview_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -25,8 +25,8 @@ fn test_rasterview_uses_bundled_logo_and_toggles_details() {
 }
 
 fn test_rasterview_vml_centers_image_in_responsive_frame() {
-	root := ui2.element_from_vml_model(rasterview_vml_source, initial_rasterview(), ui2.rect(0, 0, rasterview_width, rasterview_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(rasterview_vml_source, initial_rasterview(), ui.rect(0, 0, rasterview_width, rasterview_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	frame := find_rasterview_element(root, 'image_frame') or { panic('missing image frame') }
 	logo := find_rasterview_element(root, 'logo') or { panic('missing logo') }
 	assert logo.image_path == raster_logo_path()

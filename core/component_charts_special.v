@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -809,7 +809,7 @@ pub:
 // special_chart_hit_strips covers the parts of `bounds` that `classify` puts in
 // a datum (an index of 0 or more) with rectangles: strips `strip` tall, sampled
 // every `step` along their middle line, runs of one datum merged across and
-// down. ui2 hit-tests views by their frames, so a slice or a polygon answers
+// down. ui hit-tests views by their frames, so a slice or a polygon answers
 // the pointer through such a cover.
 pub fn special_chart_hit_strips(bounds Rect, strip f64, step f64, classify fn (f64, f64) int) []SpecialChartHitRect {
 	mut out := []SpecialChartHitRect{}

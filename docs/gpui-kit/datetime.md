@@ -26,11 +26,11 @@ keyboard handling, and `core/component_datetime_test.v` covers the logic.
 - Components cannot capture keys. Each has a key decoder
   (`calendar_key_event`, `date_picker_key_event`, `time_field_key_event`) to
   call from `on_key_event` while the application treats the component as
-  focused; call `ui2.consume_key()` when it returns an event. None of these
+  focused; call `ui.consume_key()` when it returns an event. None of these
   components contains a native text field. While no text field elsewhere in
   the window holds focus, the custom renderer delivers every key to
   `on_key_event`, and AppKit every key its window receives.
-- Focus is the application's notion: ui2 reports no focus changes and these
+- Focus is the application's notion: ui reports no focus changes and these
   parts are not native focus targets. The gallery keeps the name of the last
   component used and sends keys there; `CalendarState.blurred()` and
   `TimeFieldState.blurred()` drop the focus ring and segment highlight when it
@@ -66,24 +66,24 @@ on year, month and day, so it needs no clock and no time zone; only
 ## Calendar
 
 ```v
-fn trip_config(m &Model) ui2.CalendarConfig {
-	w, h := ui2.calendar_size(.medium, 2)
-	return ui2.CalendarConfig{
+fn trip_config(m &Model) ui.CalendarConfig {
+	w, h := ui.calendar_size(.medium, 2)
+	return ui.CalendarConfig{
 		id:       'trip'
-		frame:    ui2.rect(24, 24, w, h)
-		state:    m.trip // ui2.CalendarState
+		frame:    ui.rect(24, 24, w, h)
+		state:    m.trip // ui.CalendarState
 		mode:     .range
 		months:   2
 		min:      m.today
-		disabled: [ui2.calendar_disable_weekdays(0, 6)]
+		disabled: [ui.calendar_disable_weekdays(0, 6)]
 	}
 }
 
 // build:
-ui2.calendar(trip_config(m)) or { panic(err) }
+ui.calendar(trip_config(m)) or { panic(err) }
 
 // on_event:
-if ev := ui2.calendar_event(trip_config(m), action) {
+if ev := ui.calendar_event(trip_config(m), action) {
 	m.trip = ev.state
 	if ev.kind == .select && ev.complete {
 		// m.trip.start and m.trip.end hold the range
@@ -91,8 +91,8 @@ if ev := ui2.calendar_event(trip_config(m), action) {
 }
 
 // on_key_event, while the application treats the calendar as focused:
-if ev := ui2.calendar_key_event(trip_config(m), event) {
-	ui2.consume_key()
+if ev := ui.calendar_key_event(trip_config(m), event) {
+	ui.consume_key()
 	m.trip = ev.state
 }
 ```
@@ -123,7 +123,7 @@ holding the visible year), `start`, `end`, `focused`, `hovered`.
 | `calendar_key_target(date, event, first_day_of_week) ?CalendarDate` | Where a navigation key moves. |
 | `calendar_date_disabled(config, date)` | min, max and the matchers. |
 | `calendar_visible_months(config)`, `calendar_day_action_id(id, date)` | What is on screen; a day's action. |
-| `calendar_disable_weekdays(0, 6)`, `calendar_disable_dates(...)`, `calendar_disable_range(from, to)`, `calendar_disable_outside(from, to)`, `calendar_disable_if(fn)` | Matchers. Range and outside take `none` for an open end; a predicate can be a closure (`fn [holidays] (d ui2.CalendarDate) bool { return d in holidays }`). |
+| `calendar_disable_weekdays(0, 6)`, `calendar_disable_dates(...)`, `calendar_disable_range(from, to)`, `calendar_disable_outside(from, to)`, `calendar_disable_if(fn)` | Matchers. Range and outside take `none` for an open end; a predicate can be a closure (`fn [holidays] (d ui.CalendarDate) bool { return d in holidays }`). |
 
 `CalendarEvent` has a `kind` (`.select`, `.navigate`, `.view`, `.focus`,
 `.hover`), the `date` involved, `complete` (a select that finished the
@@ -156,7 +156,7 @@ is on screen, else on today, else on the first day of the month. Focus stays
 within `min` and `max` and the months turn to follow it. It may rest on a
 disabled day, which Enter then does not pick (the WAI-ARIA date grid pattern).
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | Single date and range (`Date::Single`, `Date::Range`), initial date | `mode`, `state.start`/`state.end` |
 | `number_of_months` | `months`, 1 to 12 |
@@ -169,7 +169,7 @@ disabled day, which Enter then does not pick (the WAI-ARIA date grid pattern).
 | `CalendarEvent::Selected` | `.select` events with `complete` |
 | — | Added: range hover preview, keyboard navigation, `fixed_weeks`, localized labels |
 | Item and label slots (`Calendar::item`, `Calendar::label`) | Labels through `month_names` and `weekday_names`. Arbitrary cell content is omitted: build a custom grid from `calendar_month_weeks`, `calendar_day_action_id` and `calendar_event`. |
-| Style refinements (`.p_4()`, `.bg()`, `.border_2()`, `.rounded()`, `.w()`, `.h()`) | The frame sizes it and the theme colors it; `bordered: false` drops the border. ui2 components take no style refinements. |
+| Style refinements (`.p_4()`, `.bg()`, `.border_2()`, `.rounded()`, `.w()`, `.h()`) | The frame sizes it and the theme colors it; `bordered: false` drops the border. ui components take no style refinements. |
 | i18n through `rust_i18n` | `month_names`, `weekday_names`; `calendar_format` and the accessibility labels are English. |
 
 ## Date picker
@@ -180,13 +180,13 @@ application adds **after every other element** so the open popover draws on top.
 The overlay is a hidden, empty view while the picker is closed.
 
 ```v
-fn due_config(m &Model) ui2.DatePickerConfig {
-	b := ui2.bounds()
-	return ui2.DatePickerConfig{
+fn due_config(m &Model) ui.DatePickerConfig {
+	b := ui.bounds()
+	return ui.DatePickerConfig{
 		id:            'due'
-		frame:         ui2.rect(24, 24, 260, 32)
-		calendar:      ui2.CalendarConfig{
-			state:       m.due // ui2.CalendarState
+		frame:         ui.rect(24, 24, 260, 32)
+		calendar:      ui.CalendarConfig{
+			state:       m.due // ui.CalendarState
 			fixed_weeks: true
 		}
 		open:          m.due_open
@@ -194,25 +194,25 @@ fn due_config(m &Model) ui2.DatePickerConfig {
 		window_height: b.height
 		format:        '%B %-d, %Y'
 		clearable:     true
-		presets:       ui2.date_presets_recent(ui2.calendar_today())
+		presets:       ui.date_presets_recent(ui.calendar_today())
 	}
 }
 
 // build:
-c << ui2.date_picker(due_config(m)) or { panic(err) }
+c << ui.date_picker(due_config(m)) or { panic(err) }
 // ... every other element ...
-c << ui2.date_picker_overlay(due_config(m)) or { panic(err) }
+c << ui.date_picker_overlay(due_config(m)) or { panic(err) }
 
 // on_event:
-if ev := ui2.date_picker_event(due_config(m), action) {
+if ev := ui.date_picker_event(due_config(m), action) {
 	m.due = ev.state
 	m.due_open = ev.open
 	m.due_time = ev.time // only with with_time
 }
 
 // on_key_event, while the application treats the picker as focused:
-if ev := ui2.date_picker_key_event(due_config(m), event) {
-	ui2.consume_key()
+if ev := ui.date_picker_key_event(due_config(m), event) {
+	ui.consume_key()
 	// store ev.state, ev.open and ev.time as above
 }
 ```
@@ -254,7 +254,7 @@ function of the anchor, the popover's size and the window size. The popover
 goes below the trigger, left edges aligned, 4 points apart; above it when it
 does not fit below but fits above; and when it fits on neither side, on the
 side with more room, pushed into the window. It moves left as far as needed to
-stay 8 points inside the window's right edge. When ui2 gains a shared popover,
+stay 8 points inside the window's right edge. When ui gains a shared popover,
 `date_picker_overlay` can hand the popover's content to it and drop this
 function and the backdrop without changing the rest of the API.
 
@@ -273,7 +273,7 @@ the popover open so the time can be set next; picking the selected date again,
 Enter, Escape or an outside click close it. The trigger shows the date followed
 by the time (`2026/10/21 02:30 PM`).
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | Single and range pickers, initial value | `calendar.mode`, `calendar.state` |
 | `number_of_months`, `first_day_of_week`, `disabled_matcher`, `set_year_range` | Through `calendar` |
@@ -293,31 +293,31 @@ by the time (`2026/10/21 02:30 PM`).
 ## Time field
 
 ```v
-fn alarm_config(m &Model) ui2.TimeFieldConfig {
-	config := ui2.TimeFieldConfig{
+fn alarm_config(m &Model) ui.TimeFieldConfig {
+	config := ui.TimeFieldConfig{
 		id:          'alarm'
-		state:       m.alarm // ui2.TimeFieldState
+		state:       m.alarm // ui.TimeFieldState
 		hour_cycle:  .h12
 		minute_step: 5
-		min:         ui2.TimeOfDay{6, 0, 0}
+		min:         ui.TimeOfDay{6, 0, 0}
 	}
-	return ui2.TimeFieldConfig{
+	return ui.TimeFieldConfig{
 		...config
-		frame: ui2.rect(24, 24, ui2.time_field_width(config), 32)
+		frame: ui.rect(24, 24, ui.time_field_width(config), 32)
 	}
 }
 
 // build:
-ui2.time_field(alarm_config(m)) or { panic(err) }
+ui.time_field(alarm_config(m)) or { panic(err) }
 
 // on_event: a click on a segment or a stepper.
-if ev := ui2.time_field_event(alarm_config(m), action) {
+if ev := ui.time_field_event(alarm_config(m), action) {
 	m.alarm = ev.state // ev.kind == .change when the time changed
 }
 
 // on_key_event, while m.alarm.focused:
-if ev := ui2.time_field_key_event(alarm_config(m), event) {
-	ui2.consume_key()
+if ev := ui.time_field_key_event(alarm_config(m), event) {
+	ui.consume_key()
 	m.alarm = ev.state
 }
 ```
@@ -366,7 +366,7 @@ the period is set with ↑ and ↓ instead.
 The field edits one segment at a time, as GPUI Kit's does, rather than parsing
 the text of a native field:
 
-- A native field reports only its whole text. ui2 does not expose the caret,
+- A native field reports only its whole text. ui does not expose the caret,
   so the arrow keys could not tell which part to step, and every keystroke
   would have to be parsed back into a time while the user is halfway through
   typing one.
@@ -380,7 +380,7 @@ the text of a native field:
   no hardware keyboard to type segments with. For free-form entry, put a text
   field next to it and convert with `time_parse` and `time_format`.
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | Hours and minutes, optional seconds (`TimePrecision`) | `precision` |
 | 24-hour and 12-hour clocks (`HourCycle`) | `hour_cycle` |

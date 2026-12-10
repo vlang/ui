@@ -2,7 +2,7 @@
 // The label highlight cases follow the inputs and expectations of GPUI Kit's
 // crates/component/src/label.rs tests (Longbridge, copyright 2024 - 2026);
 // the other tests are new. See third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 import os

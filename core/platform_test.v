@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import os
 import time
@@ -105,23 +105,23 @@ fn test_platform_real_haptic_and_badge_opt_in() ! {
 
 fn test_open_url_passes_one_normalized_literal_argument_to_the_launcher() ! {
 	$if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
-		dir := os.join_path(os.temp_dir(), "ui2-opener 'test-${os.getpid()}")
+		dir := os.join_path(os.temp_dir(), "ui-opener 'test-${os.getpid()}")
 		os.mkdir_all(dir)!
 		defer { os.rmdir_all(dir) or {} }
 		script := os.join_path(dir, 'xdg-open')
 		output := os.join_path(dir, 'url.txt')
-		os.write_file(script, '#!/bin/sh\n[ "$#" -eq 1 ] || exit 3\nprintf "%s" "$1" > "$UI2_TEST_URL_OUTPUT"\n/bin/sleep 3\n')!
+		os.write_file(script, '#!/bin/sh\n[ "$#" -eq 1 ] || exit 3\nprintf "%s" "$1" > "$UI_TEST_URL_OUTPUT"\n/bin/sleep 3\n')!
 		os.chmod(script, 0o755)!
 		old_path := os.getenv('PATH')
-		old_output := os.getenv_opt('UI2_TEST_URL_OUTPUT')
+		old_output := os.getenv_opt('UI_TEST_URL_OUTPUT')
 		os.setenv('PATH', dir, true)
-		os.setenv('UI2_TEST_URL_OUTPUT', output, true)
+		os.setenv('UI_TEST_URL_OUTPUT', output, true)
 		defer {
 			os.setenv('PATH', old_path, true)
 			if value := old_output {
-				os.setenv('UI2_TEST_URL_OUTPUT', value, true)
+				os.setenv('UI_TEST_URL_OUTPUT', value, true)
 			} else {
-				os.unsetenv('UI2_TEST_URL_OUTPUT')
+				os.unsetenv('UI_TEST_URL_OUTPUT')
 			}
 		}
 		assert open_url_supported()

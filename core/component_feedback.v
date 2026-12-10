@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import hash.fnv1a
 import math
@@ -6,7 +6,7 @@ import math
 // Shared machinery for the feedback components: linear_progress, progress_circle,
 // loading_spinner, shimmer and shimmer_text.
 //
-// ui2 has no canvas, no clipping view and no per-frame callback, so every moving
+// ui has no canvas, no clipping view and no per-frame callback, so every moving
 // part is an ordinary view driven by a looping animation from animation.v: a
 // sequence of linear tweens through keyframes that begins with a zero-length
 // tween to its first keyframe, so every cycle starts from the same values
@@ -108,7 +108,7 @@ fn feedback_tone_color(theme ComponentTheme, tone ComponentTone) u32 {
 }
 
 // feedback_track_color is color drawn at 20% over background: the translucent
-// track GPUI draws, flattened because ui2 colors are opaque.
+// track GPUI draws, flattened because ui colors are opaque.
 fn feedback_track_color(color u32, background u32) u32 {
 	return color_mix(color, background, 0.8)
 }
@@ -309,7 +309,7 @@ struct FeedbackPiece {
 // there. It gets scan-converted strips instead, which cost six vertices each;
 // the other renderers draw round cells, which they antialias.
 fn feedback_draws_strips() bool {
-	$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+	$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 		return true
 	} $else {
 		return false
@@ -319,7 +319,7 @@ fn feedback_draws_strips() bool {
 // feedback_parent_clips reports whether the renderer clips a view's children to
 // its rounded corners, as AppKit does by masking a layer with a corner radius.
 fn feedback_parent_clips() bool {
-	$if macos && !ui2_custom_rendering ? {
+	$if macos && !ui_custom_rendering ? {
 		return true
 	} $else {
 		return false
@@ -494,7 +494,7 @@ fn feedback_ring_strips(diameter f64, stroke f64, from f64, to f64, sectors int,
 }
 
 // feedback_ring_track is the ring's track: a disc in the track color with a
-// disc of the background over its middle. ui2 colors are opaque, so the hole
+// disc of the background over its middle. ui colors are opaque, so the hole
 // shows the background color rather than whatever lies behind the ring.
 fn feedback_ring_track(diameter f64, stroke f64, track u32, background u32) []Element {
 	hole := math.max(diameter - 2 * stroke, 0)

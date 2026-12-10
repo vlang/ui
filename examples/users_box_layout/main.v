@@ -1,7 +1,7 @@
 module main
 
 import os
-import ui2
+import ui
 
 const users_box_width = 880
 const users_box_height = 600
@@ -177,11 +177,11 @@ pub fn (mut app UsersBoxLayoutDemo) reset() {
 }
 
 pub fn (mut app UsersBoxLayoutDemo) about() {
-	ui2.alert('Users', 'Built with V UI')
+	ui.alert('Users', 'Built with V UI')
 }
 
 fn main() {
-	ui2.run_vml[UsersBoxLayoutDemo](
+	ui.run_vml[UsersBoxLayoutDemo](
 		source: users_box_vml_source
 		model:  users_box_demo()
 		title:  'Users (box layout)'

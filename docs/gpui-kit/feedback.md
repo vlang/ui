@@ -6,7 +6,7 @@ This group ports GPUI Kit's
 [Shimmer](https://github.com/longbridge/gpui-kit/blob/main/website/component/shimmer.md) and
 [Icon](https://github.com/longbridge/gpui-kit/blob/main/website/component/icon.md).
 
-| GPUI Kit | ui2 | Source |
+| GPUI Kit | ui | Source |
 | --- | --- | --- |
 | `Progress` | `linear_progress(LinearProgressConfig)`; `progress_bar` is kept | `core/component_feedback_progress.v` |
 | `ProgressCircle` | `progress_circle(ProgressCircleConfig)` | `core/component_feedback_progress.v` |
@@ -21,17 +21,17 @@ component and variant with its animations running:
 
 ```sh
 v run examples/gpui_feedback/main.v
-v -d ui2_custom_rendering run examples/gpui_feedback/main.v
+v -d ui_custom_rendering run examples/gpui_feedback/main.v
 ```
 
-The loading spinner is called `loading_spinner` because ui2's `spinner` is a
+The loading spinner is called `loading_spinner` because ui's `spinner` is a
 selection control (Kivy's Spinner), and the icon builder is `named_icon` because
 `icon` is a local variable in `core/message_box_windows.c.v`, which a function of
 that name would shadow.
 
 ## How the animations work
 
-ui2 has no canvas, no clipping view and no per-frame callback, so every moving
+ui has no canvas, no clipping view and no per-frame callback, so every moving
 part is an ordinary view driven by a looping animation from the
 [animation API](../../README.md#widget-animations), started on the part's id with
 `component_keep_animating`. The native backends redraw while one runs; the custom
@@ -49,16 +49,16 @@ renderer draws every frame anyway.
   running loops alone.
 - Every animated component takes `reduce_motion`, which draws it at rest and
   stops its loops: GPUI does the same when the system asks for reduced motion.
-  ui2 has no API to read that setting, so the application passes it.
+  ui has no API to read that setting, so the application passes it.
 
-ui2 colors are opaque, so GPUI's translucent tracks are flattened: a track
+ui colors are opaque, so GPUI's translucent tracks are flattened: a track
 defaults to the indicator color mixed 20% over the theme's background. Rings
 fill their hole with the background too; give `background` the surface color
 when a ring sits on a card or inside a colored button.
 
 ### Rings on the two kinds of renderer
 
-ui2 cannot rotate a view or draw an arc, so rings are built from simple views:
+ui cannot rotate a view or draw an arc, so rings are built from simple views:
 
 - **AppKit, UIKit, Win32:** overlapping round cells along the ring, half a stroke
   apart, so an arc gets round ends. AppKit and UIKit antialias them; Win32 paints
@@ -79,13 +79,13 @@ per frame and none is recolored.
 ### `linear_progress`
 
 ```v
-bar := ui2.linear_progress(
+bar := ui.linear_progress(
 	id:    'upload'
-	frame: ui2.rect(16, 16, 320, 12)
+	frame: ui.rect(16, 16, 320, 12)
 	value: model.percent // 0...100, clamped
 	theme: theme
 )!
-busy := ui2.linear_progress(id: 'sync', frame: ui2.rect(16, 40, 320, 12), loading: true)!
+busy := ui.linear_progress(id: 'sync', frame: ui.rect(16, 40, 320, 12), loading: true)!
 ```
 
 | Field | Meaning |
@@ -105,9 +105,9 @@ the GPUI sizes, the indeterminate mode, value transitions and theme colors.
 ### `progress_circle`
 
 ```v
-ring := ui2.progress_circle(
+ring := ui.progress_circle(
 	id:       'upload-ring'
-	frame:    ui2.rect(16, 16, 96, 96)
+	frame:    ui.rect(16, 16, 96, 96)
 	diameter: 88
 	value:    model.percent
 	label:    '${int(model.percent)}%'
@@ -115,7 +115,7 @@ ring := ui2.progress_circle(
 	size:     .large
 	theme:    theme
 )!
-inline := ui2.progress_circle(id: 'download', frame: ui2.rect(16, 120, 16, 16), value: 40)!
+inline := ui.progress_circle(id: 'download', frame: ui.rect(16, 120, 16, 16), value: 40)!
 ```
 
 | Field | Meaning |
@@ -130,7 +130,7 @@ inline := ui2.progress_circle(id: 'download', frame: ui2.rect(16, 120, 16, 16), 
 
 Omitted from Progress and ProgressCircle:
 
-- GPUI's `Styled` refinements (borders, arbitrary styles): ui2 configs take the
+- GPUI's `Styled` refinements (borders, arbitrary styles): ui configs take the
   explicit fields above instead.
 - A transition when a ring's value changes: the arc is rebuilt from cells, which
   the property animation API cannot interpolate. Linear bars do transition.
@@ -139,10 +139,10 @@ Omitted from Progress and ProgressCircle:
 ## Spinner: `loading_spinner`
 
 ```v
-spinner := ui2.loading_spinner(id: 'saving', frame: ui2.rect(16, 16, 16, 16))!
-ring := ui2.loading_spinner(
+spinner := ui.loading_spinner(id: 'saving', frame: ui.rect(16, 16, 16, 16))!
+ring := ui.loading_spinner(
 	id:         'button-busy'
-	frame:      ui2.rect(12, 8, 16, 16)
+	frame:      ui.rect(12, 8, 16, 16)
 	kind:       .ring
 	color:      theme.primary_foreground
 	background: theme.primary // the button's fill
@@ -167,12 +167,12 @@ both looks are built from parts that light up in turn instead.
 ### `shimmer`: skeleton shapes with a sweeping sheen
 
 ```v
-mut shapes := [ui2.ShimmerShape{
-	frame:  ui2.rect(0, 0, 44, 44)
+mut shapes := [ui.ShimmerShape{
+	frame:  ui.rect(0, 0, 44, 44)
 	circle: true
 }]
-shapes << ui2.shimmer_paragraph(56, 6, 300, 3, 12, 8) // three lines, the last shorter
-card := ui2.shimmer(id: 'card-loading', frame: ui2.rect(16, 16, 360, 64), shapes: shapes)!
+shapes << ui.shimmer_paragraph(56, 6, 300, 3, 12, 8) // three lines, the last shorter
+card := ui.shimmer(id: 'card-loading', frame: ui.rect(16, 16, 360, 64), shapes: shapes)!
 ```
 
 Each shape is drawn by batch 1's `skeleton`. A soft band, six nested views
@@ -196,10 +196,10 @@ rounded shape and leaves its round ends in the base color.
 ### `shimmer_text`
 
 ```v
-thinking := ui2.shimmer_text(id: 'assistant', frame: ui2.rect(16, 16, 200, 20), text: 'Thinking…')!
+thinking := ui.shimmer_text(id: 'assistant', frame: ui.rect(16, 16, 200, 20), text: 'Thinking…')!
 ```
 
-GPUI paints its band over individual glyphs. ui2 has neither per-glyph painting,
+GPUI paints its band over individual glyphs. ui has neither per-glyph painting,
 clipping nor text measurement, so the whole label brightens while the band is
 over its frame's center: the label's text color pulses toward GPUI's theme-aware
 highlight (`shimmer_text_highlight`: toward the background in a light theme and
@@ -209,19 +209,19 @@ lightness). `duration`, `spread`, `spread_pixels`, `once`, `highlight_color`,
 has no visible effect on a pulse and is omitted. The text stays a normal label
 for assistive technology.
 
-Not ported: Marker and Attachment integration (those components are not in ui2).
+Not ported: Marker and Attachment integration (those components are not in ui).
 
 ## Icon: `IconName` and `named_icon`
 
 ```v
-search := ui2.named_icon(name: .search, frame: ui2.rect(16, 16, 16, 16), theme: theme)!
-warning := ui2.named_icon(
+search := ui.named_icon(name: .search, frame: ui.rect(16, 16, 16, 16), theme: theme)!
+warning := ui.named_icon(
 	name:       .info
-	frame:      ui2.rect(40, 12, 24, 24)
+	frame:      ui.rect(40, 12, 24, 24)
 	pixel_size: 24
 	color:      theme.danger
 )!
-tagged := ui2.named_icon(symbol: 'tag', frame: ui2.rect(72, 16, 16, 16))!
+tagged := ui.named_icon(symbol: 'tag', frame: ui.rect(72, 16, 16, 16))!
 ```
 
 `named_icon` returns an `image` element whose path is `symbol:<SF Symbol>`, tinted
@@ -313,7 +313,7 @@ Gaps:
 
 ```sh
 v test core/component_feedback_test.v
-v -d ui2_custom_rendering test core/component_feedback_test.v
+v -d ui_custom_rendering test core/component_feedback_test.v
 ```
 
 The suite covers value clamping and announcement, size presets and geometry,

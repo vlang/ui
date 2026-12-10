@@ -1,9 +1,9 @@
 module main
 
 import os
-import ui2
+import ui
 
-fn find_ide_element(element ui2.Element, id string) ?ui2.Element {
+fn find_ide_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -80,7 +80,7 @@ fn test_generated_vml_round_trips_all_palette_components() {
 	assert document.components[0].text == app.components[0].text
 	assert document.components[4].checked
 	assert document.components[1].event_handler == 'save_clicked'
-	ui2.element_from_vml(app.source_text, ui2.rect(0, 0, app.form_width, app.form_height)) or {
+	ui.element_from_vml(app.source_text, ui.rect(0, 0, app.form_width, app.form_height)) or {
 		panic(err)
 	}
 }
@@ -118,18 +118,18 @@ fn test_ide_builds_a_valid_element_tree_in_each_document_mode() {
 	mut app := new_ide_app('.')
 	app.add_component('label', 24, 24)
 	app.add_component('button', 160, 80)
-	frame := ui2.rect(0, 0, ide_width, ide_height)
+	frame := ui.rect(0, 0, ide_width, ide_height)
 	for tab in ['designer', 'source', 'preview'] {
 		app.active_tab = tab
 		root := build_ide(frame, app)
-		ui2.validate_element_tree(root) or { panic('${tab}: ${err}') }
+		ui.validate_element_tree(root) or { panic('${tab}: ${err}') }
 	}
-	ui2.validate_menus(app.menus()) or { panic(err) }
+	ui.validate_menus(app.menus()) or { panic(err) }
 }
 
 fn test_ide_docks_tree_above_inspector_and_keeps_workspace_to_the_right() {
 	mut app := new_ide_app('.')
-	frame := ui2.rect(0, 0, ide_width, ide_height)
+	frame := ui.rect(0, 0, ide_width, ide_height)
 	layout := ide_layout(frame, app)
 	assert layout.navigator.x == 0
 	assert layout.inspector.x == 0
@@ -157,7 +157,7 @@ fn test_ide_docks_tree_above_inspector_and_keeps_workspace_to_the_right() {
 fn test_object_inspector_uses_compact_property_rows() {
 	mut app := new_ide_app('.')
 	app.add_component('button', 224, 216)
-	root := build_ide(ui2.rect(0, 0, ide_width, ide_height), app)
+	root := build_ide(ui.rect(0, 0, ide_width, ide_height), app)
 	property_grid := find_ide_element(root, 'property_grid') or { panic('missing property grid') }
 	name := find_ide_element(root, 'property_name') or { panic('missing name property') }
 	font_size := find_ide_element(root, 'property_font_size') or {
@@ -187,7 +187,7 @@ fn test_tab_order_cycles_through_visible_inspector_properties() {
 
 fn test_palette_controls_can_be_clicked_or_dragged_onto_the_form() {
 	mut app := new_ide_app('.')
-	frame := ui2.rect(0, 0, ide_width, ide_height)
+	frame := ui.rect(0, 0, ide_width, ide_height)
 	layout := ide_layout(frame, app)
 
 	root := build_ide(frame, app)
@@ -222,7 +222,7 @@ fn test_palette_controls_can_be_clicked_or_dragged_onto_the_form() {
 fn test_source_mode_uses_monospace_and_toolbar_uses_icons() {
 	mut app := new_ide_app('.')
 	app.active_tab = 'source'
-	root := build_ide(ui2.rect(0, 0, ide_width, ide_height), app)
+	root := build_ide(ui.rect(0, 0, ide_width, ide_height), app)
 	source := find_ide_element(root, 'source_editor') or { panic('missing source editor') }
 	assert source.text_style.font_family == source_code_font_family()
 	icons := {

@@ -2,8 +2,8 @@
 // header, labelled groups of menu items with icons, suffixes and nested
 // sub-items, a footer, either side of the window, and an icon rail when
 // collapsed. The controlled state, the actions and their decoders, keyboard
-// navigation, layout and rendering are new UI2 code.
-module ui2
+// navigation, layout and rendering are new UI code.
+module ui
 
 import encoding.hex
 import math

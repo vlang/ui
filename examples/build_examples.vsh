@@ -2,7 +2,7 @@
 
 // Compiles every example under examples/ and reports all failures at once.
 // Extra arguments are passed through to the compiler, e.g.
-//   v run examples/build_examples.vsh -d ui2_custom_rendering
+//   v run examples/build_examples.vsh -d ui_custom_rendering
 
 import os
 
@@ -19,7 +19,7 @@ extra_flags := args#[1..].join(' ')
 
 examples_dir := join_path(@VMODROOT, 'examples')
 
-build_dir := join_path(temp_dir(), 'ui2-examples-build')
+build_dir := join_path(temp_dir(), 'ui-examples-build')
 
 mkdir_all(build_dir)!
 

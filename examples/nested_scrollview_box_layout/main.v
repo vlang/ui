@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const nested_box_width = 660
 const nested_box_height = 430
@@ -35,7 +35,7 @@ fn initial_nested_scroll_box_layout() NestedScrollBoxLayoutDemo {
 }
 
 fn main() {
-	ui2.run_vml[NestedScrollBoxLayoutDemo](
+	ui.run_vml[NestedScrollBoxLayoutDemo](
 		source: nested_box_vml_source
 		model:  initial_nested_scroll_box_layout()
 		title:  'Nested Scrollviews in Box Layout'

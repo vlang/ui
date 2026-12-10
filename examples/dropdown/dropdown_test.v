@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_dropdown_element(element ui2.Element, id string) ?ui2.Element {
+fn find_dropdown_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -23,7 +23,7 @@ fn test_dropdown_updates_visible_feedback() {
 
 fn test_dropdown_vml_contains_all_options() {
 	app := DropdownDemo{}
-	root := ui2.element_from_vml_model(dropdown_vml_source, app, ui2.rect(0, 0, dropdown_width, dropdown_height)) or { panic(err) }
+	root := ui.element_from_vml_model(dropdown_vml_source, app, ui.rect(0, 0, dropdown_width, dropdown_height)) or { panic(err) }
 	actions := find_dropdown_element(root, 'actions') or { panic('missing actions dropdown') }
 	assert actions.text == 'Select an option'
 	assert actions.menu.len == 3

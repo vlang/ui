@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_double_list_element(element ui2.Element, id string) ?ui2.Element {
+fn find_double_list_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -33,8 +33,8 @@ fn test_double_listbox_moves_values_both_directions() {
 fn test_double_listbox_vml_builds_keyed_native_rows() {
 	mut app := initial_double_listbox()
 	app.move_right(3)
-	root := ui2.element_from_vml_model(double_list_vml_source, app, ui2.rect(0, 0, double_list_width, double_list_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(double_list_vml_source, app, ui.rect(0, 0, double_list_width, double_list_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	available := find_double_list_element(root, 'available_list') or {
 		panic('missing available list')
 	}

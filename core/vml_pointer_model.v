@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Track the current reference path, not a global visited set: two model fields
 // may legitimately point at the same object. Back-edges and nil values remain

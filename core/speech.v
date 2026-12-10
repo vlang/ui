@@ -5,9 +5,9 @@
 // is kept until the next one shows whether it carried on, phrases are joined
 // with the separator their scripts need) and the no-speech error that ends a
 // stopped session normally are ported to V. The C bridge, the availability
-// checks and the polled event queue are new UI2 implementations. See
+// checks and the polled event queue are new UI implementations. See
 // third_party/gpui-kit.
-module ui2
+module ui
 
 // The platform's own speech recognizer, GPUI Kit's SystemRecognizer. macOS
 // uses SFSpeechRecognizer on the device (speech_darwin.v and speech_darwin.h);

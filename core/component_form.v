@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -12,7 +12,7 @@ import math
 // FormSlotFn builds what goes in a slot of a field (its control, or a custom
 // description) at frame, which is in the coordinates of the element the form
 // puts it in. Closures can capture the application's state:
-// `fn [app] (frame ui2.Rect) !ui2.Element { ... }`.
+// `fn [app] (frame ui.Rect) !ui.Element { ... }`.
 pub type FormSlotFn = fn (frame Rect) !Element
 
 pub const form_max_columns = 12
@@ -356,7 +356,7 @@ const form_widths_roboto = [u16(248), 258, 320, 616, 562, 732, 622, 175, 342, 34
 // form_glyph_widths is the table for the face labels are drawn in. Win32's
 // Segoe UI is close enough to Roboto for this.
 fn form_glyph_widths() []u16 {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return form_widths_roboto
 	} $else $if macos || ios {
 		return form_widths_system
@@ -368,7 +368,7 @@ fn form_glyph_widths() []u16 {
 // form_label_inset is how far in from its frame a label's text starts: AppKit
 // text fields, which draw native labels, keep two points on either side.
 fn form_label_inset() f64 {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return 0
 	} $else $if macos {
 		return 2
@@ -380,7 +380,7 @@ fn form_label_inset() f64 {
 // form_text_scale corrects the table for the renderer: the custom renderer's
 // text measures about 3% narrower than Roboto's advances add up to.
 fn form_text_scale() f64 {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return 0.97
 	} $else $if macos || ios || windows {
 		return 1.0

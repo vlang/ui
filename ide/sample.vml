@@ -1,11 +1,11 @@
-// A flat form that can be opened and round-tripped by UI2 Studio.
+// A flat form that can be opened and round-tripped by UI Studio.
 Screen {
     id: WelcomeForm
     width: 760
     height: 520
     background: #F8FAFC
 
-    Label { id: heading x: 48 y: 48 width: 420 height: 38 text: "Welcome to UI2" color: #172033 font_size: 26 }
+    Label { id: heading x: 48 y: 48 width: 420 height: 38 text: "Welcome to UI" color: #172033 font_size: 26 }
     Label { id: subtitle x: 48 y: 94 width: 520 height: 28 text: "This form was laid out visually." color: #64748B font_size: 14 }
     TextField { id: name_field x: 48 y: 158 width: 280 height: 40 placeholder: "Your name" background: #FFFFFF color: #172033 font_size: 14 corner_radius: 5 on_change: name_changed }
     Checkbox { id: remember x: 48 y: 216 width: 210 height: 30 text: "Remember this setting" checked: true color: #172033 font_size: 14 }

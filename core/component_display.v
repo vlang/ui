@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -212,7 +212,7 @@ pub:
 }
 
 // skeleton is a static placeholder; applications can animate its color with
-// UI2's animation API. It does not create timers or global animation state.
+// UI's animation API. It does not create timers or global animation state.
 pub fn skeleton(config SkeletonConfig) !Element {
 	component_validate_frame(config.frame)!
 	if !component_finite(config.radius) || config.radius < 0 {
@@ -269,7 +269,7 @@ pub:
 	theme     ComponentTheme
 }
 
-// link emits an ordinary UI2 action. The application owns navigation and URL
+// link emits an ordinary UI action. The application owns navigation and URL
 // validation; rendering a link never opens a browser as a side effect. Like
 // every button, its text is centered in frame, so size the frame to the text.
 pub fn link(config LinkConfig) !Element {

@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const canvas_layout_width = 900
 const canvas_layout_height = 660
@@ -141,7 +141,7 @@ fn canvas_pointer(event string) ?(string, string, f64, f64) {
 
 fn (mut app CanvasLayoutDemo) handle_event(event string, sheet_width f64, scroll f64) {
 	match event {
-		'theme_dropdown' { app.apply_theme(ui2.text('theme_dropdown')) }
+		'theme_dropdown' { app.apply_theme(ui.text('theme_dropdown')) }
 		'reset_tile' { app.reset_tile() }
 		'add_note' { app.add_note() }
 		'clear_notes' { app.clear_notes() }
@@ -149,7 +149,7 @@ fn (mut app CanvasLayoutDemo) handle_event(event string, sheet_width f64, scroll
 		'menu_delete' { app.choose_menu_item('Delete all users') }
 		'menu_export' { app.choose_menu_item('Export users') }
 		'menu_exit' { app.choose_menu_item('Exit') }
-		'about' { ui2.alert('Canvas layout', 'Built with V UI') }
+		'about' { ui.alert('Canvas layout', 'Built with V UI') }
 		else {
 			phase, id, x, y := canvas_pointer(event) or { return }
 			match id {
@@ -169,24 +169,24 @@ fn (mut app CanvasLayoutDemo) handle_event(event string, sheet_width f64, scroll
 	}
 }
 
-fn canvas_sheet_width(frame ui2.Rect) f64 {
+fn canvas_sheet_width(frame ui.Rect) f64 {
 	return frame.width - 68.0
 }
 
-fn build_canvas_layout_screen() ui2.Element {
+fn build_canvas_layout_screen() ui.Element {
 	state := unsafe { canvas_layout_state }
-	return ui2.element_from_vml_model(canvas_layout_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(canvas_layout_vml_source, *state, ui.bounds()) or {
 		eprintln('canvas-layout VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
 fn handle_canvas_layout_event(event string) {
 	mut state := unsafe { canvas_layout_state }
-	state.handle_event(event, canvas_sheet_width(ui2.bounds()), ui2.scroll_offset('canvas'))
-	ui2.refresh()
+	state.handle_event(event, canvas_sheet_width(ui.bounds()), ui.scroll_offset('canvas'))
+	ui.refresh()
 }
 
 fn main() {
-	ui2.run_window('Canvas Layout', canvas_layout_width, canvas_layout_height, build_canvas_layout_screen, handle_canvas_layout_event)
+	ui.run_window('Canvas Layout', canvas_layout_width, canvas_layout_height, build_canvas_layout_screen, handle_canvas_layout_event)
 }

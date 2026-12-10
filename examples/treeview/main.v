@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const treeview_width = 680
 const treeview_height = 480
@@ -110,7 +110,7 @@ pub fn (mut app TreeviewDemo) select_node(id int) {
 }
 
 fn main() {
-	ui2.run_vml[TreeviewDemo](
+	ui.run_vml[TreeviewDemo](
 		source: treeview_vml_source
 		model:  initial_treeview()
 		title:  'Tree View'

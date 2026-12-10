@@ -1,5 +1,5 @@
 // vfmt off
-module ui2
+module ui
 
 import os
 

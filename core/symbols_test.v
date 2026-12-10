@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_symbol_names_resolve_to_material_icons_glyphs() {
 	assert symbol_known('magnifyingglass')

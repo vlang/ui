@@ -1,15 +1,15 @@
 // vfmt off
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 import macos
 
-// Mount UI2 elements into an existing application window. Regions outside
+// Mount UI elements into an existing application window. Regions outside
 // the mounted elements continue receiving the host application's native input.
 pub fn mount_embedded_browser(parent voidptr, elements []Element, handler EventFn) ! {
 	mut st := state()
 	if !native_is_nil(st.window) {
-		return error('embedded UI2 browser controls are already mounted')
+		return error('embedded UI browser controls are already mounted')
 	}
 	ensure_runtime_classes()
 	st.window = macos.msg_id(parent, 'window')
@@ -61,10 +61,10 @@ pub fn update_embedded_browser(elements []Element) {
 	parent_height := native_bounds(st.root_view).height
 	flipped := macos.msg_bool(st.root_view, 'isFlipped')
 	mut active := map[string]bool{}
-	// The settings window shares UI2's control registry, but owns its native
+	// The settings window shares UI's control registry, but owns its native
 	// root. Toolbar reconciliation must retain that separate subtree.
 	for key, _ in st.nodes {
-		if key == 'ui2-embedded-settings' || key.starts_with('ui2-embedded-settings/') || key.starts_with('ui2-panel/') { active[key] = true }
+		if key == 'ui-embedded-settings' || key.starts_with('ui-embedded-settings/') || key.starts_with('ui-panel/') { active[key] = true }
 	}
 	for i, element in elements {
 		frame := element.frame
@@ -84,7 +84,7 @@ pub fn update_embedded_browser(elements []Element) {
 	remove_stale_nodes(active)
 }
 
-// UI2 removes native nodes separately from its control-ID registry. Dynamic
+// UI removes native nodes separately from its control-ID registry. Dynamic
 // strips and overflow rows must disappear from both, including after a resize
 // moves a surviving ID into a different subtree.
 fn collect_embedded_control_ids(elements []Element, mut ids map[string]bool) {
@@ -97,7 +97,7 @@ fn remove_stale_embedded_registrations(active map[string]bool, ids map[string]bo
 	mut st := state()
 	mut stale := []string{}
 	for id, key in st.view_keys {
-		if key !in active || (id !in ids && key != 'ui2-embedded-settings' && !key.starts_with('ui2-embedded-settings/') && !key.starts_with('ui2-panel/')) { stale << id }
+		if key !in active || (id !in ids && key != 'ui-embedded-settings' && !key.starts_with('ui-embedded-settings/') && !key.starts_with('ui-panel/')) { stale << id }
 	}
 	for id in stale {
 		st.views.delete(id)
@@ -110,17 +110,17 @@ fn remove_stale_embedded_registrations(active map[string]bool, ids map[string]bo
 
 pub fn update_embedded_settings(parent voidptr, element Element) {
 	mut active := map[string]bool{}
-	render_element(parent, element, 'ui2-embedded-settings', mut active)
-	remove_stale_nodes_below('ui2-embedded-settings', active)
+	render_element(parent, element, 'ui-embedded-settings', mut active)
+	remove_stale_nodes_below('ui-embedded-settings', active)
 }
 
 pub fn remove_embedded_settings() {
 	st := state()
-	// UI2 removes native nodes separately from its public control-ID registry.
-	clear_subtree_registrations('ui2-embedded-settings')
+	// UI removes native nodes separately from its public control-ID registry.
+	clear_subtree_registrations('ui-embedded-settings')
 	mut active := map[string]bool{}
 	for key, _ in st.nodes {
-		if key != 'ui2-embedded-settings' && !key.starts_with('ui2-embedded-settings/') { active[key] = true }
+		if key != 'ui-embedded-settings' && !key.starts_with('ui-embedded-settings/') { active[key] = true }
 	}
 	// Include the root itself; remove_stale_nodes_below retains its root.
 	remove_stale_nodes(active)

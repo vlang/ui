@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_group_element(element ui2.Element, id string) ?ui2.Element {
+fn find_group_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -26,8 +26,8 @@ fn test_group_submit_validates_and_confirms_names() {
 
 fn test_group_vml_contains_bound_controls_and_native_button() {
 	app := GroupDemo{}
-	root := ui2.element_from_vml_model(group_vml_source, app, ui2.rect(0, 0, group_width, group_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(group_vml_source, app, ui.rect(0, 0, group_width, group_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 
 	assert (find_group_element(root, 'registration1') or { panic('missing checkbox') }).checked
 	assert (find_group_element(root, 'registration3') or { panic('missing checkbox') }).checked

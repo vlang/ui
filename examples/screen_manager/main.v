@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const screen_manager_width = 440
 const screen_manager_height = 320
@@ -20,7 +20,7 @@ pub fn (mut app ScreenManagerDemo) show_details() {
 }
 
 fn main() {
-	ui2.run_vml[ScreenManagerDemo](
+	ui.run_vml[ScreenManagerDemo](
 		source: screen_manager_vml_source
 		model:  ScreenManagerDemo{}
 		title:  'Screen Manager'

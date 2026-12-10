@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_grid2_element(element ui2.Element, id string) ?ui2.Element {
+fn find_grid2_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -68,9 +68,9 @@ fn test_grid2_editing_writes_back_to_the_selected_record() {
 
 fn test_grid2_vml_scrolls_the_body_and_repeats_sortable_headers() {
 	app := grid2_demo()
-	frame := ui2.rect(0, 0, grid2_width, grid2_height)
-	root := ui2.element_from_vml_model(grid2_vml_source, app, frame) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	frame := ui.rect(0, 0, grid2_width, grid2_height)
+	root := ui.element_from_vml_model(grid2_vml_source, app, frame) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	header := find_grid2_element(root, 'header') or { panic('missing header') }
 	assert header.children.len == 6
 	assert header.children[1].text == 'v1'
@@ -93,10 +93,10 @@ fn test_grid2_vml_scrolls_the_body_and_repeats_sortable_headers() {
 
 fn test_grid2_vml_compact_editor_keeps_fields_and_worker_checkbox_separate() {
 	app := grid2_demo()
-	root := ui2.element_from_vml_model(grid2_vml_source, app, ui2.rect(0, 0, 524, grid2_height)) or {
+	root := ui.element_from_vml_model(grid2_vml_source, app, ui.rect(0, 0, 524, grid2_height)) or {
 		panic(err)
 	}
-	ui2.validate_element_tree(root) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	v1 := find_grid2_element(root, 'edit_v1') or { panic('missing first editor field') }
 	v2 := find_grid2_element(root, 'edit_v2') or { panic('missing second editor field') }
 	sex := find_grid2_element(root, 'edit_sex') or { panic('missing sex dropdown') }

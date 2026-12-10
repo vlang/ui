@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const game_2048_width = 600
 const game_2048_height = 680
@@ -189,7 +189,7 @@ pub fn (mut app Game2048) new_game() {
 }
 
 fn main() {
-	ui2.run_vml[Game2048](
+	ui.run_vml[Game2048](
 		source: game_2048_vml_source
 		model:  initial_2048()
 		title:  '2048'

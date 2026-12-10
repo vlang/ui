@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const double_list_width = 700
 const double_list_height = 460
@@ -66,7 +66,7 @@ pub fn (mut app DoubleListboxDemo) show_values() {
 }
 
 fn main() {
-	ui2.run_vml[DoubleListboxDemo](
+	ui.run_vml[DoubleListboxDemo](
 		source: double_list_vml_source
 		model:  initial_double_listbox()
 		title:  'Double Listbox'

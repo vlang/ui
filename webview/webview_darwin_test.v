@@ -46,7 +46,7 @@ fn test_native_windows_keep_independent_results_and_host_delegate() {
 	}
 	first := new_window(
 		url:        'about:blank'
-		title:      'ui2.webview first test'
+		title:      'ui.webview first test'
 		width:      420
 		height:     300
 		persistent: false
@@ -54,7 +54,7 @@ fn test_native_windows_keep_independent_results_and_host_delegate() {
 	)
 	second := new_window(
 		url:        'about:blank'
-		title:      'ui2.webview second test'
+		title:      'ui.webview second test'
 		persistent: false
 	)
 	defer {

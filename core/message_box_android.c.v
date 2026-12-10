@@ -5,7 +5,7 @@
 // message_box_nix's body is spelled out for the desktops, so without an
 // os-specific file of its own the message box's functions would not exist at
 // all on Android.
-module ui2
+module ui
 
 fn native_message_box_supported() bool {
 	return false
@@ -14,6 +14,6 @@ fn native_message_box_supported() bool {
 fn native_message_box(cfg MessageBoxConfig) MessageBoxResult {
 	// Answer as if the user dismissed the dialog, and say the message out
 	// loud so it is not swallowed.
-	eprintln('ui2: ${cfg.title} ${cfg.text}')
+	eprintln('ui: ${cfg.title} ${cfg.text}')
 	return message_box_default_result(cfg.buttons)
 }

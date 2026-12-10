@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -70,7 +70,7 @@ fn color_picker_translucent(frame Rect, rgb u32, alpha f64, theme ComponentTheme
 
 // color_picker_banded is whether the area is drawn as opaque bands.
 fn color_picker_banded(config ColorPickerConfig) bool {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return true
 	} $else $if windows {
 		return true
@@ -82,7 +82,7 @@ fn color_picker_banded(config ColorPickerConfig) bool {
 // color_picker_composited is whether the alpha ramp is drawn as precomposited
 // cells.
 fn color_picker_composited(config ColorPickerConfig) bool {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return config.opaque_gradients
 	} $else $if windows {
 		return true
@@ -95,7 +95,7 @@ fn color_picker_composited(config ColorPickerConfig) bool {
 // custom renderer a band of any height under 4 points costs a full row of
 // cells, so bands are 4 points tall there and 2 points elsewhere.
 fn color_picker_area_bands(height f64) int {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return int(math.max(8.0, math.min(128.0, math.ceil(height / 4))))
 	} $else {
 		return int(math.max(8.0, math.min(128.0, math.ceil(height / 2))))

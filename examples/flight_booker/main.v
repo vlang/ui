@@ -1,7 +1,7 @@
 module main
 
 import time
-import ui2
+import ui
 
 const flight_booker_width = 400
 const flight_booker_height = 390
@@ -92,7 +92,7 @@ pub fn (mut app FlightBooker) book() {
 }
 
 fn main() {
-	ui2.run_vml[FlightBooker](
+	ui.run_vml[FlightBooker](
 		source: flight_booker_vml_source
 		model:  initial_flight_booker()
 		title:  'Flight Booker'

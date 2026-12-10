@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_textbox_element(element ui2.Element, id string) ?ui2.Element {
+fn find_textbox_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -26,8 +26,8 @@ fn test_textbox_demo_updates_character_count_and_clears() {
 }
 
 fn test_textbox_vml_contains_editable_and_readonly_areas() {
-	root := ui2.element_from_vml_model(textbox_vml_source, TextboxDemo{}, ui2.rect(0, 0, textbox_width, textbox_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(textbox_vml_source, TextboxDemo{}, ui.rect(0, 0, textbox_width, textbox_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 
 	notes := find_textbox_element(root, 'notes') or { panic('missing editable notes') }
 	preview := find_textbox_element(root, 'preview') or { panic('missing preview') }

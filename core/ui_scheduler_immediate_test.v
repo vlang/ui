@@ -1,8 +1,8 @@
-// vtest vflags: -d ui2_custom_rendering
+// vtest vflags: -d ui_custom_rendering
 @[has_globals]
-module ui2
+module ui
 
-$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 	import gg
 
 	__global g_scheduler_immediate_events = []string{}

@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const switch_width = 320
 const switch_height = 160
@@ -12,7 +12,7 @@ pub mut:
 }
 
 fn main() {
-	ui2.run_vml[SwitchDemo](
+	ui.run_vml[SwitchDemo](
 		source: switch_vml_source
 		model:  SwitchDemo{}
 		title:  'Switch'

@@ -74,7 +74,7 @@ extern int ui2_windows_accessibility_activate(void *hwnd);
 static inline void ui2_win_refresh_text_font(HWND hwnd);
 
 static const wchar_t *ui2_win_placeholder_property(void) {
-	return L"ui2.placeholder";
+	return L"ui.placeholder";
 }
 
 static inline void ui2_win_store_placeholder(HWND hwnd, const wchar_t *placeholder) {
@@ -188,7 +188,7 @@ static inline int ui2_win_focus_next(void *hwnd_ptr, int backwards) {
 }
 
 static const wchar_t *ui2_win_accessible_button_property(void) {
-	return L"ui2.accessible_button";
+	return L"ui.accessible_button";
 }
 
 static inline int ui2_win_is_accessible_button(void *hwnd_ptr) {
@@ -460,14 +460,14 @@ static inline int ui2_win_enable_visual_styles(void) {
 	wchar_t path[MAX_PATH + 1];
 	DWORD directory_length = GetTempPathW(MAX_PATH, directory);
 	if (directory_length == 0 || directory_length > MAX_PATH
-		|| GetTempFileNameW(directory, L"ui2", 0, path) == 0) {
+		|| GetTempFileNameW(directory, L"ui", 0, path) == 0) {
 		return 0;
 	}
 
 	static const char manifest[] =
 		"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
 		"<assembly xmlns=\"urn:schemas-microsoft-com:asm.v1\" manifestVersion=\"1.0\">"
-		"<assemblyIdentity name=\"ui2.runtime\" processorArchitecture=\"*\" "
+		"<assemblyIdentity name=\"ui.runtime\" processorArchitecture=\"*\" "
 			"version=\"1.0.0.0\" type=\"win32\"/>"
 		"<dependency><dependentAssembly><assemblyIdentity type=\"win32\" "
 			"name=\"Microsoft.Windows.Common-Controls\" version=\"6.0.0.0\" "
@@ -1596,7 +1596,7 @@ static inline void ui2_win_paint_parent_background(HWND hwnd, HDC dc) {
 	}
 }
 
-// A view's vector path (ui2 `shape`), packed seven doubles per command: verb
+// A view's vector path (ui `shape`), packed seven doubles per command: verb
 // (move, line, quad, cubic, close), x, y and the control points.
 typedef struct ui2_win_shape {
 	const double *commands;

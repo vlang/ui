@@ -1,7 +1,7 @@
 // vfmt off
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 	import macos
 
 	struct EmbeddedPanel {
@@ -46,7 +46,7 @@ $if !ui2_custom_rendering ? {
 			registry.panels[id] = panel
 		}
 		mut active := map[string]bool{}
-		key := 'ui2-panel/${id}'
+		key := 'ui-panel/${id}'
 		render_element(panel.root, element, key, mut active)
 		remove_stale_nodes_below(key, active)
 		macos.msg_void1(panel.window, 'makeKeyAndOrderFront:', native_nil_view())
@@ -59,10 +59,10 @@ $if !ui2_custom_rendering ? {
 	pub fn remove_embedded_panel(id string) {
 		panel := embedded_panels().panels[id] or { return }
 		hide_embedded_panel(id)
-		clear_subtree_registrations('ui2-panel/${id}')
+		clear_subtree_registrations('ui-panel/${id}')
 		mut active := map[string]bool{}
 		for key, _ in state().nodes {
-			if key != 'ui2-panel/${id}' && !key.starts_with('ui2-panel/${id}/') { active[key] = true }
+			if key != 'ui-panel/${id}' && !key.starts_with('ui-panel/${id}/') { active[key] = true }
 		}
 		remove_stale_nodes(active)
 		macos.msg_void1(panel.window, 'setDelegate:', native_nil_view())

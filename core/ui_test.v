@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_key_code_names_match_normalized_shortcut_names() {
 	assert KeyCode.n.name() == 'n'

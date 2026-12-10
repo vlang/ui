@@ -1,6 +1,6 @@
 // NSUserDefaults only needs the Objective-C runtime bridge, so this file serves
 // custom-rendered macOS windows as well as the AppKit backend.
-module ui2
+module ui
 
 import macos
 

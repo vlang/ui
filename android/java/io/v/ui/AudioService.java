@@ -1,4 +1,4 @@
-package io.v.ui2;
+package io.v.ui;
 
 import android.app.Notification;
 import android.app.Service;

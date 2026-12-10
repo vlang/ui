@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_float_element(element ui2.Element, id string) ?ui2.Element {
+fn find_float_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -15,10 +15,10 @@ fn find_float_element(element ui2.Element, id string) ?ui2.Element {
 }
 
 fn test_float_layout_demo_centers_fixed_action() {
-	root := ui2.element_from_vml_model(float_vml_source, FloatLayoutDemo{}, ui2.rect(0, 0,
+	root := ui.element_from_vml_model(float_vml_source, FloatLayoutDemo{}, ui.rect(0, 0,
 		float_width, float_height)) or { panic(err) }
 	canvas := find_float_element(root, 'canvas') or { panic('missing float canvas') }
 	action := find_float_element(root, 'center_action') or { panic('missing centered action') }
 	assert canvas.frame.width == 360
-	assert action.frame == ui2.rect(120, 64, 120, 42)
+	assert action.frame == ui.rect(120, 64, 120, 42)
 }

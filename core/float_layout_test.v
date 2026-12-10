@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn float_test_child(id string, frame Rect) Element {
 	return view(id, frame, BoxStyle{}, [])

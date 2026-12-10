@@ -1,7 +1,7 @@
 #pragma once
 #include <X11/Xlib.h>
 #include <stdint.h>
-// Generic OS window operations for UI2's X11 host; no widget policy.
+// Generic OS window operations for UI's X11 host; no widget policy.
 static void ui2_x11_window_action(void *handle, uintptr_t id, int32_t operation) {
     Display *display=(Display *)handle; Window window=(Window)id;
     if (!display || !window) return;

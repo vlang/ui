@@ -1,5 +1,5 @@
 @[has_globals]
-module ui2
+module ui
 
 fn test_opengl_element_is_a_transparent_surface_at_its_frame() {
 	el := opengl('video', rect(1, 2, 3, 4))

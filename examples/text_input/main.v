@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const text_input_width = 430
 const text_input_height = 300
@@ -18,7 +18,7 @@ pub fn (mut app TextInputDemo) save() {
 }
 
 fn main() {
-	ui2.run_vml[TextInputDemo](
+	ui.run_vml[TextInputDemo](
 		source: text_input_vml_source
 		model:  TextInputDemo{}
 		title:  'Text Input'

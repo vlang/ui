@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // AlertDialogChoice is what an alert dialog was answered with. Every way of
 // dismissing it (Cancel, Escape, the close button, the backdrop) is .cancel,

@@ -7,11 +7,11 @@
 // title, description and keywords ignoring case, keywords alone for a custom
 // row; here every word of the query has to match) and Reset all touching only
 // the items a search shows (SettingGroup::reset in group.rs). The controlled
-// model, layout, rendering and action decoding are new UI2 code. See
+// model, layout, rendering and action decoding are new UI code. See
 // third_party/gpui-kit. This file holds the model, matching and the decoders;
 // layout is in component_settings_layout.v and rendering in
 // component_settings_view.v.
-module ui2
+module ui
 
 import math
 
@@ -182,16 +182,16 @@ pub:
 	theme               ComponentTheme
 }
 
-// SettingsTextFn reads the live text of a field: pass ui2.text.
+// SettingsTextFn reads the live text of a field: pass ui.text.
 pub type SettingsTextFn = fn (id string) string
 
-// SettingsNumberFn reads the live value of a slider: pass ui2.slider_value.
+// SettingsNumberFn reads the live value of a slider: pass ui.slider_value.
 pub type SettingsNumberFn = fn (id string) f64
 
 // SettingsInput gives settings_update the backend's readers for the live
 // values core/ cannot read itself:
 //
-//     ui2.SettingsInput{ text: ui2.text, number: ui2.slider_value }
+//     ui.SettingsInput{ text: ui.text, number: ui.slider_value }
 //
 // The decoder only reads the field or slider the action came from.
 pub struct SettingsInput {
@@ -960,8 +960,8 @@ fn settings_with_query(config SettingsConfig, state SettingsState, query string)
 // settings_update decodes an action the settings emitted, against the
 // application's current configuration:
 //
-//     ui2.settings_update(config, event, ui2.SettingsInput{
-//         text: ui2.text, number: ui2.slider_value })
+//     ui.settings_update(config, event, ui.SettingsInput{
+//         text: ui.text, number: ui.slider_value })
 //
 // It returns none for actions that are not the settings', are malformed or
 // forged, name an item the selected page does not show, a disabled item, or

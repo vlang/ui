@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -849,7 +849,7 @@ fn questionnaire_scroll_part(config QuestionnaireConfig, resolved QuestionnaireR
 }
 
 // questionnaire_scroll_id is the id of the Scroll element that holds the items
-// when they are taller than the frame, for ui2.scroll_to_rect.
+// when they are taller than the frame, for ui.scroll_to_rect.
 pub fn questionnaire_scroll_id(config QuestionnaireConfig) string {
 	return component_part_id(config.id, questionnaire_scroll_part(config, questionnaire_resolve(config.items,
 		config.state)))

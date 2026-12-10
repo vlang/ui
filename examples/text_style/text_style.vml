@@ -14,7 +14,7 @@ Screen {
         corner_radius: 10
 
         Label { text: "Text style" x: 18 y: 14 width: 260 height: 28 color: #111827 font_size: 18 bold: true }
-        Label { text: "Every family below was found in this machine's font trees, the same ones ui2 resolves a declared family against." x: 18 y: 44 width: card.width - 36 height: 18 color: #64748B font_size: 11 }
+        Label { text: "Every family below was found in this machine's font trees, the same ones ui resolves a declared family against." x: 18 y: 44 width: card.width - 36 height: 18 color: #64748B font_size: 11 }
 
         Scroll {
             id: font_list

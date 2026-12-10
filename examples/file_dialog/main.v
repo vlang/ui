@@ -1,7 +1,7 @@
 module main
 
 import os
-import ui2
+import ui
 
 const file_dialog_width = 620
 const file_dialog_height = 290
@@ -13,10 +13,10 @@ pub mut:
 }
 
 pub fn (mut app FileDialogDemo) open_source() {
-	paths := ui2.open_file_dialog(
+	paths := ui.open_file_dialog(
 		title:   'Open a V source file'
 		filters: [
-			ui2.FileDialogFilter{
+			ui.FileDialogFilter{
 				name:       'V source'
 				extensions: ['v', 'vv']
 			},
@@ -26,10 +26,10 @@ pub fn (mut app FileDialogDemo) open_source() {
 }
 
 pub fn (mut app FileDialogDemo) save_text() {
-	paths := ui2.save_file_dialog(
+	paths := ui.save_file_dialog(
 		title:    'Save text file'
 		filename: 'notes.txt'
-		filters:  [ui2.FileDialogFilter{
+		filters:  [ui.FileDialogFilter{
 			name:       'Text'
 			extensions: ['txt']
 		}]
@@ -38,7 +38,7 @@ pub fn (mut app FileDialogDemo) save_text() {
 }
 
 pub fn (mut app FileDialogDemo) choose_folder() {
-	paths := ui2.open_folder_dialog(
+	paths := ui.open_folder_dialog(
 		title:     'Choose a folder'
 		directory: os.home_dir()
 	)
@@ -50,7 +50,7 @@ pub fn (mut app FileDialogDemo) choose_folder() {
 }
 
 fn main() {
-	ui2.run_vml[FileDialogDemo](
+	ui.run_vml[FileDialogDemo](
 		source: file_dialog_qml_source
 		model:  FileDialogDemo{}
 		title:  'Native file dialog'

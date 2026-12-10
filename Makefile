@@ -2,7 +2,7 @@ V ?= v
 
 .PHONY: test ide check-ide examples examples-custom screenshot check-macos check-ios check-android check-linux check-windows check-custom-macos check-custom-windows check-custom check-backends c-api c-example c-test c-smoke
 
-# Optional: C_API_FLAGS='-d ui2_custom_rendering'
+# Optional: C_API_FLAGS='-d ui_custom_rendering'
 c-api:
 	$(V) run c/build.vsh library $(C_API_FLAGS)
 
@@ -28,7 +28,7 @@ examples:
 	$(V) run examples/build_examples.vsh
 
 examples-custom:
-	$(V) run examples/build_examples.vsh -d ui2_custom_rendering
+	$(V) run examples/build_examples.vsh -d ui_custom_rendering
 
 # Writes one frame of a custom-rendered example to a PNG, e.g.
 #   make screenshot EXAMPLE=message
@@ -53,12 +53,12 @@ check-windows:
 	$(V) -enable-globals -os windows -check windows/ui_windows_test.v
 
 check-custom-macos:
-	$(V) -d ui2_custom_rendering -shared -os macos -check .
-	$(V) -d ui2_custom_rendering -os macos -check core/ui_custom_test.v
+	$(V) -d ui_custom_rendering -shared -os macos -check .
+	$(V) -d ui_custom_rendering -os macos -check core/ui_custom_test.v
 
 check-custom-windows:
-	$(V) -d ui2_custom_rendering -shared -os windows -check .
-	$(V) -d ui2_custom_rendering -os windows -check core/ui_custom_test.v
+	$(V) -d ui_custom_rendering -shared -os windows -check .
+	$(V) -d ui_custom_rendering -os windows -check core/ui_custom_test.v
 
 check-custom: check-custom-macos check-custom-windows
 

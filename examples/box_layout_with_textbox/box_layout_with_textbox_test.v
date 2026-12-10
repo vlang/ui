@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_box_textbox_element(element ui2.Element, id string) ?ui2.Element {
+fn find_box_textbox_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -24,8 +24,8 @@ fn test_box_layout_textbox_updates_status() {
 }
 
 fn test_box_layout_textbox_vml_keeps_percentage_geometry() {
-	root := ui2.element_from_vml_model(box_textbox_vml_source, initial_box_layout_textbox(), ui2.rect(0, 0, box_textbox_width, box_textbox_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(box_textbox_vml_source, initial_box_layout_textbox(), ui.rect(0, 0, box_textbox_width, box_textbox_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	canvas := find_box_textbox_element(root, 'canvas') or { panic('missing canvas') }
 	notes := find_box_textbox_element(root, 'notes') or { panic('missing notes') }
 	assert notes.frame.x == canvas.frame.width / 2

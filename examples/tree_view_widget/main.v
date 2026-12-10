@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const tree_view_widget_width = 460
 const tree_view_widget_height = 360
@@ -29,7 +29,7 @@ pub fn (mut app TreeViewWidgetDemo) select_license() {
 }
 
 fn main() {
-	ui2.run_vml[TreeViewWidgetDemo](
+	ui.run_vml[TreeViewWidgetDemo](
 		source: tree_view_widget_vml_source
 		model:  TreeViewWidgetDemo{}
 		title:  'Tree View'

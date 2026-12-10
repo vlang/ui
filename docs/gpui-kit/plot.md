@@ -7,7 +7,7 @@ module and the cartesian charts of its
 page: `LineChart`, `BarChart` and `AreaChart`. Pie, radar, candlestick and sankey
 charts are not part of this group (the pie and arc generators they need are).
 
-| GPUI Kit | ui2 | Source |
+| GPUI Kit | ui | Source |
 | --- | --- | --- |
 | `ScaleLinear` | `PlotLinearScale`, `plot_linear_scale` | `core/component_plot_scale.v` |
 | `ScaleBand` | `PlotBandScale`, `plot_band_scale` | `core/component_plot_scale.v` |
@@ -31,11 +31,11 @@ pie generator, with a light/dark toggle:
 
 ```sh
 v run examples/gpui_plot/main.v
-v -d ui2_custom_rendering run examples/gpui_plot/main.v
-UI2_PLOT_DARK=1 UI2_PLOT_HOVER=1 v run examples/gpui_plot/main.v  # dark, more charts hovered
+v -d ui_custom_rendering run examples/gpui_plot/main.v
+UI_PLOT_DARK=1 UI_PLOT_HOVER=1 v run examples/gpui_plot/main.v  # dark, more charts hovered
 ```
 
-Everything is drawn with ui2's vector `shape` element, so lines and curves are
+Everything is drawn with ui's vector `shape` element, so lines and curves are
 antialiased paths on every backend (the older `chart()` in `core/chart.v` is kept
 unchanged). Every shape gets a stable id derived from the chart's id, so the
 custom renderer keeps its triangles between frames.
@@ -50,24 +50,24 @@ axis. Draw what they return with `shape`, `view` and `label`.
 
 ```v
 // Values up a plot 200 tall: 0 at the bottom, rounded out to round ticks.
-y := ui2.plot_linear_scale(0, 186, 200, 0).nice(5) // domain 0..200
+y := ui.plot_linear_scale(0, 186, 200, 0).nice(5) // domain 0..200
 y.position(100) // 100.0
 y.invert(50)    // 150.0
 y.ticks(5)      // [0, 50, 100, 150, 200]
 y.with_clamp(true).position(300) // 0.0, the edge
 
 // Categories as bands across 300, d3's padding semantics.
-x := ui2.plot_band_scale(['A', 'B', 'C'], 0, 300).with_padding(0.1, 0.1)
+x := ui.plot_band_scale(['A', 'B', 'C'], 0, 300).with_padding(0.1, 0.1)
 x.bandwidth()   // the width of each band
 x.position('A')? // where band A starts
 x.center_at(2)  // the middle of band C
 x.nearest_index(140) // the band under a pointer
 
 // Evenly spaced points, first and last on the ends (line charts).
-p := ui2.plot_point_scale(['Jan', 'Feb', 'Mar'], 0, 300) // 0, 150, 300
+p := ui.plot_point_scale(['Jan', 'Feb', 'Mar'], 0, 300) // 0, 150, 300
 
 // Colors per key from the theme's chart palette.
-colors := ui2.plot_color_scale(['desktop', 'mobile'], theme)
+colors := ui.plot_color_scale(['desktop', 'mobile'], theme)
 colors.get('mobile')? // the second palette color
 ```
 
@@ -96,7 +96,7 @@ categorical hues in a fixed order validated for color-blind separation, with
 separate steps for light and dark surfaces (`plot_theme_is_dark` decides by the
 background's luminance). `plot_chart_color(theme, i)` is slot `i`;
 `plot_grid_color(theme)` is the recessive hairline of grid lines. Upstream's
-default theme ships five shades of one blue; ui2 has no chart colors in
+default theme ships five shades of one blue; ui has no chart colors in
 `ComponentTheme`, so the palette lives here and widens to hues that stay apart
 when several series share a chart.
 
@@ -110,14 +110,14 @@ how many decimals ticks that far apart need. `PlotFormatFn` is
 
 ```v
 // A bar standing on a baseline at y 180, its tip rounded.
-r := ui2.plot_bar_rect(.bottom, x.position_at(0), x.bandwidth(), 180, y.position(120))
-bar := ui2.shape('bar', r, ui2.plot_rounded_rect_path(ui2.rect(0, 0, r.width, r.height),
-	ui2.plot_tip_corners(.bottom, 4, 180, y.position(120))), ui2.ShapeStyle{ fill: color })
+r := ui.plot_bar_rect(.bottom, x.position_at(0), x.bandwidth(), 180, y.position(120))
+bar := ui.shape('bar', r, ui.plot_rounded_rect_path(ui.rect(0, 0, r.width, r.height),
+	ui.plot_tip_corners(.bottom, 4, 180, y.position(120))), ui.ShapeStyle{ fill: color })
 
 // A smooth line and the area under it.
-line := ui2.plot_line_path(points, .smooth)
-area := ui2.plot_area_path(points, baseline, .smooth)
-layer := ui2.plot_band_area_path(upper_points, lower_points, .linear)
+line := ui.plot_line_path(points, .smooth)
+area := ui.plot_area_path(points, baseline, .smooth)
+layer := ui.plot_band_area_path(upper_points, lower_points, .linear)
 ```
 
 - Bars: `plot_bar_rect(alignment, cross, thickness, base, tip)`,
@@ -149,11 +149,11 @@ layer := ui2.plot_band_area_path(upper_points, lower_points, .linear)
 ### Axes
 
 ```v
-ui2.plot_axis(
+ui.plot_axis(
 	id:          'sales:y'
 	plot:        plot // the plot area in the parent's coordinates
 	orientation: .left
-	ticks:       ui2.plot_linear_ticks(y, 5, ui2.plot_format_compact)
+	ticks:       ui.plot_linear_ticks(y, 5, ui.plot_format_compact)
 	line:        false
 	grid:        true
 	theme:       theme
@@ -185,38 +185,38 @@ The upstream "Custom Bar Chart Implementation", a stacked bar chart from the
 primitives (`custom_bar_chart` in the example):
 
 ```v
-stack := ui2.plot_stack(['desktop', 'mobile'], [desktop, mobile], .none)
-_, top := ui2.plot_stack_extent(stack)
-x := ui2.PlotBandScale{
+stack := ui.plot_stack(['desktop', 'mobile'], [desktop, mobile], .none)
+_, top := ui.plot_stack_extent(stack)
+x := ui.PlotBandScale{
 	domain:        days
 	range_end:     plot.width
 	padding_inner: 0.35
 	padding_outer: 0.2
 }
-y := ui2.plot_linear_scale(0, top, plot.height, 0).nice(4)
+y := ui.plot_linear_scale(0, top, plot.height, 0).nice(4)
 mut children := [
-	ui2.plot_axis(id: 'custom:y', plot: plot, orientation: .left, line: false, grid: true,
-		ticks: ui2.plot_linear_ticks(y, 4, unsafe { nil }), theme: theme)!,
-	ui2.plot_axis(id: 'custom:x', plot: plot, ticks: ui2.plot_band_ticks(x, 1), theme: theme)!,
+	ui.plot_axis(id: 'custom:y', plot: plot, orientation: .left, line: false, grid: true,
+		ticks: ui.plot_linear_ticks(y, 4, unsafe { nil }), theme: theme)!,
+	ui.plot_axis(id: 'custom:x', plot: plot, ticks: ui.plot_band_ticks(x, 1), theme: theme)!,
 ]
-colors := ui2.plot_color_scale(['desktop', 'mobile'], theme)
+colors := ui.plot_color_scale(['desktop', 'mobile'], theme)
 for layer in stack {
 	for i, p in layer.points {
-		r := ui2.plot_bar_rect(.bottom, plot.x + x.position_at(i), x.bandwidth(),
+		r := ui.plot_bar_rect(.bottom, plot.x + x.position_at(i), x.bandwidth(),
 			plot.y + y.position(p.y0), plot.y + y.position(p.y1))
-		children << ui2.shape('custom:bar:${layer.key}:${i}', r, ui2.path_rect(ui2.rect(0, 0,
-			r.width, r.height)), ui2.ShapeStyle{ fill: colors.get(layer.key)? })
+		children << ui.shape('custom:bar:${layer.key}:${i}', r, ui.path_rect(ui.rect(0, 0,
+			r.width, r.height)), ui.ShapeStyle{ fill: colors.get(layer.key)? })
 	}
 }
 ```
 
 ## Charts
 
-The three charts take data as categories and series, the way ui2 components
+The three charts take data as categories and series, the way ui components
 take plain values instead of closures over the application's records:
 
 ```v
-ui2.PlotSeries{
+ui.PlotSeries{
 	key:    'desktop' // identity: ids, color slot, legend toggling
 	name:   'Desktop' // legend and tooltip; defaults to the key
 	values: [186.0, 305, 237] // one per category, NaN for a missing value
@@ -238,7 +238,7 @@ What they share:
   (`value_min`/`value_max`) pin it, and values outside stop at the plot's edge.
   `y_tick_format` (`value_format`) writes the labels; `y_axis_inside`
   (`value_axis_inside`) puts them over the plot.
-- **Theme.** `theme: ui2.component_theme(dark)`; series take the palette by
+- **Theme.** `theme: ui.component_theme(dark)`; series take the palette by
   position, grid lines `plot_grid_color`, text the theme's foregrounds, the
   tooltip card the background, border and popup shadow. `size` picks 10–12
   point tick labels.
@@ -248,27 +248,27 @@ What they share:
   its color slot and its dimmed, struck-through item.
 
 ```v
-if key := ui2.plot_legend_key_from_action('traffic', series, event) {
-	app.hidden = ui2.plot_toggle_hidden(app.hidden, key)
+if key := ui.plot_legend_key_from_action('traffic', series, event) {
+	app.hidden = ui.plot_toggle_hidden(app.hidden, key)
 }
 ```
 
 ### Hover and tooltips
 
-Hover is controlled like everything else in ui2. The chart puts an invisible
+Hover is controlled like everything else in ui. The chart puts an invisible
 hoverable band over each category on top of everything it draws; the
 application decodes their `pointer:enter`/`pointer:leave` events into the
 hovered index and builds the chart with it:
 
 ```v
 fn on_event(event string) {
-	if index := ui2.plot_hover_from_event('traffic', app.hovered, months.len, event) {
+	if index := ui.plot_hover_from_event('traffic', app.hovered, months.len, event) {
 		app.hovered = index // -1 when the pointer leaves
-		ui2.refresh()
+		ui.refresh()
 	}
 }
 
-ui2.line_chart(id: 'traffic', hovered: app.hovered, ...)!
+ui.line_chart(id: 'traffic', hovered: app.hovered, ...)!
 ```
 
 `plot_hover_from_event` rejects other components' actions, forged indexes and
@@ -312,20 +312,20 @@ decorates or one with something drawn over it. It still draws in.
   within 0.3 s of leaving, as when the pointer crosses from one band to the
   next, they glide from where they were; later they appear in place.
 - **`reduce_motion: true`** shows everything in place: no appear, no gliding.
-  ui2 cannot read the system setting, so the application passes it.
+  ui cannot read the system setting, so the application passes it.
 
 ### `line_chart`
 
 ```v
-ui2.line_chart(
+ui.line_chart(
 	id:              'traffic'
-	frame:           ui2.rect(0, 0, 640, 280)
+	frame:           ui.rect(0, 0, 640, 280)
 	categories:      ['Jan', 'Feb', 'Mar', 'Apr']
-	series:          [ui2.PlotSeries{
+	series:          [ui.PlotSeries{
 		key:    'desktop'
 		name:   'Desktop'
 		values: [186.0, 305, 237, 273]
-	}, ui2.PlotSeries{
+	}, ui.PlotSeries{
 		key:    'mobile'
 		name:   'Mobile'
 		values: [80.0, 200, 120, 190]
@@ -349,21 +349,21 @@ pinned axis are not drawn).
 ### `bar_chart`
 
 ```v
-ui2.bar_chart(
+ui.bar_chart(
 	id:            'quarters'
-	frame:         ui2.rect(0, 0, 360, 240)
+	frame:         ui.rect(0, 0, 360, 240)
 	categories:    ['Q1', 'Q2', 'Q3', 'Q4']
-	series:        [ui2.PlotSeries{
+	series:        [ui.PlotSeries{
 		key:    '2024'
 		values: [42000.0, 51000, 47000, 63000]
-	}, ui2.PlotSeries{
+	}, ui.PlotSeries{
 		key:    '2025'
 		values: [48000.0, 57000, 61000, 72000]
 	}]
 	layout:        .grouped // .stacked, .expand
 	alignment:     .bottom // .top, .left (horizontal), .right
 	value_labels:  true
-	value_format:  fn (v f64) string { return '$' + ui2.plot_format_compact(v) }
+	value_format:  fn (v f64) string { return '$' + ui.plot_format_compact(v) }
 	hovered:       app.hovered
 	theme:         theme
 )!
@@ -389,15 +389,15 @@ ui2.bar_chart(
 ### `area_chart`
 
 ```v
-ui2.area_chart(
+ui.area_chart(
 	id:            'signups'
-	frame:         ui2.rect(0, 0, 640, 260)
+	frame:         ui.rect(0, 0, 640, 260)
 	categories:    months
 	series:        plans
 	layout:        .stacked // .overlap (default), .expand
 	gradient:      true
 	fill_opacity:  0.5
-	y_tick_format: ui2.plot_format_compact
+	y_tick_format: ui.plot_format_compact
 	legend:        .top
 	hovered:       app.hovered
 	theme:         theme
@@ -439,16 +439,16 @@ curves, NaN gaps in lines, and `bar_chart_bars`.
 
 Omitted, with the reason:
 
-- **Closures over records** (`x(|d| ...)`, `y(|d| ...)`): ui2 components take
+- **Closures over records** (`x(|d| ...)`, `y(|d| ...)`): ui components take
   plain values, so data is categories and `PlotSeries` values.
 - **A tooltip that follows the cursor**, and `Plot::tooltip_state` hit-testing
-  of arbitrary positions: ui2 reports where the pointer entered a hoverable
+  of arbitrary positions: ui reports where the pointer entered a hoverable
   element, not where it moves within it, so hover is per category band and the
   card is anchored to the hovered marks.
 - **`tooltip_content`** (an arbitrary element as the card's content) and
   `plain_row`: the card is built from the title and rows; a stacked chart adds
   its total row itself.
-- **The fade of the hover overlay**: ui2 can fade a box's fill but not an
+- **The fade of the hover overlay**: ui can fade a box's fill but not an
   element with its children; the marks appear in place and then glide.
 - **`PlotAppearScope`**: a chart's appear is kept by the animation system for
   as long as the application runs, so a chart in a virtual list does not draw in
@@ -460,7 +460,7 @@ Omitted, with the reason:
   leaves headroom above the data whenever the top value is not itself round.
   Pinned domains are not padded.
 - **Evenly spaced pixel ticks**: upstream spaces `y_tick_count` ticks evenly
-  from the baseline to the top and labels whatever value falls there; ui2 puts
+  from the baseline to the top and labels whatever value falls there; ui puts
   about that many ticks on round values (d3's tick algorithm), so labels read
   0, 50, 100 rather than 0, 77.5, 155.
 - **Path caching**: the custom renderer already caches a shape's triangles by
@@ -498,7 +498,7 @@ pad-angle arcs and stack offsets follow d3's published definitions.
 
 ```sh
 v test core/component_plot_test.v
-v -d ui2_custom_rendering test core/component_plot_test.v
+v -d ui_custom_rendering test core/component_plot_test.v
 v run examples/gpui_plot/main.v
-v -d ui2_custom_rendering run examples/gpui_plot/main.v
+v -d ui_custom_rendering run examples/gpui_plot/main.v
 ```

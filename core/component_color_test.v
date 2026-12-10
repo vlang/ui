@@ -3,7 +3,7 @@
 // the translucent-only alpha case come from GPUI Kit's color picker tests
 // (Longbridge, copyright 2024 - 2026); the other tests are new. See
 // third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 

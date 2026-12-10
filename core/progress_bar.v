@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // ProgressBarConfig describes a horizontal, display-only progress indicator.
 // Its value follows Kivy's ProgressBar semantics: it is clamped between zero

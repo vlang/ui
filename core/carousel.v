@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -109,7 +109,7 @@ fn carousel_abs(value f64) f64 {
 	return if value < 0 { -value } else { value }
 }
 
-// carousel_index_after_swipe resolves a completed drag in UI2's top-left
+// carousel_index_after_swipe resolves a completed drag in UI's top-left
 // coordinate system. Crossing min_move (a fraction of a slide's step) advances
 // one position in the configured direction.
 pub fn carousel_index_after_swipe(config CarouselConfig, delta_x f64, delta_y f64) !int {

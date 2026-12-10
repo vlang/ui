@@ -12,7 +12,7 @@ fn macos_configure_custom_window() bool {
 	if macos_custom_window_is_nil(window) {
 		return false
 	}
-	// Borderless NSWindows normally refuse to become key windows. UI2 creates a
+	// Borderless NSWindows normally refuse to become key windows. UI creates a
 	// small NSWindow subclass, so add the capability before dropping its frame.
 	window_class := macos.get_class('UI2Window')
 	if !macos_custom_window_is_nil(window_class) {

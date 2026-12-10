@@ -1,8 +1,8 @@
 // vfmt off
 // NSAlert only needs the Objective-C runtime bridge, so unlike the AppKit view
-// backend in macos/ this file stays outside the ui2_custom_rendering switch:
+// backend in macos/ this file stays outside the ui_custom_rendering switch:
 // custom-rendered macOS windows get the same system alert.
-module ui2
+module ui
 
 import macos
 

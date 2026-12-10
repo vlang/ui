@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const dynamic_layout_width = 640
 const dynamic_layout_height = 420
@@ -86,7 +86,7 @@ pub fn (mut app DynamicLayoutDemo) rename(id int) {
 }
 
 fn main() {
-	ui2.run_vml[DynamicLayoutDemo](
+	ui.run_vml[DynamicLayoutDemo](
 		source: dynamic_layout_vml_source
 		model:  initial_dynamic_layout()
 		title:  'Dynamic Layout'

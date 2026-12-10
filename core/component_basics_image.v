@@ -1,9 +1,9 @@
-module ui2
+module ui
 
 import math
 import os
 
-// image_box is GPUI Kit's img() on top of ui2's image element: object fit,
+// image_box is GPUI Kit's img() on top of ui's image element: object fit,
 // rounded and circular corners, a border, a selected ring for gallery
 // thumbnails, and loading and fallback states that keep the image's box.
 //
@@ -12,8 +12,8 @@ import os
 // frame), so image_box works out the rectangle the image covers itself, from
 // its natural size, and hands the backend a frame of exactly the image's
 // shape. A fit that crops (cover, or none on a large image) puts the image in
-// an id-less Scroll element, the one ui2 element that clips, with nothing to
-// scroll. ui2 views do not clip their children to rounded corners on every
+// an id-less Scroll element, the one ui element that clips, with nothing to
+// scroll. ui views do not clip their children to rounded corners on every
 // renderer either, so rounded corners are painted over with the color around
 // the image (`backdrop`).
 

@@ -4,9 +4,9 @@
 // follows list/cache.rs: sections without rows are hidden with their header
 // and footer, and Up and Down skip headers, separators and disabled rows and
 // wrap around from the last row to the first. The item model, layout,
-// selection with modifiers, virtualization and rendering are new UI2 code.
+// selection with modifiers, virtualization and rendering are new UI code.
 // See third_party/gpui-kit.
-module ui2
+module ui
 
 import encoding.hex
 import math
@@ -86,7 +86,7 @@ pub:
 	hovered  string   // The row under the pointer.
 }
 
-// ListModifiers are the modifier keys held during a click. ui2's pointer
+// ListModifiers are the modifier keys held during a click. ui's pointer
 // events do not carry them, so the application supplies them
 // (list_held_modifiers for a click, list_modifiers for a key) or offers its own
 // way to toggle and extend.

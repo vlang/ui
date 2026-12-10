@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_toggle_button_constructor_keeps_both_visual_states() {
 	el := toggle_button(

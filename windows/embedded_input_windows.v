@@ -1,6 +1,6 @@
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 	import sokol.sapp
 
 	pub fn blur_embedded_textbox() { dismiss_keyboard() }

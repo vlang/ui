@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_anchor_layout_centers_children_inside_asymmetric_padding() {
 	config := AnchorLayoutConfig{

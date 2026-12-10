@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 import strconv
@@ -494,7 +494,7 @@ pub fn dock_layout_retain(layout DockLayout, known []string) DockLayout {
 
 // ── Saving and restoring ────────────────────────────────────────────
 
-const dock_layout_format = 'ui2-dock 1'
+const dock_layout_format = 'ui-dock 1'
 
 fn dock_escape(id string) string {
 	mut out := []u8{cap: id.len}
@@ -600,7 +600,7 @@ pub fn dock_layout_encode(layout DockLayout) string {
 pub fn dock_layout_decode(text string) !DockLayout {
 	lines := text.split_into_lines().map(it.trim_space()).filter(it.len > 0)
 	if lines.len == 0 || lines[0] != dock_layout_format {
-		return error('dock layout: not a ui2 dock layout')
+		return error('dock layout: not a ui dock layout')
 	}
 	mut layout := DockLayout{}
 	mut seen := map[string]bool{}

@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const custom_window_width = 440
 const custom_window_height = 210
@@ -24,7 +24,7 @@ fn (mut app CustomWindowDemo) prepare_window() {
 	if !app.window_ready {
 		app.window_ready = configure_custom_window()
 		if !app.window_ready {
-			ui2.request_refresh()
+			ui.request_refresh()
 		}
 	}
 	app.transparent_screen = custom_window_uses_transparent_screen()
@@ -65,12 +65,12 @@ fn custom_window_pointer(raw string) ?(string, string) {
 	return parts[1], parts[2]
 }
 
-fn build_custom_window_screen() ui2.Element {
+fn build_custom_window_screen() ui.Element {
 	mut state := unsafe { custom_window_state }
 	state.prepare_window()
-	return ui2.element_from_vml_model(custom_window_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(custom_window_vml_source, *state, ui.bounds()) or {
 		eprintln('custom-window VML failed: ${err}')
-		ui2.screen(0x0f172a, [])
+		ui.screen(0x0f172a, [])
 	}
 }
 
@@ -81,7 +81,7 @@ fn handle_custom_window_event(event string) {
 		'decrement' { state.remove_completed() }
 		'reset' { state.reset() }
 		'close' {
-			ui2.quit()
+			ui.quit()
 			return
 		}
 		else {
@@ -91,9 +91,9 @@ fn handle_custom_window_event(event string) {
 			}
 		}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
-	ui2.run_window('ui2 custom window', custom_window_width, custom_window_height, build_custom_window_screen, handle_custom_window_event)
+	ui.run_window('ui custom window', custom_window_width, custom_window_height, build_custom_window_screen, handle_custom_window_event)
 }

@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const accent_color_width = 800
 const accent_color_height = 600
@@ -155,7 +155,7 @@ pub fn (mut app AccentColorDemo) toggle_subscribed() {
 	app.subscribed = !app.subscribed
 }
 
-fn accent_track_width(frame ui2.Rect) f64 {
+fn accent_track_width(frame ui.Rect) f64 {
 	return frame.width - 32.0 - track_gutter
 }
 
@@ -176,7 +176,7 @@ fn (mut app AccentColorDemo) handle_event(event string, track_width f64) {
 			app.toggle_subscribed()
 		}
 		'sample_input' {
-			app.sample = ui2.text('sample_input')
+			app.sample = ui.text('sample_input')
 		}
 		else {
 			id, x := accent_pointer(event) or { return }
@@ -193,18 +193,18 @@ fn (mut app AccentColorDemo) handle_event(event string, track_width f64) {
 	}
 }
 
-fn build_accent_color_screen() ui2.Element {
+fn build_accent_color_screen() ui.Element {
 	state := unsafe { accent_color_state }
-	return ui2.element_from_vml_model(accent_color_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(accent_color_vml_source, *state, ui.bounds()) or {
 		eprintln('accent-color VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
 fn handle_accent_color_event(event string) {
 	mut state := unsafe { accent_color_state }
-	state.handle_event(event, accent_track_width(ui2.bounds()))
-	ui2.refresh()
+	state.handle_event(event, accent_track_width(ui.bounds()))
+	ui.refresh()
 }
 
 fn main() {
@@ -212,5 +212,5 @@ fn main() {
 	unsafe {
 		*state = accent_color_demo()
 	}
-	ui2.run_window('Accent Color', accent_color_width, accent_color_height, build_accent_color_screen, handle_accent_color_event)
+	ui.run_window('Accent Color', accent_color_width, accent_color_height, build_accent_color_screen, handle_accent_color_event)
 }

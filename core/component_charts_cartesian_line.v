@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // LineChartConfig describes GPUI Kit's LineChart: one line per series through
 // the categories, with axes, grid lines, a legend, and a crosshair and tooltip

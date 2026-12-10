@@ -34,7 +34,7 @@ pub fn new_window(cfg Config) &WebView {
 	$if macos {
 		return new_native_window(cfg)
 	} $else {
-		panic('ui2.webview is currently available only on macOS')
+		panic('ui.webview is currently available only on macOS')
 	}
 }
 

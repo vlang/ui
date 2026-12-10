@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_treeview_element(element ui2.Element, id string) ?ui2.Element {
+fn find_treeview_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -30,8 +30,8 @@ fn test_treeview_expands_nested_folder_and_selects_file() {
 fn test_treeview_vml_builds_indented_native_rows() {
 	mut app := initial_treeview()
 	app.select_node(4)
-	root := ui2.element_from_vml_model(treeview_vml_source, app, ui2.rect(0, 0, treeview_width, treeview_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(treeview_vml_source, app, ui.rect(0, 0, treeview_width, treeview_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	list := find_treeview_element(root, 'tree_list') or { panic('missing tree list') }
 	assert list.children.len == 12
 	assert list.children[0].native_style

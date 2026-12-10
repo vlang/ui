@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const slider_textbox_width = 620
 const slider_textbox_height = 560
@@ -111,27 +111,27 @@ fn (mut app SliderTextboxDemo) reset() {
 
 fn (mut app SliderTextboxDemo) handle_event(event string) {
 	match event {
-		'horizontal_input' { app.apply_horizontal_text(ui2.text('horizontal_input')) }
-		'vertical_input' { app.apply_vertical_text(ui2.text('vertical_input')) }
-		'horizontal_slider' { app.set_horizontal(int(ui2.slider_value('horizontal_slider'))) }
-		'vertical_slider' { app.set_vertical(int(ui2.slider_value('vertical_slider'))) }
+		'horizontal_input' { app.apply_horizontal_text(ui.text('horizontal_input')) }
+		'vertical_input' { app.apply_vertical_text(ui.text('vertical_input')) }
+		'horizontal_slider' { app.set_horizontal(int(ui.slider_value('horizontal_slider'))) }
+		'vertical_slider' { app.set_vertical(int(ui.slider_value('vertical_slider'))) }
 		'reset' { app.reset() }
 		else {}
 	}
 }
 
-fn build_slider_textbox_screen() ui2.Element {
+fn build_slider_textbox_screen() ui.Element {
 	state := unsafe { slider_textbox_state }
-	return ui2.element_from_vml_model(slider_textbox_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(slider_textbox_vml_source, *state, ui.bounds()) or {
 		eprintln('slider-textbox VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
 fn handle_slider_textbox_event(event string) {
 	mut state := unsafe { slider_textbox_state }
 	state.handle_event(event)
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
@@ -139,5 +139,5 @@ fn main() {
 	unsafe {
 		*state = slider_textbox_demo()
 	}
-	ui2.run_window('Slider & Textbox', slider_textbox_width, slider_textbox_height, build_slider_textbox_screen, handle_slider_textbox_event)
+	ui.run_window('Slider & Textbox', slider_textbox_width, slider_textbox_height, build_slider_textbox_screen, handle_slider_textbox_event)
 }

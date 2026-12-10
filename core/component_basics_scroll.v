@@ -1,11 +1,11 @@
-module ui2
+module ui
 
 import math
 
-// scrollable is GPUI Kit's Scrollable on top of ui2's Scroll element: either
+// scrollable is GPUI Kit's Scrollable on top of ui's Scroll element: either
 // axis or both, a padded content box that can stack its children in a column
 // or a row, a border, and the scrollbar kept on screen or shown while
-// scrolling. ScrollMetrics turns a position (ui2.scroll_offset and
+// scrolling. ScrollMetrics turns a position (ui.scroll_offset and
 // scroll_horizontal_offset, read in on_scroll) into where it stands, the
 // offset that reveals some content, a page or a key press further on, or the
 // end of a growing chat. scrollbar is a themed scrollbar of the application's

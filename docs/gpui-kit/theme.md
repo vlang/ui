@@ -47,24 +47,24 @@ logic.
 
 ```v
 import os
-import ui2
+import ui
 
 struct App {
 mut:
-	registry ui2.ComponentThemeRegistry
+	registry ui.ComponentThemeRegistry
 	theme    string                 = 'Catppuccin'
-	mode     ui2.ComponentThemeMode = .system
+	mode     ui.ComponentThemeMode = .system
 }
 
 const app = &App{}
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	variant := app.registry.resolve(app.theme, app.mode)
 	theme := variant.theme
-	return ui2.screen(theme.background, [
-		ui2.view('page', ui2.rect(0, 0, 800, 600), variant.background_box(), [
-			ui2.view('card', ui2.rect(24, 24, 360, 160), variant.card_box(10), [
-				ui2.styled_button(id: 'save', frame: ui2.rect(16, 16, 96, 32),
+	return ui.screen(theme.background, [
+		ui.view('page', ui.rect(0, 0, 800, 600), variant.background_box(), [
+			ui.view('card', ui.rect(24, 24, 360, 160), variant.card_box(10), [
+				ui.styled_button(id: 'save', frame: ui.rect(16, 16, 96, 32),
 					label: 'Save', variant: .primary, theme: theme) or { panic(err) },
 			]),
 		]),
@@ -73,18 +73,18 @@ fn build() ui2.Element {
 
 fn main() {
 	mut state := unsafe { app }
-	state.registry = ui2.component_theme_registry()
+	state.registry = ui.component_theme_registry()
 	// A theme file in GPUI Kit's format, read from disk or embedded.
 	state.registry.load_json(os.read_file('themes/harbor.json') or { '' }) or {
 		eprintln(err)
 	}
-	ui2.run_window('Themed', 800, 600, build, fn (event string) {})
+	ui.run_window('Themed', 800, 600, build, fn (event string) {})
 }
 ```
 
 Switching is the application's: `app.theme = 'Solarized'`, `app.mode = .dark`,
 or `app.theme = app.registry.cycle(app.theme, 1)` for a next-theme command,
-then `ui2.refresh()`. Persist `app.theme` and `app.mode.str()`;
+then `ui.refresh()`. Persist `app.theme` and `app.mode.str()`;
 `component_theme_mode_from_name` reads the mode back.
 
 ## Theme files
@@ -142,7 +142,7 @@ upstream's format (the files in its `themes/` directory load unchanged):
 
 GPUI Kit reads hex, palette names and two-stop gradients with a `deg` angle or
 a `to` direction. The rgb()/hsl() functions, `turn`/`rad`/`grad` angles and
-gradients of three or more stops are ui2 additions. Gradient angles follow
+gradients of three or more stops are ui additions. Gradient angles follow
 CSS (0 points up, the default runs to the bottom) and are converted to
 `Gradient.angle` (0 runs left to right, 90 down); stops without a position
 are spread evenly, as in CSS. `component_theme_palette_color(name, scale)`
@@ -189,12 +189,12 @@ carries the gradient. Surfaces that opt in read the token:
 
 ```v
 variant := registry.resolve(name, mode)
-page := ui2.view('page', frame, variant.background_box(), children) // `background`
-card := ui2.view('card', frame, variant.card_box(10), body) // group_box, popover, background
-bar := ui2.view('bar', frame, variant.token_or('title_bar.background', variant.theme.muted).box(0), [])
-hero := ui2.view('hero', frame, ui2.BoxStyle{
+page := ui.view('page', frame, variant.background_box(), children) // `background`
+card := ui.view('card', frame, variant.card_box(10), body) // group_box, popover, background
+bar := ui.view('bar', frame, variant.token_or('title_bar.background', variant.theme.muted).box(0), [])
+hero := ui.view('hero', frame, ui.BoxStyle{
 	gradient: variant.gradient('primary.background') or {
-		ui2.component_theme_accent_gradient(variant.theme)
+		ui.component_theme_accent_gradient(variant.theme)
 	}
 	radius: 12
 }, [])
@@ -233,7 +233,7 @@ unknown); `component_theme_mode_is_dark(mode, appearance)` is the pure rule.
 | macOS (AppKit and custom renderer) | `AppleInterfaceStyle` in the global defaults: "Dark" while dark, also when switching automatically |
 | iOS | `UITraitCollection.currentTraitCollection.userInterfaceStyle` (iOS 13+) |
 | Windows | `AppsUseLightTheme` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize` |
-| Linux and the BSDs | Only a `GTK_THEME` ending in `:dark` or `-dark`; otherwise unknown. The desktop color scheme lives in the XDG settings portal (`org.freedesktop.appearance`, D-Bus), which ui2 does not speak. |
+| Linux and the BSDs | Only a `GTK_THEME` ending in `:dark` or `-dark`; otherwise unknown. The desktop color scheme lives in the XDG settings portal (`org.freedesktop.appearance`, D-Bus), which ui does not speak. |
 | Android | Unknown |
 
 No backend reports appearance changes, so an application following the
@@ -249,7 +249,7 @@ authors'.
 
 | Set | Variants | Source |
 | --- | --- | --- |
-| Default | Default Light, Default Dark | ui2's `component_theme(false/true)` |
+| Default | Default Light, Default Dark | ui's `component_theme(false/true)` |
 | Neutral | Neutral Light, Neutral Dark | Upstream's own Default (`default-theme.json`, shadcn's neutral palette), renamed |
 | Aurora | Aurora Light | `themes/aurora.json` (Longbridge), with gradients |
 | Ayu | Ayu Light, Ayu Dark | `themes/ayu.json` (Zed Industries' Ayu) |
@@ -306,7 +306,7 @@ Upstream ships twenty-one theme files; all of them (38 themes, with their
 
 ## GPUI Kit features
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | `ThemeRegistry` global with `themes()`, `sorted_themes()` | A `ComponentThemeRegistry` value; `sets()`/`names()` keep Default first and registration order |
 | Themes looked up by a variant's name ("Ayu Light") | `find`, `variant` |
@@ -317,14 +317,14 @@ Upstream ships twenty-one theme files; all of them (38 themes, with their
 | `sync_system_appearance` / `WindowAppearance` | `system_appearance()` and `.system`; no change notification, so poll |
 | `ThemeConfig`: `name`, `mode`, `is_default`, `colors` | Read |
 | `radius`, `radius.lg`, `shadow` | Read onto the variant; `card_box` honours `shadow`. Components keep their `component_metrics` radii, since `ComponentTheme` has no radius. |
-| `font.size`, `font.family`, `mono_font.*` | Omitted: ui2 components size text from `ComponentSize`, and fonts are per `TextStyle` |
-| `highlight` (syntax theme) | Omitted: no ui2 component takes a syntax theme yet |
+| `font.size`, `font.family`, `mono_font.*` | Omitted: ui components size text from `ComponentSize`, and fonts are per `TextStyle` |
+| `highlight` (syntax theme) | Omitted: no ui component takes a syntax theme yet |
 | ~130 `ThemeColor` fields with fallbacks | Thirteen drive `ComponentTheme` (table above); every other key is kept as written in `tokens`, without upstream's fallback chain |
 | Alpha caps on `list.active`, `table.active`, `selection` | Not applied: those tokens do not feed components, and are kept as written |
 | Hex and Tailwind palette colors | Implemented, plus CSS rgb()/hsl() |
 | Gradient tokens (`ThemeToken.color` + `.background`) | `ComponentThemeToken.color` + `.gradient`; more than two stops and more angle units accepted |
 | Components rendering gradient tokens | Omitted for components: `ComponentTheme` is solid. Surfaces use `token.box`, `background_box`, `card_box`; gradient buttons are `button_view`s. |
-| `SemanticThemeConfig` (radius, spacing, typography, shadow scales) | Omitted: ui2 has `component_metrics` per size instead |
+| `SemanticThemeConfig` (radius, spacing, typography, shadow scales) | Omitted: ui has `component_metrics` per size instead |
 | Bundled theme files | Seven sets bundled (above); the others load from JSON |
 
 ## Platform notes
@@ -346,8 +346,8 @@ of the `gpui_theme` studio above.
 
 ```sh
 v test core/component_theme_registry_test.v
-v -d ui2_custom_rendering test core/component_theme_registry_test.v
+v -d ui_custom_rendering test core/component_theme_registry_test.v
 v run examples/gpui_theme/main.v
-v -d ui2_custom_rendering run examples/gpui_theme/main.v
+v -d ui_custom_rendering run examples/gpui_theme/main.v
 GPUI_THEME=Sunset GPUI_THEME_MODE=dark v run examples/gpui_theme/main.v
 ```

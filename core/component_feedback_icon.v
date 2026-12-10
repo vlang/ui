@@ -1,8 +1,8 @@
-module ui2
+module ui
 
 import math
 
-// IconName lists GPUI Kit's Lucide icon names that have a counterpart every ui2
+// IconName lists GPUI Kit's Lucide icon names that have a counterpart every ui
 // backend can draw: an SF Symbol on AppKit and UIKit that core/symbols.v also maps
 // to a Material Icons glyph of the same meaning for the other renderers. The
 // first group is from GPUI's default component set, the second from the wider
@@ -202,7 +202,7 @@ pub:
 
 // named_icon draws a named icon as a symbol image tinted with its color. The
 // returned image is the icon's square, centered in frame. GPUI's Icon also
-// takes SVG paths and bytes; ui2 draws arbitrary files with image().
+// takes SVG paths and bytes; ui draws arbitrary files with image().
 pub fn named_icon(config IconConfig) !Element {
 	component_validate_frame(config.frame)!
 	feedback_validate_length('icon size', config.pixel_size)!

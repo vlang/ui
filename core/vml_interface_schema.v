@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Interface fields are part of the declared contract, even when a Repeater's
 // collection is empty. Do not select fields from a zero interface: it has no

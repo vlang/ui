@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Adapted from gpui-kit crates/base/src/pagination.rs. The controlled state
 // and page-window algorithm are ported to V; rendering, bounded allocation,
-// and action decoding are new UI2 implementations. See third_party/gpui-kit.
-module ui2
+// and action decoding are new UI implementations. See third_party/gpui-kit.
+module ui
 
 import math
 

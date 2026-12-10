@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // menu_bar_from_vml loads a standalone Menu or MenuBar document. It returns a
 // declaration without installing native menus; pass the result to set_menu_bar.

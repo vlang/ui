@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn box_test_child(id string, width f64, height f64) Element {
 	return view(id, rect(0, 0, width, height), BoxStyle{}, [])

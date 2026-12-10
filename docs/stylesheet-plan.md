@@ -1,4 +1,4 @@
-# ui2 Stylesheet Plan (`vss`)
+# ui Stylesheet Plan (`vss`)
 
 Familiar to QSS + CSS users, better than both, typed for V.
 
@@ -168,6 +168,6 @@ which authored them.
   `BoxStyle`/`TextStyle`.
 - Negative tests: bad property, bad unit, unknown pseudo → error, never silent.
 - Example builds with `-cc tcc -no-retry-compilation` and clang;
-  native + `-d ui2_custom_rendering`.
+  native + `-d ui_custom_rendering`.
 - `v fmt -w` on every touched V file, `v fmt -l` clean, full `git diff`
   review before commit (coreutils `testfmt` gate pattern).

@@ -2,7 +2,7 @@
 // there is no platform dictation service to call. Applications dictate there
 // with their own SpeechRecognizer, such as one wrapping a local model or a
 // cloud service, and feed it audio through SpeechSession.push_audio.
-module ui2
+module ui
 
 fn native_speech_name() string {
 	return 'none'

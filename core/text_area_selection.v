@@ -1,5 +1,5 @@
 @[has_globals]
-module ui2
+module ui
 
 // TextAreaSelectionRange is stored in UTF-16 code units to match the native
 // NSTextView, UITextView, Win32 and Qt text-control APIs.

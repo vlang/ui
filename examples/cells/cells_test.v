@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_cells_element(element ui2.Element, id string) ?ui2.Element {
+fn find_cells_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -43,8 +43,8 @@ fn test_cells_edit_recalculates_dependent_formula() {
 
 fn test_cells_vml_builds_keyed_native_spreadsheet_cells() {
 	app := initial_cells()
-	root := ui2.element_from_vml_model(cells_vml_source, app, ui2.rect(0, 0, cells_width, cells_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(cells_vml_source, app, ui.rect(0, 0, cells_width, cells_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	sheet := find_cells_element(root, 'sheet') or { panic('missing sheet') }
 	assert sheet.children.len == 42
 	first_cell := sheet.children[12]

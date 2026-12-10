@@ -1,5 +1,5 @@
 @[has_globals]
-module ui2
+module ui
 
 fn test_menu_bar_hidden_round_trips() {
 	assert !menu_bar_hidden()

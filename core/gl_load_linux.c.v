@@ -1,6 +1,6 @@
-module ui2
+module ui
 
-$if !ui2_headless ? {
+$if !ui_headless ? {
 	#flag linux -D_GNU_SOURCE
 	$if sokol_wayland ? {
 		#flag linux -DUI2_EGL_WAYLAND

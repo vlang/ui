@@ -4,7 +4,7 @@
 // test_speech_phrase_spacing_and_resets come from the tests of gpui-kit
 // crates/component/src/speech/system/macos.rs; the other tests are new. See
 // third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn accordion_test_items(count int) []AccordionItem {
 	mut items := []AccordionItem{cap: count}

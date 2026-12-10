@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const showcase_width = 900
 const showcase_height = 640
@@ -11,10 +11,10 @@ pub mut:
 }
 
 fn main() {
-	ui2.run_vml[ShowcaseApp](
+	ui.run_vml[ShowcaseApp](
 		source: showcase_vml_source
 		model:  ShowcaseApp{}
-		title:  'UI2 Widget Showcase'
+		title:  'UI Widget Showcase'
 		width:  showcase_width
 		height: showcase_height
 	) or { panic(err) }

@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const carousel_width = 460
 const carousel_height = 340
@@ -12,15 +12,15 @@ pub mut:
 }
 
 pub fn (mut app CarouselDemo) previous() {
-	app.index = ui2.carousel_previous(app.index, 3, true)
+	app.index = ui.carousel_previous(app.index, 3, true)
 }
 
 pub fn (mut app CarouselDemo) next() {
-	app.index = ui2.carousel_next(app.index, 3, true)
+	app.index = ui.carousel_next(app.index, 3, true)
 }
 
 fn main() {
-	ui2.run_vml[CarouselDemo](
+	ui.run_vml[CarouselDemo](
 		source: carousel_vml_source
 		model:  CarouselDemo{}
 		title:  'Carousel'

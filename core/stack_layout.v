@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 pub enum StackOrientation {
 	left_to_right_top_to_bottom

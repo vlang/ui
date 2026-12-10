@@ -1,10 +1,10 @@
 // The X11 and Wayland desktops have no single file-dialog API. zenity and
 // kdialog — the dialogs GNOME and KDE draw for their own apps, on Linux and
-// the BSDs alike — are driven instead, which keeps every ui2 binary free of
+// the BSDs alike — are driven instead, which keeps every ui binary free of
 // whole GTK or Qt. The _nix file suffix keeps the file out of Windows builds
 // only, so the desktop scope is spelled out: macOS and iOS have their own
 // bridge files, and Android the default fallback.
-module ui2
+module ui
 
 $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
 	import os
@@ -39,7 +39,7 @@ $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
 			else { []string{} }
 		}
 		if dialog.len == 0 {
-			eprintln('ui2: no native file dialog is available')
+			eprintln('ui: no native file dialog is available')
 			return []string{}
 		}
 		// The selected paths arrive on stdout; the tools' chatty GTK warnings

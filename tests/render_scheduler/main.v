@@ -3,7 +3,7 @@ module main
 
 import os
 import time
-import ui2
+import ui
 
 __global g_acceptance_started = false
 __global g_acceptance_sample_seconds = 30
@@ -11,7 +11,7 @@ __global g_acceptance_interactive = false
 __global g_acceptance_message = 'Static scene — waiting for worker'
 __global g_acceptance_worker_builds = 0
 __global g_acceptance_verify_reentrant = false
-__global g_acceptance_dispatcher = ui2.UiDispatcher{}
+__global g_acceptance_dispatcher = ui.UiDispatcher{}
 __global g_acceptance_completion_built = false
 __global g_acceptance_lifecycle = false
 
@@ -29,13 +29,13 @@ fn main() {
 			else {}
 		}
 	}
-	ui2.run_window('UI2 renderer scheduler acceptance', 640, 480, build, event)
+	ui.run_window('UI renderer scheduler acceptance', 640, 480, build, event)
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	if !g_acceptance_started {
 		g_acceptance_started = true
-		g_acceptance_dispatcher = ui2.ui_dispatcher()
+		g_acceptance_dispatcher = ui.ui_dispatcher()
 		if !g_acceptance_interactive {
 			spawn acceptance(g_acceptance_dispatcher, g_acceptance_sample_seconds,
 				g_acceptance_lifecycle)
@@ -51,45 +51,45 @@ fn build() ui2.Element {
 		if g_acceptance_worker_builds == 1 {
 			// A request issued while the current generation is being built must
 			// survive its acknowledgement and produce one subsequent build.
-			ui2.request_refresh()
+			ui.request_refresh()
 		}
 	}
-	style := ui2.TextStyle{ size: 14, color: 0x243247 }
-	box := ui2.BoxStyle{ bg: 0xe2e8f0, radius: 6 }
-	mut rows := []ui2.Element{}
+	style := ui.TextStyle{ size: 14, color: 0x243247 }
+	box := ui.BoxStyle{ bg: 0xe2e8f0, radius: 6 }
+	mut rows := []ui.Element{}
 	for i in 0 .. 30 {
-		rows << ui2.label('row-${i}', 'Scroll row ${i + 1}', ui2.rect(8, i * 26, 240, 24), style)
+		rows << ui.label('row-${i}', 'Scroll row ${i + 1}', ui.rect(8, i * 26, 240, 24), style)
 	}
-	return ui2.screen(0xf8fafc, [
-		ui2.label('heading', 'Renderer scheduler acceptance', ui2.rect(24, 16, 590, 28),
-			ui2.TextStyle{ size: 20, color: 0x0f172a }),
-		ui2.with_tooltip(ui2.label('status', g_acceptance_message, ui2.rect(24, 52, 590, 28), style),
+	return ui.screen(0xf8fafc, [
+		ui.label('heading', 'Renderer scheduler acceptance', ui.rect(24, 16, 590, 28),
+			ui.TextStyle{ size: 20, color: 0x0f172a }),
+		ui.with_tooltip(ui.label('status', g_acceptance_message, ui.rect(24, 52, 590, 28), style),
 			'Tooltip appears after 500 ms with a stationary pointer.'),
-		ui2.text_field('editor', 'Type, select, then refresh', '', ui2.rect(24, 96, 340, 34), box, style, 0),
-		ui2.button('refresh', 'Refresh', ui2.rect(380, 96, 100, 34), box, style),
-		ui2.button('worker', 'Worker', ui2.rect(496, 96, 112, 34), box, style),
-		ui2.button('animate', 'Animate', ui2.rect(24, 148, 112, 34), box, style),
-		ui2.view('moving', ui2.rect(160, 148, 36, 34), ui2.BoxStyle{ bg: 0x2563eb, radius: 6 }, []ui2.Element{}),
-		ui2.scroll('rows', ui2.rect(24, 208, 300, 232), 0xe2e8f0, rows),
-		ui2.label('instructions', 'Hover status for tooltip.\nEdit, select, scroll, resize.\nMinimize and restore.\nContent must stay intact.', ui2.rect(348, 220, 268, 140), ui2.TextStyle{ ...style, lines: 4 }),
+		ui.text_field('editor', 'Type, select, then refresh', '', ui.rect(24, 96, 340, 34), box, style, 0),
+		ui.button('refresh', 'Refresh', ui.rect(380, 96, 100, 34), box, style),
+		ui.button('worker', 'Worker', ui.rect(496, 96, 112, 34), box, style),
+		ui.button('animate', 'Animate', ui.rect(24, 148, 112, 34), box, style),
+		ui.view('moving', ui.rect(160, 148, 36, 34), ui.BoxStyle{ bg: 0x2563eb, radius: 6 }, []ui.Element{}),
+		ui.scroll('rows', ui.rect(24, 208, 300, 232), 0xe2e8f0, rows),
+		ui.label('instructions', 'Hover status for tooltip.\nEdit, select, scroll, resize.\nMinimize and restore.\nContent must stay intact.', ui.rect(348, 220, 268, 140), ui.TextStyle{ ...style, lines: 4 }),
 	])
 }
 
 fn event(id string) {
 	match id {
 		'animate' { start_animation() }
-		'worker' { spawn delayed_update(ui2.ui_dispatcher()) }
-		'refresh' { ui2.refresh() }
+		'worker' { spawn delayed_update(ui.ui_dispatcher()) }
+		'refresh' { ui.refresh() }
 		else {}
 	}
 }
 
 fn start_animation() {
-	ui2.clear_animation('moving')
-	ui2.animation(
+	ui.clear_animation('moving')
+	ui.animation(
 		duration: 0.8
 		x:        280.0
-		on_event: fn (event ui2.AnimationEvent) {
+		on_event: fn (event ui.AnimationEvent) {
 			if event.kind == .complete {
 				// Event callbacks can mutate the model without their own refresh.
 				g_acceptance_message = 'Animation completed'
@@ -98,7 +98,7 @@ fn start_animation() {
 	).start('moving')
 }
 
-fn observe(dispatcher ui2.UiDispatcher) {
+fn observe(dispatcher ui.UiDispatcher) {
 	mut before := dispatcher.stats()
 	for !before.closed {
 		time.sleep(time.second)
@@ -108,18 +108,18 @@ fn observe(dispatcher ui2.UiDispatcher) {
 	}
 }
 
-fn delayed_update(dispatcher ui2.UiDispatcher) {
+fn delayed_update(dispatcher ui.UiDispatcher) {
 	time.sleep(750 * time.millisecond)
 	assert dispatcher.post(fn () {
 		g_acceptance_message = 'Worker delivered on UI thread'
 	})
 }
 
-fn report(phase string, before ui2.RenderStats, after ui2.RenderStats) {
+fn report(phase string, before ui.RenderStats, after ui.RenderStats) {
 	println('${phase}: callbacks=${after.callbacks - before.callbacks} builds=${after.builds - before.builds} draws=${after.draws - before.draws} flushes=${after.flushes - before.flushes} requests=${after.requests - before.requests} coalesced=${after.coalesced - before.coalesced}')
 }
 
-fn acceptance(dispatcher ui2.UiDispatcher, seconds int, lifecycle bool) {
+fn acceptance(dispatcher ui.UiDispatcher, seconds int, lifecycle bool) {
 	// Observe counters directly from the worker: posting an observer callback
 	// would itself invalidate the scene and contaminate the static sample.
 	time.sleep(2 * time.second)
@@ -138,7 +138,7 @@ fn acceptance(dispatcher ui2.UiDispatcher, seconds int, lifecycle bool) {
 		g_acceptance_message = 'Worker delivered on UI thread'
 		g_acceptance_verify_reentrant = true
 		for _ in 0 .. 20 {
-			ui2.request_refresh()
+			ui.request_refresh()
 		}
 	})
 	time.sleep(500 * time.millisecond)
@@ -160,14 +160,14 @@ fn acceptance(dispatcher ui2.UiDispatcher, seconds int, lifecycle bool) {
 	// trailing model update before sampling the return to idle.
 	mut settled := dispatcher.stats()
 	for _ in 0 .. 200 {
-		if ui2.animation_info('moving').status == .completed && !settled.animation_active
+		if ui.animation_info('moving').status == .completed && !settled.animation_active
 			&& !settled.pending {
 			break
 		}
 		time.sleep(20 * time.millisecond)
 		settled = dispatcher.stats()
 	}
-	assert ui2.animation_info('moving').status == .completed
+	assert ui.animation_info('moving').status == .completed
 	assert !settled.animation_active && !settled.pending
 	report('animation', worker_after, settled)
 	assert settled.draws > worker_after.draws
@@ -187,10 +187,10 @@ fn acceptance(dispatcher ui2.UiDispatcher, seconds int, lifecycle bool) {
 		}
 	}
 	assert dispatcher.post(fn [dispatcher] () {
-		assert ui2.animation_info('moving').status == .completed
+		assert ui.animation_info('moving').status == .completed
 		assert g_acceptance_completion_built
 		println('PASS: static, worker, coalescing, reentrant request, animation, return to idle')
-		ui2.quit()
+		ui.quit()
 		assert dispatcher.stats().closed
 		assert !dispatcher.post(fn () {
 			assert false, 'closed window must reject a late worker callback'
@@ -199,7 +199,7 @@ fn acceptance(dispatcher ui2.UiDispatcher, seconds int, lifecycle bool) {
 	})
 }
 
-fn check_lifecycle(dispatcher ui2.UiDispatcher) {
+fn check_lifecycle(dispatcher ui.UiDispatcher) {
 	assert dispatcher.post(fn () {
 		assert schedule_real_window_lifecycle(2000)
 	})

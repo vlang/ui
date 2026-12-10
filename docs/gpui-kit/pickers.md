@@ -7,7 +7,7 @@ The implementation is in `core/component_pickers.v` (options, matching, the shar
 list), `core/component_pickers_select.v`, `core/component_pickers_combobox.v` and
 `core/component_pickers_command.v`. `examples/gpui_pickers/main.v` shows all of
 them with a select and a combobox list open and a command panel mid-search;
-start it with `UI2_PICKERS_PALETTE=1` to open the ⌘K palette at once.
+start it with `UI_PICKERS_PALETTE=1` to open the ⌘K palette at once.
 
 ## Conventions
 
@@ -16,7 +16,7 @@ These follow the [popovers](popovers.md) and [inputs](inputs.md) batches.
 - **Popups are overlays.** A select's popup (`select_popup`), a combobox's list
   (`combobox_popup`) and the modal command palette are drawn on top of the
   window: add them after everything they may cover, as the last children of the
-  screen. Each takes `window` (pass `ui2.bounds()`) and opens from the trigger.
+  screen. Each takes `window` (pass `ui.bounds()`) and opens from the trigger.
   The trigger's `frame` is in its parent's coordinates; when the trigger is not
   a direct child of the screen, also pass its window rectangle as `anchor`.
 - **Controlled state.** The application owns the open state, the highlighted
@@ -26,14 +26,14 @@ These follow the [popovers](popovers.md) and [inputs](inputs.md) batches.
   return none for events that are not the component's, are forged or
   malformed, name a disabled option or one the query hides, or change nothing.
 - **Fields carry their text.** A search field or a combobox field emits its id
-  on every edit; read the text with `ui2.text(id)` and pass it to the matching
+  on every edit; read the text with `ui.text(id)` and pass it to the matching
   function: `select_search`, `combobox_input`, `command_palette_search`. The
   `*_search_id` and `combobox_field_id` helpers return those ids.
 - **After rebuilding.** A step's `focus` names a field to focus once the new
   tree exists (the search field of a select that just opened, the palette's
-  field, the combobox field after a press on its list): call `ui2.refresh()`,
-  then `ui2.focus(step.focus)`. To keep the highlighted row visible after an
-  arrow key, call `ui2.scroll_to_rect(list_id, r.x, r.y, r.width, r.height)`
+  field, the combobox field after a press on its list): call `ui.refresh()`,
+  then `ui.focus(step.focus)`. To keep the highlighted row visible after an
+  arrow key, call `ui.scroll_to_rect(list_id, r.x, r.y, r.width, r.height)`
   with the rectangle from `select_highlight_rect`, `combobox_highlight_rect` or
   `command_palette_highlight_rect` and the id from `select_list_id`,
   `combobox_list_id` or `command_palette_list_id`. Do that after keys and
@@ -50,7 +50,7 @@ These follow the [popovers](popovers.md) and [inputs](inputs.md) batches.
 ### Which keys reach `on_key_event` while a field has focus
 
 Measured on AppKit with a probe that queued key events for a key window whose
-`NSTextField` (with a delegate and an action, as ui2 sets them up) was being
+`NSTextField` (with a delegate and an action, as ui sets them up) was being
 edited; the custom renderer gives every key to `on_key_event` first.
 
 | Key | AppKit | Custom renderer |
@@ -69,7 +69,7 @@ consume Enter first, so it is never handled twice. The gallery passes Tab from
 ## Options and matching
 
 ```v
-ui2.PickerOption{
+ui.PickerOption{
     value:       'go'            // identity: unique, non-empty; what decoders report
     label:       'Go'            // shown and searched (the value when empty)
     description: 'Garbage collected, concurrent' // muted second line
@@ -78,7 +78,7 @@ ui2.PickerOption{
     keywords:    ['golang']      // also searched, not shown
     enabled:     true
 }
-ui2.picker_option('apple', 'Apple') // the short form
+ui.picker_option('apple', 'Apple') // the short form
 ```
 
 Groups appear in the order of their first option, and options keep their order
@@ -112,20 +112,20 @@ as above; with `sort` and a query, groups are ordered by their best match and
 options by score.
 
 Matched characters are marked with a tinted box behind them, like a highlighter
-pen. ui2 cannot style part of a label, and a bold run built from separate labels
+pen. ui cannot style part of a label, and a bold run built from separate labels
 would show gaps where the width estimates are off; a marker forgives that.
 
 ## Select
 
 ```v
-fn language_config(app &App) ui2.SelectConfig {
-    return ui2.SelectConfig{
+fn language_config(app &App) ui.SelectConfig {
+    return ui.SelectConfig{
         id:          'language'
-        frame:       ui2.rect(24, 120, 260, 32) // the trigger
-        window:      ui2.rect(0, 0, ui2.bounds().width, ui2.bounds().height)
+        frame:       ui.rect(24, 120, 260, 32) // the trigger
+        window:      ui.rect(0, 0, ui.bounds().width, ui.bounds().height)
         options:     languages()
         selected:    app.languages      // []string of values
-        state:       app.language_state // ui2.SelectState
+        state:       app.language_state // ui.SelectState
         searchable:  true
         clearable:   true
         placeholder: 'Choose a language'
@@ -134,31 +134,31 @@ fn language_config(app &App) ui2.SelectConfig {
 }
 
 // build: the trigger in place, the popup last.
-children << ui2.select_box(language_config(app))!
+children << ui.select_box(language_config(app))!
 // ...
-children << ui2.select_popup(language_config(app))!
+children << ui.select_popup(language_config(app))!
 
 // on_event:
-if event == ui2.select_search_id('language') {
-    app.apply(ui2.select_search(language_config(app), ui2.text(event)))
-} else if step := ui2.select_update(language_config(app), event) {
+if event == ui.select_search_id('language') {
+    app.apply(ui.select_search(language_config(app), ui.text(event)))
+} else if step := ui.select_update(language_config(app), event) {
     app.apply(step)
 }
 
 // on_key_event, while it is open:
-if step := ui2.select_key(language_config(app), event) {
+if step := ui.select_key(language_config(app), event) {
     if !step.propagate {
-        ui2.consume_key()
+        ui.consume_key()
     }
     app.apply(step)
 }
 
-fn (mut app App) apply(step ui2.SelectStep) {
+fn (mut app App) apply(step ui.SelectStep) {
     app.language_state = step.state
     if step.changed {
         app.languages = step.selected
     }
-    // after ui2.refresh(): focus step.focus when set, and scroll
+    // after ui.refresh(): focus step.focus when set, and scroll
     // select_highlight_rect into view in select_list_id('language').
 }
 ```
@@ -190,7 +190,7 @@ wrapping and skipping disabled options; Page Up and Page Down jump to the ends;
 Enter chooses; Escape closes; Tab closes and propagates. Without a search
 field, Space chooses, Home and End jump to the ends and a letter or digit jumps
 to the next option starting with it; with one, those keys type. A closed select
-takes no keys: ui2's triggers are not keyboard-focusable views, so an
+takes no keys: ui's triggers are not keyboard-focusable views, so an
 application that tracks a focused trigger itself opens it on
 `select_open_key(event)` (Down, Up, Enter or Space).
 
@@ -200,7 +200,7 @@ remove button).
 
 ### Select or `dropdown`?
 
-`ui2.dropdown` is the platform's own pop-up button: NSPopUpButton on macOS, a
+`ui.dropdown` is the platform's own pop-up button: NSPopUpButton on macOS, a
 Win32 combo box, a drawn list in the custom renderer. Use it for a plain list of
 strings when looking native matters more than looking the same everywhere — it
 follows the system's keyboard handling, accessibility and menu look, needs no
@@ -218,36 +218,36 @@ keeps the keyboard focus: arrows move the highlight, Enter picks, Escape closes.
 Picking puts the option's title in the field and commits its value.
 
 ```v
-fn city_config(app &App) ui2.ComboboxConfig {
-    return ui2.ComboboxConfig{
+fn city_config(app &App) ui.ComboboxConfig {
+    return ui.ComboboxConfig{
         id:          'city'
-        frame:       ui2.rect(24, 120, 280, 32)
-        window:      ui2.rect(0, 0, ui2.bounds().width, ui2.bounds().height)
+        frame:       ui.rect(24, 120, 280, 32)
+        window:      ui.rect(0, 0, ui.bounds().width, ui.bounds().height)
         text:        app.city       // what the field holds
         value:       app.city_value // the committed option, '' for none
         options:     cities()
-        state:       app.city_state // ui2.ComboboxState{open, highlight}
+        state:       app.city_state // ui.ComboboxState{open, highlight}
         placeholder: 'Search a city'
         clearable:   true
         theme:       app.theme
     }
 }
 
-children << ui2.combobox(city_config(app))!
+children << ui.combobox(city_config(app))!
 // ...
-children << ui2.combobox_popup(city_config(app))!
+children << ui.combobox_popup(city_config(app))!
 
 // on_event:
-if event == ui2.combobox_field_id('city') {
-    app.apply(ui2.combobox_input(city_config(app), ui2.text(event)))
-} else if step := ui2.combobox_update(city_config(app), event) {
+if event == ui.combobox_field_id('city') {
+    app.apply(ui.combobox_input(city_config(app), ui.text(event)))
+} else if step := ui.combobox_update(city_config(app), event) {
     app.apply(step)
 }
 
-// on_key_event, while ui2.focused_id() == ui2.combobox_field_id('city'):
-if step := ui2.combobox_key(city_config(app), event) { ... }
+// on_key_event, while ui.focused_id() == ui.combobox_field_id('city'):
+if step := ui.combobox_key(city_config(app), event) { ... }
 
-fn (mut app App) apply(step ui2.ComboboxStep) {
+fn (mut app App) apply(step ui.ComboboxStep) {
     app.city = step.text
     app.city_value = step.value
     app.city_state = step.state
@@ -271,7 +271,7 @@ fn (mut app App) apply(step ui2.ComboboxStep) {
   text. That covers what a "creatable" combobox does without a special row.
 - **Loading.** The list is application-driven: set `loading` while results are
   on their way and the list shows a spinner and `loading_text` instead of
-  `empty_text`. The gallery's module search answers after 0.6 s with `ui2.after`
+  `empty_text`. The gallery's module search answers after 0.6 s with `ui.after`
   and ignores stale answers.
 - **Parts.** An optional leading `icon`, the native field (accessibility role
   `combobox`, value `expanded`/`collapsed`), a clear button with `clearable`, and
@@ -289,13 +289,13 @@ Home, End, Left, Right and typing stay with the field.
 ## Command palette
 
 ```v
-fn palette_config(app &App) ui2.CommandPaletteConfig {
-    return ui2.CommandPaletteConfig{
+fn palette_config(app &App) ui.CommandPaletteConfig {
+    return ui.CommandPaletteConfig{
         id:     'palette'
-        window: ui2.rect(0, 0, ui2.bounds().width, ui2.bounds().height)
-        state:  app.palette // ui2.CommandPaletteState{open, query, highlight}
+        window: ui.rect(0, 0, ui.bounds().width, ui.bounds().height)
+        state:  app.palette // ui.CommandPaletteState{open, query, highlight}
         items:  [
-            ui2.CommandPaletteItem{
+            ui.CommandPaletteItem{
                 id:       'open'
                 label:    'Open File…'
                 icon:     'folder'
@@ -310,33 +310,33 @@ fn palette_config(app &App) ui2.CommandPaletteConfig {
     }
 }
 
-children << ui2.command_palette(palette_config(app))! // last
+children << ui.command_palette(palette_config(app))! // last
 
 // on_key_event, first:
-if step := ui2.command_palette_toggle_key(palette_config(app), event) { // ⌘K / Ctrl+K
-    ui2.consume_key()
+if step := ui.command_palette_toggle_key(palette_config(app), event) { // ⌘K / Ctrl+K
+    ui.consume_key()
     app.apply(step)
 } else if app.palette.open {
-    if step := ui2.command_palette_key(palette_config(app), event) {
-        ui2.consume_key()
+    if step := ui.command_palette_key(palette_config(app), event) {
+        ui.consume_key()
         app.apply(step)
     }
 }
 
 // on_event:
-if event == ui2.command_palette_search_id('palette') {
-    app.apply(ui2.command_palette_search(palette_config(app), ui2.text(event)))
-} else if step := ui2.command_palette_update(palette_config(app), event) {
+if event == ui.command_palette_search_id('palette') {
+    app.apply(ui.command_palette_search(palette_config(app), ui.text(event)))
+} else if step := ui.command_palette_update(palette_config(app), event) {
     app.apply(step)
 }
 
-fn (mut app App) apply(step ui2.CommandPaletteStep) {
+fn (mut app App) apply(step ui.CommandPaletteStep) {
     app.palette = step.state
     if step.chosen {
-        app.recent = ui2.command_palette_remember(app.recent, step.item.id, 5)
+        app.recent = ui.command_palette_remember(app.recent, step.item.id, 5)
         app.run(step.item.id)
     }
-    // after ui2.refresh(): focus step.focus (the search field on opening).
+    // after ui.refresh(): focus step.focus (the search field on opening).
 }
 ```
 
@@ -399,7 +399,7 @@ combobox chevron "Show options"/"Hide options".
 
 ### Select
 
-| Upstream | ui2 |
+| Upstream | ui |
 | --- | --- |
 | Items, placeholder, `title_prefix`, `icon`, `cleanable`, sizes, disabled | Implemented (`clearable`). |
 | Searchable with `search_placeholder`, `SelectItem::matches` | Implemented: search field, `match_mode`, `keywords` for extra terms. |
@@ -417,10 +417,10 @@ combobox chevron "Show options"/"Hide options".
 ### Combobox
 
 GPUI Kit's Combobox is a button trigger with a searchable popup that can choose
-several values. The brief for ui2's combobox is the classic autocomplete text
+several values. The brief for ui's combobox is the classic autocomplete text
 field, so the multi-select trigger lives in `select_box(multiple: true)`.
 
-| Upstream | ui2 |
+| Upstream | ui |
 | --- | --- |
 | Searchable list, grouped items, disabled items | Implemented. |
 | `cleanable`, sizes, disabled, placeholder | Implemented (`clearable`). |
@@ -433,12 +433,12 @@ field, so the multi-select trigger lives in `select_box(multiple: true)`.
 
 ### Command
 
-| Upstream | ui2 |
+| Upstream | ui |
 | --- | --- |
 | Items, groups with headings, separators | Implemented; separators are drawn between groups (`separators`). |
 | Label and `keywords` search, groups hiding when empty | Implemented, with fuzzy scoring and match ranges added (substring is available as `match_mode: .substring`). |
 | Icons, `checked`, disabled items | Implemented. |
-| Keybinding hints from Actions | `shortcut` strings rendered by `menu_shortcut_label`: ui2 has no action registry. |
+| Keybinding hints from Actions | `shortcut` strings rendered by `menu_shortcut_label`: ui has no action registry. |
 | `searchable(false)`, `placeholder`, `empty`, `max_h` | `searchable`, `placeholder`, `empty_text`, `max_height`. |
 | `set_loading` | `loading`, `loading_text`. |
 | Keyboard: arrows wrap and skip disabled, Enter, Escape clears a query first | Implemented. |
@@ -464,10 +464,10 @@ matcher, the select, the combobox and all rendering are new code.
 
 ```sh
 v test core/component_pickers_test.v
-v -d ui2_custom_rendering test core/component_pickers_test.v
+v -d ui_custom_rendering test core/component_pickers_test.v
 v run examples/gpui_pickers/main.v
-v -d ui2_custom_rendering run examples/gpui_pickers/main.v
-UI2_PICKERS_PALETTE=1 v run examples/gpui_pickers/main.v
+v -d ui_custom_rendering run examples/gpui_pickers/main.v
+UI_PICKERS_PALETTE=1 v run examples/gpui_pickers/main.v
 ```
 
 The tests cover the matcher (blank queries, case folding beyond ASCII, rune

@@ -3,13 +3,13 @@
 // Adapted from gpui-kit crates/component/src/shimmer.rs. The sweep timing, the
 // spread rules, the layered band geometry and the theme-aware highlight color
 // are ported to V; drawing the band as clipped views over skeleton shapes, the
-// circle and text pulses and the keyframed loops are new UI2 implementations.
+// circle and text pulses and the keyframed loops are new UI implementations.
 // See third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 
-// Upstream paints twelve translucent layers; ui2 colors are opaque, so the band
+// Upstream paints twelve translucent layers; ui colors are opaque, so the band
 // is six nested views stepping from the base color to the highlight.
 const shimmer_layer_count = 6
 

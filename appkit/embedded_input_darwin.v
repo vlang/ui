@@ -1,7 +1,7 @@
 // vfmt off
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 	import macos
 	#include "@VMODROOT/appkit/embedded_input_darwin.h"
 	fn C.ui2_install_embedded_key_monitor(window voidptr, callback fn (voidptr) i32)

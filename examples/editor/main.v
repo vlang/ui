@@ -1,7 +1,7 @@
 module main
 
 import os
-import ui2
+import ui
 
 const editor_width = 900
 const editor_height = 600
@@ -136,7 +136,7 @@ pub fn (mut app EditorDemo) create_file() {
 }
 
 fn main() {
-	ui2.run_vml[EditorDemo](
+	ui.run_vml[EditorDemo](
 		source: editor_vml_source
 		model:  editor_at(os.getwd())
 		title:  'Editor'

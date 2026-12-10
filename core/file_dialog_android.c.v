@@ -1,5 +1,5 @@
 @[has_globals]
-module ui2
+module ui
 
 import os
 import sokol.sapp
@@ -45,7 +45,7 @@ fn android_request_file_dialog(cfg FileDialogConfig, on_done FileDialogDoneFn) {
 	result := os.join_path(dir, 'result.txt')
 	os.rm(result) or {}
 	if C.ui2_android_start_file_picker(voidptr(act), if cfg.multiple { 1 } else { 0 }) == 0 {
-		eprintln('ui2: the file picker could not be opened')
+		eprintln('ui: the file picker could not be opened')
 		on_done([]string{})
 		return
 	}

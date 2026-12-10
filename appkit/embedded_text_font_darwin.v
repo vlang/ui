@@ -1,6 +1,6 @@
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 	import macos
 
 	// AppKit labels and buttons otherwise always use the system face. A declared
@@ -18,7 +18,7 @@ $if !ui2_custom_rendering ? {
 			}
 			.button {
 				macos.msg_void1(native, 'setFont:', native_text_style_font(style))
-				// UI2 also installs an attributed title whose font is the system face.
+				// UI also installs an attributed title whose font is the system face.
 				attrs := native_text_attributes(style.color, 0, style.size, family, style.bold,
 					style.italic, style.underline, false, '')
 				attributed := macos.msg_id2(macos.alloc('NSAttributedString'), 'initWithString:attributes:',

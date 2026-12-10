@@ -1,8 +1,8 @@
-// vtest build: macos && ui2_custom_rendering?
+// vtest build: macos && ui_custom_rendering?
 @[has_globals]
-module ui2
+module ui
 
-$if ui2_custom_rendering ? {
+$if ui_custom_rendering ? {
 	import gg
 
 	fn test_embedded_field_selection_uses_the_requested_control_and_rune_offsets() {

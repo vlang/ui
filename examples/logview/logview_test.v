@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_logview_element(element ui2.Element, id string) ?ui2.Element {
+fn find_logview_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -29,8 +29,8 @@ fn test_logview_appends_batches_and_clears() {
 }
 
 fn test_logview_vml_uses_readonly_log_and_native_actions() {
-	root := ui2.element_from_vml_model(logview_vml_source, LogviewDemo{}, ui2.rect(0, 0, logview_width, logview_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(logview_vml_source, LogviewDemo{}, ui.rect(0, 0, logview_width, logview_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 
 	log := find_logview_element(root, 'log') or { panic('missing log area') }
 	assert log.readonly

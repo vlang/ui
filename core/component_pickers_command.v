@@ -5,8 +5,8 @@
 // its heading, the highlight resets to the first enabled item when the query
 // changes, arrows wrap and skip disabled items, and Escape clears a non-empty
 // query before it closes. The fuzzy scoring, recent items, layout and rendering
-// are new UI2 code. See third_party/gpui-kit.
-module ui2
+// are new UI code. See third_party/gpui-kit.
+module ui
 
 import math
 
@@ -51,7 +51,7 @@ pub:
 	// modal shows the palette over the window, at the top center of window,
 	// above a backdrop. Without it the palette is a panel drawn at frame.
 	modal    bool = true
-	window   Rect // Modal: pass ui2.bounds().
+	window   Rect // Modal: pass ui.bounds().
 	frame    Rect // Not modal: the panel, in its parent's coordinates.
 	backdrop DialogBackdrop = .dim
 	width    f64            = 560 // Modal: the palette's width, limited by the window.

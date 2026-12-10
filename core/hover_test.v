@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_parse_pointer_event_reads_actions_with_colons() {
 	event := parse_pointer_event('pointer:enter:card:component:trigger:12.5:-3') or { panic('none') }

@@ -4,8 +4,8 @@
 // follows crates/component/src/menu/popup_menu.rs: arrows skip separators,
 // labels and disabled rows and wrap around, and a row the pointer leaves keeps
 // its highlight when a key has moved it elsewhere. The state model, layout and
-// rendering are new UI2 code. See third_party/gpui-kit.
-module ui2
+// rendering are new UI code. See third_party/gpui-kit.
+module ui
 
 import math
 
@@ -472,7 +472,7 @@ pub:
 	state  DropdownMenuState
 	items  []DropdownMenuItem
 	anchor Rect // The trigger, in window coordinates.
-	window Rect // Pass ui2.bounds().
+	window Rect // Pass ui.bounds().
 	side   PopoverSide  = .bottom
 	align  PopoverAlign = .start
 	offset f64          = 4

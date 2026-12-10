@@ -1,8 +1,8 @@
-module ui2
+module ui
 
 import os
 
-// P0 stylesheet parser: QSS/CSS-familiar selectors with ui2 extensions.
+// P0 stylesheet parser: QSS/CSS-familiar selectors with ui extensions.
 //
 // Parses a stylesheet string (or `.vss` file via load_stylesheet) into a
 // Stylesheet of rules plus variables. Matching and cascading live in

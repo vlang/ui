@@ -2,7 +2,7 @@
 // default microphone.
 //
 // This is plain C, with no Objective-C syntax and no block literals: V may
-// build ui2 with tcc, which has neither, and custom-rendered macOS builds
+// build ui with tcc, which has neither, and custom-rendered macOS builds
 // compile the generated C as Objective-C with ARC. Every object is a void*
 // sent messages through objc_msgSend casts, as vlib/macos does, so ARC never
 // owns one; the ownership below is manual retain and release.

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Languages the code editor knows, their editing rules, and a small tokenizer
 // per language family for syntax highlighting. Everything here is pure: text

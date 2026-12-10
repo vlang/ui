@@ -7,7 +7,7 @@ This group ports GPUI Kit's
 AvatarGroup part of [Avatar](https://github.com/longbridge/gpui-kit/blob/main/website/component/avatar.md)
 (`avatar(AvatarConfig)` already existed).
 
-| GPUI Kit | ui2 | Source |
+| GPUI Kit | ui | Source |
 | --- | --- | --- |
 | `Bubble`, `BubbleContent`, `BubbleReactions` | `bubble(BubbleConfig)`, `bubble_layout`, `bubble_height` | `core/component_chat_bubble.v` |
 | `BubbleGroup` | `bubble_group(BubbleGroupConfig)`, `bubble_group_height` | `core/component_chat_bubble.v` |
@@ -27,7 +27,7 @@ variants, marker styles and avatar groups, with a light/dark toggle:
 
 ```sh
 v run examples/gpui_chat/main.v
-v -d ui2_custom_rendering run examples/gpui_chat/main.v
+v -d ui_custom_rendering run examples/gpui_chat/main.v
 ```
 
 `chat_message` is not called `message` because `message` is a common local
@@ -70,18 +70,18 @@ that name would shadow.
 ## Bubble
 
 ```v
-config := ui2.BubbleConfig{
+config := ui.BubbleConfig{
 	id:           'msg-42'
-	frame:        ui2.rect(16, y, row_width, 0)
+	frame:        ui.rect(16, y, row_width, 0)
 	text:         'The empty states look great.'
 	alignment:    .end
 	variant:      .filled
-	reactions:    [ui2.BubbleReaction{ emoji: '👍', count: 2, label: 'Thumbs up' }]
+	reactions:    [ui.BubbleReaction{ emoji: '👍', count: 2, label: 'Thumbs up' }]
 	add_reaction: true
 	theme:        theme
 }
-children << ui2.bubble(config)!
-y += ui2.bubble_height(config) // where the next row starts
+children << ui.bubble(config)!
+y += ui.bubble_height(config) // where the next row starts
 ```
 
 | Field | Meaning |
@@ -104,7 +104,7 @@ secondary is the `muted` fill with the foreground, tinted mixes 12% (24% dark)
 of `primary` into the background, outline is the background with the `border`
 color, ghost has no surface, padding or radius, and destructive mixes 10% (20%
 dark) of `danger` into the background with `danger` text. Muted is a lighter
-fill than secondary with the muted text color. ui2 colors are opaque, so
+fill than secondary with the muted text color. ui colors are opaque, so
 upstream's translucent destructive surface is mixed over the background.
 
 A `BoxStyle` has one corner radius, so a tightened corner is a patch in the
@@ -122,9 +122,9 @@ emit `bubble_reaction_action_id(id, index)` and the add button
 `bubble_add_reaction_action_id(id)`:
 
 ```v
-if event := ui2.bubble_reaction_from_action(config, action) {
+if event := ui.bubble_reaction_from_action(config, action) {
 	match event.kind {
-		.toggle { m.reactions = ui2.bubble_toggle_reaction(m.reactions, event.emoji) }
+		.toggle { m.reactions = ui.bubble_toggle_reaction(m.reactions, event.emoji) }
 		.add { m.picker_open = true } // show the application's emoji choice
 	}
 }
@@ -138,11 +138,11 @@ value `selected`/`not selected`; the region is a `group` labelled "Reactions".
 ### `bubble_group`
 
 ```v
-run := ui2.bubble_group(
-	frame:     ui2.rect(16, y, row_width, 0)
+run := ui.bubble_group(
+	frame:     ui.rect(16, y, row_width, 0)
 	alignment: .start
-	bubbles:   [ui2.BubbleConfig{ text: 'First', variant: .secondary },
-		ui2.BubbleConfig{ text: 'Second', variant: .secondary }]
+	bubbles:   [ui.BubbleConfig{ text: 'First', variant: .secondary },
+		ui.BubbleConfig{ text: 'Second', variant: .secondary }]
 	theme:     theme
 )!
 ```
@@ -154,21 +154,21 @@ overrides the spacing (2 when joined).
 ## Message: `chat_message`
 
 ```v
-config := ui2.ChatMessageConfig{
+config := ui.ChatMessageConfig{
 	id:             'msg-7'
-	frame:          ui2.rect(16, y, row_width, 0)
+	frame:          ui.rect(16, y, row_width, 0)
 	author:         'Maya Chen'
 	timestamp:      '9:41 AM'
 	badges:         ['Design']
-	bubble:         ui2.BubbleConfig{ text: 'Can you review this draft?', variant: .secondary }
+	bubble:         ui.BubbleConfig{ text: 'Can you review this draft?', variant: .secondary }
 	status:         .read
-	actions:        [ui2.MessageAction{ name: 'reply', label: 'Reply', icon: 'arrow.uturn.backward' },
-		ui2.MessageAction{ name: 'copy', icon: 'doc.on.doc', tooltip: 'Copy text' }]
+	actions:        [ui.MessageAction{ name: 'reply', label: 'Reply', icon: 'arrow.uturn.backward' },
+		ui.MessageAction{ name: 'copy', icon: 'doc.on.doc', tooltip: 'Copy text' }]
 	group_position: positions[index]
 	theme:          theme
 }
-row := ui2.chat_message(config)!
-y += ui2.chat_message_height(config)
+row := ui.chat_message(config)!
+y += ui.chat_message_height(config)
 ```
 
 | Part | Fields |
@@ -191,10 +191,10 @@ name from `tooltip`, `label` or `name`), a label, or both. They emit
 `chat_message_action_id(id, index)`:
 
 ```v
-if event := ui2.chat_message_event_from_action(config, action) {
+if event := ui.chat_message_event_from_action(config, action) {
 	match event.kind {
 		.action { handle(event.name) } // 'reply', 'copy'
-		.reaction { m.reactions = ui2.bubble_toggle_reaction(m.reactions, event.name) }
+		.reaction { m.reactions = ui.bubble_toggle_reaction(m.reactions, event.name) }
 		.add_reaction { m.picker = config.id }
 	}
 }
@@ -205,13 +205,13 @@ The row's role is `listitem`, labelled with the author, timestamp and status.
 ### `chat_message_group`
 
 ```v
-run := ui2.ChatMessageGroupConfig{
-	frame:    ui2.rect(16, y, row_width, 0)
+run := ui.ChatMessageGroupConfig{
+	frame:    ui.rect(16, y, row_width, 0)
 	messages: [first, second, third] // one sender's ChatMessageConfigs
 	theme:    theme
 }
-el := ui2.chat_message_group(run)!
-if event := ui2.chat_message_group_event_from_action(run, action) {
+el := ui.chat_message_group(run)!
+if event := ui.chat_message_group_event_from_action(run, action) {
 	// event.index is the message, event.event what happened to it
 }
 ```
@@ -223,9 +223,9 @@ with `chat_group_positions`, as the example does.
 ## Marker
 
 ```v
-today := ui2.marker(frame: ui2.rect(16, y, w, 0), text: 'Today', variant: .separator, theme: theme)!
-unread := ui2.marker(
-	frame:      ui2.rect(16, y, w, 0)
+today := ui.marker(frame: ui.rect(16, y, w, 0), text: 'Today', variant: .separator, theme: theme)!
+unread := ui.marker(
+	frame:      ui.rect(16, y, w, 0)
 	text:       'New messages'
 	variant:    .separator
 	color:      theme.danger
@@ -233,9 +233,9 @@ unread := ui2.marker(
 	bold:       true
 	theme:      theme
 )!
-typing := ui2.marker(
+typing := ui.marker(
 	id:            'typing' // loading needs an id
-	frame:         ui2.rect(56, y, w, 0)
+	frame:         ui.rect(56, y, w, 0)
 	text:          'Maya is typing…'
 	loading:       true
 	loading_style: .shimmer
@@ -263,14 +263,14 @@ native backends redrawing otherwise.
 ## Avatar group
 
 ```v
-team := ui2.avatar_group(
-	frame:    ui2.rect(16, 16, 200, 40)
-	avatars:  people.map(ui2.AvatarConfig{ name: it.name, image_path: it.photo })
+team := ui.avatar_group(
+	frame:    ui.rect(16, 16, 200, 40)
+	avatars:  people.map(ui.AvatarConfig{ name: it.name, image_path: it.photo })
 	limit:    4
 	overflow: .count // '+N'; .ellipsis or .hidden
 	theme:    theme
 )!
-width := ui2.avatar_group_width(config) // to size or right-align the frame
+width := ui.avatar_group_width(config) // to size or right-align the frame
 ```
 
 | Field | Meaning |
@@ -296,7 +296,7 @@ fills with deep initials in a light theme and deep fills with pale initials in
 a dark one, every pair at least WCAG AA (tested).
 `avatar_identity_theme(name, theme)` returns a theme with those colors as
 `muted` and `foreground`, which is what `avatar` draws initials with, so any
-avatar can use them. Upstream derives its ring from twelve OkLCH hues; ui2's
+avatar can use them. Upstream derives its ring from twelve OkLCH hues; ui's
 are hand-picked sRGB pairs.
 
 ## Implemented and omitted
@@ -312,7 +312,7 @@ spinner and shimmer loading (an icon wins over the spinner, lines and borders
 stay while loading), icon and text content, interactive content; avatar group
 limit, ellipsis, sizes and overlap.
 
-Added for ui2: height helpers and layouts for list rows, `chat_group_positions`
+Added for ui: height helpers and layouts for list rows, `chat_group_positions`
 with corner joining and once-per-run headers and avatars, reaction data
 (`BubbleReaction`) with a selected state, counts, an add button, a decoder and
 `bubble_toggle_reaction`, `max_lines` for collapsed messages, delivery statuses,
@@ -320,7 +320,7 @@ footer action decoding, '+N' overflow, and identity colors.
 
 Omitted, and why:
 
-- **`Styled` refinements and arbitrary children in every slot.** ui2 configs
+- **`Styled` refinements and arbitrary children in every slot.** ui configs
   take explicit fields (colors, sizes, insets, `content` elements with their
   size) because there is no style cascade or intrinsic layout to refine.
   `with_stack_style` and `separator_style` beyond the line color are therefore
@@ -339,4 +339,4 @@ Omitted, and why:
 ## Renderer notes
 
 - Emoji draw in color on AppKit and UIKit and as monochrome outlines in the
-  label color in the custom renderer (Noto Emoji), as everywhere in ui2.
+  label color in the custom renderer (Noto Emoji), as everywhere in ui.

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn adaptive_test_element(root Element, id string) ?Element {
 	if root.id == id { return root }

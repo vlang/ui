@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_change_title_element(element ui2.Element, id string) ?ui2.Element {
+fn find_change_title_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -27,8 +27,8 @@ fn test_change_title_validates_and_applies_trimmed_title() {
 }
 
 fn test_change_title_vml_has_submit_and_native_action() {
-	root := ui2.element_from_vml_model(change_title_vml_source, ChangeTitleDemo{}, ui2.rect(0, 0, change_title_width, change_title_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(change_title_vml_source, ChangeTitleDemo{}, ui.rect(0, 0, change_title_width, change_title_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	field := find_change_title_element(root, 'title') or { panic('missing title field') }
 	button := find_change_title_element(root, 'apply_title') or { panic('missing title button') }
 	assert field.submit_id.len > 0

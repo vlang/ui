@@ -10,7 +10,7 @@ suppressed between explicit `refresh`/`request_refresh` asks, with deadlines
 and running animations waking their own continuation:
 
 ```v
-ui2.run_window_with_options(ui2.WindowOptions{
+ui.run_window_with_options(ui.WindowOptions{
 	title:   'App'
 	width:   640
 	height:  480
@@ -18,15 +18,15 @@ ui2.run_window_with_options(ui2.WindowOptions{
 }, build, event)
 ```
 
-Call `ui2.refresh()` or `ui2.request_refresh()` after changing model data outside
+Call `ui.refresh()` or `ui.request_refresh()` after changing model data outside
 an input or animation callback. Control setters such as `set_text` request a paint
 and preserve other controls' current editing state.
 
-Capture `ui2.ui_dispatcher()` on the UI thread and pass the handle to workers.
+Capture `ui.ui_dispatcher()` on the UI thread and pass the handle to workers.
 Its `post(fn () { ... })` method queues model work on the UI thread and requests a
 frame. The handle belongs to that window; after close, `post` returns `false`.
 
-`ui2.render_stats()` reports callbacks, builds, draws, flushes and pending work.
+`ui.render_stats()` reports callbacks, builds, draws, flushes and pending work.
 On Metal, idle callbacks skip both builds and draws. On X11 with EGL or GLX they skip
 them too, once sokol honors `sapp_set_present_on_demand`: a frame that was not drawn
 is not presented. The keep-alive repaints the retained tree about every ten seconds, so
@@ -46,7 +46,7 @@ Close cancels queued work and visual timers.
 Build and run the custom renderer acceptance fixture on macOS:
 
 ```sh
-v -b c -cc clang -enable-globals -d ui2_custom_rendering run tests/render_scheduler --seconds 3
+v -b c -cc clang -enable-globals -d ui_custom_rendering run tests/render_scheduler --seconds 3
 ```
 
 The fixture checks static reuse, worker delivery, request coalescing, a request

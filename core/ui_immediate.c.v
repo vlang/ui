@@ -2,9 +2,9 @@
 // Keep the imports inside the platform block. Hoisting gg imports makes the
 // AppKit backend compile Sokol's ARC sources together with Objective-C MRC.
 @[has_globals]
-module ui2
+module ui
 
-$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 	import fontstash
 	import gg
 	import math
@@ -488,7 +488,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 // WindowOptions carries the window creation knobs run_window_with_options
 // accepts on top of what run_window takes positionally. gl_load scopes which
 // EGL vendor libraries glvnd may load before the window's GL context
-// initializes (Linux only; see GlLoad), and UI2_GL_VENDOR overrides it
+// initializes (Linux only; see GlLoad), and UI_GL_VENDOR overrides it
 // without a recompile.
 	pub struct WindowOptions {
 	pub:
@@ -1458,7 +1458,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	fn on_init(app &GgApp) {
 		// Sokol's loops swap even when frame_fn returns early, so an undrawn backbuffer
 		// can be presented on drivers that discard it. Metal skips idle callbacks. X11
-		// skips them too when sokol honors sapp_set_present_on_demand: frames UI2 did
+		// skips them too when sokol honors sapp_set_present_on_demand: frames UI did
 		// not draw are not presented, so the window keeps its last picture. Other
 		// backends repaint the retained tree on every callback.
 		$if gg_record ? {
@@ -1623,7 +1623,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			app.scheduler.record_build()
 			built := stylesheet_frame_build(g_build_screen)
 			validate_element_tree(built) or {
-				eprintln('ui2: ${err}')
+				eprintln('ui: ${err}')
 				return
 			}
 			app.declared_root = stylesheet_apply_frame(built, stylesheet_immediate_env())
@@ -4467,11 +4467,11 @@ fn page_focused_text_area(direction int) {
 		// cache on the Linux renderer. Loading from bytes uses the initialized
 		// cache path, so raster images added after startup are drawable too.
 		image_bytes := os.read_bytes(path) or {
-			eprintln('ui2: could not read image `${path}`: ${err}')
+			eprintln('ui: could not read image `${path}`: ${err}')
 			return false
 		}
 		loaded_image := image_ctx.create_image_from_byte_array(image_bytes, gg.ImageConfig{}) or {
-			eprintln('ui2: could not load image `${path}`: ${err}')
+			eprintln('ui: could not load image `${path}`: ${err}')
 			return false
 		}
 		g_image_ids[path] = loaded_image.id

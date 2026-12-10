@@ -6,9 +6,9 @@
 // that moves on once no further digit could fit, a/p for the period, and
 // clearing a segment to its first value) are adapted from SegmentEditor in
 // gpui-kit crates/base/src/time_field.rs. Steps, bounds, parsing, rendering,
-// the stepper buttons and action decoding are new UI2 implementations. See
+// the stepper buttons and action decoding are new UI implementations. See
 // third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 import time

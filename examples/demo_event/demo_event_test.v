@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_demo_event_element(element ui2.Element, id string) ?ui2.Element {
+fn find_demo_event_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -29,12 +29,12 @@ fn test_demo_event_records_pointer_keys_and_clear() {
 }
 
 fn test_demo_event_vml_builds_draggable_surface_and_native_buttons() {
-	root := ui2.element_from_vml_model(demo_event_vml_source, DemoEvent{}, ui2.rect(0, 0, demo_event_width, demo_event_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(demo_event_vml_source, DemoEvent{}, ui.rect(0, 0, demo_event_width, demo_event_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	surface := find_demo_event_element(root, 'event_surface') or { panic('missing event surface') }
 	assert surface.clickable
 	assert surface.draggable
-	assert surface.cursor == ui2.cursor_pointing_hand
+	assert surface.cursor == ui.cursor_pointing_hand
 	assert surface.action_id == 'event_surface'
 	assert (find_demo_event_element(root, 'sample_button') or { panic('missing sample button') }).native_style
 	assert (find_demo_event_element(root, 'event_history') or { panic('missing history') }).readonly

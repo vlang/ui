@@ -1,8 +1,8 @@
 // vfmt off
 // Window chrome needs nothing from the Win32 view backend, so unlike
-// windows/ui_windows.v this file stays outside the ui2_custom_rendering
+// windows/ui_windows.v this file stays outside the ui_custom_rendering
 // switch: custom-rendered Windows apps get the same title bar control.
-module ui2
+module ui
 
 #flag windows -luser32
 #flag windows -lcomctl32

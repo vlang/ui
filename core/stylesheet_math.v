@@ -1,12 +1,12 @@
-module ui2
+module ui
 
 import math
 
 // Stylesheet math: modern CSS value functions for lengths.
 //
-// Supported: px and bare numbers (logical pixels, the ui2 convention),
+// Supported: px and bare numbers (logical pixels, the ui convention),
 // viewport units (vw/vh/vmin/vmax and the sv-/lv-/dv- small/large/dynamic
-// variants, all resolving against the window — ui2 windows have no
+// variants, all resolving against the window — ui windows have no
 // collapsing browser chrome, so the variants coincide),
 // container units (cqw/cqh/cqmin/cqmax, against the query container),
 // env(safe-area-inset-*, fallback), and calc/min/max/clamp/round/mod/rem/
@@ -189,7 +189,7 @@ fn style_value_to_px(value StyleValue) ?f64 {
 			return value.value
 		}
 		.scalar {
-			// A bare number in length position is pixels, the ui2 convention.
+			// A bare number in length position is pixels, the ui convention.
 			return value.value
 		}
 		else {

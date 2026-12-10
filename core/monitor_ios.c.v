@@ -3,7 +3,7 @@
 // suffix is what keeps this compiling: monitor_darwin claims the _darwin
 // suffix for iOS too, and its body is spelled out for the Mac, so without an
 // os-specific file of its own the rate reader would not exist on iOS.
-module ui2
+module ui
 
 fn native_monitor_refresh_rate() f64 {
 	return 0

@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const message_width = 420
 const message_height = 320
@@ -22,7 +22,7 @@ pub fn (mut app MessageDemo) close_message() {
 
 // show_native_message blocks in the platform's own alert until it is dismissed.
 pub fn (mut app MessageDemo) show_native_message() {
-	ui2.message_box(
+	ui.message_box(
 		title: 'Hello World'
 		text:  'This message came from the ui example.'
 	)
@@ -30,7 +30,7 @@ pub fn (mut app MessageDemo) show_native_message() {
 }
 
 pub fn (mut app MessageDemo) ask_native_question() {
-	choice := ui2.message_box(
+	choice := ui.message_box(
 		title:   'Save changes?'
 		text:    'The document has unsaved edits.'
 		style:   .question
@@ -40,7 +40,7 @@ pub fn (mut app MessageDemo) ask_native_question() {
 }
 
 fn main() {
-	ui2.run_vml[MessageDemo](
+	ui.run_vml[MessageDemo](
 		source: message_vml_source
 		model:  MessageDemo{}
 		title:  'Message'

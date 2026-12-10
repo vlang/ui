@@ -1,10 +1,10 @@
-# Adaptive forms in UI2 Studio
+# Adaptive forms in UI Studio
 
-UI2 Studio can edit a flat `Screen` as either a fixed-coordinate form (the
+UI Studio can edit a flat `Screen` as either a fixed-coordinate form (the
 existing default) or an adaptive form. Adaptive forms use parent pins, centering,
 size limits and compact/regular width and height variations. The designer and
 `element_from_vml` use the same geometry resolver, so generated `main.v` files
-adapt to `ui2.bounds()` when the window is rebuilt after a resize.
+adapt to `ui.bounds()` when the window is rebuilt after a resize.
 
 Try the included form:
 

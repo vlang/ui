@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 // A gallery of the in-window overlays: a form dialog (open from the start), a
 // dialog whose body scrolls, a destructive alert dialog, and a sheet on each
@@ -22,7 +22,7 @@ mut:
 	alert_open    bool
 	alert_subject string = 'project'
 	sheet_open    bool
-	sheet_side    ui2.SheetSide = .right
+	sheet_side    ui.SheetSide = .right
 	sheet_size    f64           = 340
 	// The profile as saved, and as being edited in the dialog.
 	saved_name     string = 'Ada Lovelace'
@@ -39,26 +39,26 @@ mut:
 
 const gallery = &Gallery{}
 
-fn window_frame() ui2.Rect {
-	b := ui2.bounds()
-	return ui2.rect(0, 0, b.width, b.height)
+fn window_frame() ui.Rect {
+	b := ui.bounds()
+	return ui.rect(0, 0, b.width, b.height)
 }
 
-fn theme_of(app &Gallery) ui2.ComponentTheme {
-	return ui2.component_theme(app.dark)
+fn theme_of(app &Gallery) ui.ComponentTheme {
+	return ui.component_theme(app.dark)
 }
 
 // ── Overlay configurations, shared by the build and the handlers ────
 
 // Text fields stay light in both themes: AppKit draws a bezeled field white
 // whatever background it is given, so dark text is the one that always shows.
-const field_style = ui2.TextStyle{
+const field_style = ui.TextStyle{
 	color: 0x172033
 	size:  14
 }
 
-fn field_box(theme ui2.ComponentTheme) ui2.BoxStyle {
-	return ui2.BoxStyle{
+fn field_box(theme ui.ComponentTheme) ui.BoxStyle {
+	return ui.BoxStyle{
 		bg:            0xffffff
 		radius:        6
 		border_color:  theme.border
@@ -71,44 +71,44 @@ fn field_box(theme ui2.ComponentTheme) ui2.BoxStyle {
 
 // toggle is a checkbox with its title as a separate label, because AppKit draws
 // a checkbox title in the system text color, which a dark theme would hide.
-fn toggle(id string, title string, checked bool, frame ui2.Rect, theme ui2.ComponentTheme) []ui2.Element {
+fn toggle(id string, title string, checked bool, frame ui.Rect, theme ui.ComponentTheme) []ui.Element {
 	return [
-		ui2.Element{
-			...ui2.checkbox(id, '', checked, ui2.rect(frame.x, frame.y, 22, frame.height),
-				ui2.TextStyle{})
+		ui.Element{
+			...ui.checkbox(id, '', checked, ui.rect(frame.x, frame.y, 22, frame.height),
+				ui.TextStyle{})
 			accessibility_label: title
 		},
-		ui2.label('', title, ui2.rect(frame.x + 28, frame.y, frame.width - 28, frame.height),
-			ui2.TextStyle{
+		ui.label('', title, ui.rect(frame.x + 28, frame.y, frame.width - 28, frame.height),
+			ui.TextStyle{
 				color: theme.foreground
 				size:  14
 			}),
 	]
 }
 
-fn caption(text string, frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.label('', text, frame, ui2.TextStyle{
+fn caption(text string, frame ui.Rect, theme ui.ComponentTheme) ui.Element {
+	return ui.label('', text, frame, ui.TextStyle{
 		color: theme.foreground
 		size:  13
 		bold:  true
 	})
 }
 
-fn profile_config(app &Gallery, frame ui2.Rect) ui2.DialogConfig {
+fn profile_config(app &Gallery, frame ui.Rect) ui.DialogConfig {
 	theme := theme_of(app)
-	base := ui2.DialogConfig{
+	base := ui.DialogConfig{
 		id:          'profile'
 		frame:       frame
 		open:        app.profile_open
 		title:       'Edit profile'
 		description: 'Make changes to your profile here. Click Save changes when you are done.'
 		buttons:     [
-			ui2.DialogButton{
+			ui.DialogButton{
 				id:   'cancel'
 				text: 'Cancel'
 				role: .cancel
 			},
-			ui2.DialogButton{
+			ui.DialogButton{
 				id:      'save'
 				text:    'Save changes'
 				role:    .confirm
@@ -117,37 +117,37 @@ fn profile_config(app &Gallery, frame ui2.Rect) ui2.DialogConfig {
 		]
 		theme:       theme
 	}
-	width := ui2.dialog_body_width(base)
-	mut children := []ui2.Element{}
+	width := ui.dialog_body_width(base)
+	mut children := []ui.Element{}
 	for index, field in [['profile-name', 'Name', app.name], ['profile-email', 'Email', app.email],
 		['profile-username', 'Username', app.username]] {
 		y := f64(index) * 64
-		children << caption(field[1], ui2.rect(0, y, width, 20), theme)
-		children << ui2.text_field_with_change_and_submit(field[0], 'profile-submit', field[1],
-			field[2], ui2.rect(0, y + 24, width, 32), field_box(theme), field_style, ui2.keyboard_default)
+		children << caption(field[1], ui.rect(0, y, width, 20), theme)
+		children << ui.text_field_with_change_and_submit(field[0], 'profile-submit', field[1],
+			field[2], ui.rect(0, y + 24, width, 32), field_box(theme), field_style, ui.keyboard_default)
 	}
 	// A left-aligned text action: a view with button behavior around a label, since a
 	// button title is always centered.
-	children << ui2.Element{
-		...ui2.button_view('delete-account', ui2.rect(0, 196, 140, 24), ui2.BoxStyle{
+	children << ui.Element{
+		...ui.button_view('delete-account', ui.rect(0, 196, 140, 24), ui.BoxStyle{
 			transparent: true
 		}, [
-			ui2.label('', 'Delete account…', ui2.rect(0, 0, 140, 24), ui2.TextStyle{
+			ui.label('', 'Delete account…', ui.rect(0, 0, 140, 24), ui.TextStyle{
 				color:     theme.danger
 				size:      13
 				underline: true
 			}),
 		])
-		cursor:             ui2.cursor_pointing_hand
+		cursor:             ui.cursor_pointing_hand
 		accessibility_role: 'link'
 	}
-	return ui2.DialogConfig{
+	return ui.DialogConfig{
 		...base
 		children: children
 	}
 }
 
-fn terms_config(app &Gallery, frame ui2.Rect) ui2.DialogConfig {
+fn terms_config(app &Gallery, frame ui.Rect) ui.DialogConfig {
 	theme := theme_of(app)
 	clauses := ['You keep ownership of everything you create with the service.',
 		'We store your projects only to show them back to you.',
@@ -169,15 +169,15 @@ fn terms_config(app &Gallery, frame ui2.Rect) ui2.DialogConfig {
 		'Two-factor authentication is available on every plan.',
 		'Prices are fixed for the length of your subscription.',
 		'Refunds are offered within thirty days of a payment.', 'Questions go to support@example.com.']
-	mut children := []ui2.Element{}
+	mut children := []ui.Element{}
 	for index, clause in clauses {
-		children << ui2.label('', '${index + 1}. ${clause}', ui2.rect(0, f64(index) * 30, 420,
-			24), ui2.TextStyle{
+		children << ui.label('', '${index + 1}. ${clause}', ui.rect(0, f64(index) * 30, 420,
+			24), ui.TextStyle{
 			color: theme.foreground
 			size:  14
 		})
 	}
-	return ui2.DialogConfig{
+	return ui.DialogConfig{
 		id:          'terms'
 		frame:       frame
 		open:        app.terms_open
@@ -186,12 +186,12 @@ fn terms_config(app &Gallery, frame ui2.Rect) ui2.DialogConfig {
 		width:       .large
 		children:    children
 		buttons:     [
-			ui2.DialogButton{
+			ui.DialogButton{
 				id:   'decline'
 				text: 'Decline'
 				role: .cancel
 			},
-			ui2.DialogButton{
+			ui.DialogButton{
 				id:   'accept'
 				text: 'Accept'
 				role: .confirm
@@ -202,8 +202,8 @@ fn terms_config(app &Gallery, frame ui2.Rect) ui2.DialogConfig {
 	}
 }
 
-fn alert_config(app &Gallery, frame ui2.Rect) ui2.AlertDialogConfig {
-	return ui2.AlertDialogConfig{
+fn alert_config(app &Gallery, frame ui.Rect) ui.AlertDialogConfig {
+	return ui.AlertDialogConfig{
 		id:             'delete'
 		frame:          frame
 		open:           app.alert_open
@@ -216,18 +216,18 @@ fn alert_config(app &Gallery, frame ui2.Rect) ui2.AlertDialogConfig {
 		default_choice: .cancel
 		// Over the profile dialog, hide both rather than show one through the other.
 		backdrop:       if app.profile_open {
-			ui2.DialogBackdrop.solid
+			ui.DialogBackdrop.solid
 		} else {
-			ui2.DialogBackdrop.clear
+			ui.DialogBackdrop.clear
 		}
 		theme:          theme_of(app)
 	}
 }
 
-fn sheet_config(app &Gallery, frame ui2.Rect) ui2.SheetConfig {
+fn sheet_config(app &Gallery, frame ui.Rect) ui.SheetConfig {
 	theme := theme_of(app)
 	horizontal := app.sheet_side in [.left, .right]
-	base := ui2.SheetConfig{
+	base := ui.SheetConfig{
 		id:         'sheet'
 		frame:      frame
 		open:       app.sheet_open
@@ -238,73 +238,73 @@ fn sheet_config(app &Gallery, frame ui2.Rect) ui2.SheetConfig {
 	}
 	match app.sheet_side {
 		.right {
-			cfg := ui2.SheetConfig{
+			cfg := ui.SheetConfig{
 				...base
 				title:       'Workspace settings'
 				description: 'Drag the left edge to resize.'
 				buttons:     [
-					ui2.DialogButton{
+					ui.DialogButton{
 						id:   'cancel'
 						text: 'Cancel'
 						role: .cancel
 					},
-					ui2.DialogButton{
+					ui.DialogButton{
 						id:   'apply'
 						text: 'Apply'
 						role: .confirm
 					},
 				]
 			}
-			width := (ui2.sheet_layout(cfg) or { panic(err) }).content_width
+			width := (ui.sheet_layout(cfg) or { panic(err) }).content_width
 			mut children := [
-				caption('Workspace name', ui2.rect(0, 0, width, 20), theme),
-				ui2.text_field_with_change('sheet-display', 'Workspace name', app.display_name,
-					ui2.rect(0, 24, width, 32), field_box(theme), field_style, ui2.keyboard_default),
+				caption('Workspace name', ui.rect(0, 0, width, 20), theme),
+				ui.text_field_with_change('sheet-display', 'Workspace name', app.display_name,
+					ui.rect(0, 24, width, 32), field_box(theme), field_style, ui.keyboard_default),
 			]
-			children << toggle('sheet-lines', 'Show line numbers', app.line_numbers, ui2.rect(0,
+			children << toggle('sheet-lines', 'Show line numbers', app.line_numbers, ui.rect(0,
 				72, width, 24), theme)
-			return ui2.SheetConfig{
+			return ui.SheetConfig{
 				...cfg
 				children: children
 			}
 		}
 		.left {
-			cfg := ui2.SheetConfig{
+			cfg := ui.SheetConfig{
 				...base
 				title:       'Navigation'
 				description: 'Drag the right edge to resize.'
 			}
-			width := (ui2.sheet_layout(cfg) or { panic(err) }).content_width
-			mut children := []ui2.Element{}
+			width := (ui.sheet_layout(cfg) or { panic(err) }).content_width
+			mut children := []ui.Element{}
 			for index, page in ['Home', 'Projects', 'Team', 'Settings', 'Help'] {
-				children << ui2.with_action(ui2.button_view('nav-${index}', ui2.rect(0,
-					f64(index) * 40, width, 36), ui2.BoxStyle{
+				children << ui.with_action(ui.button_view('nav-${index}', ui.rect(0,
+					f64(index) * 40, width, 36), ui.BoxStyle{
 					bg:     theme.muted
 					radius: 6
 				}, [
-					ui2.label('', page, ui2.rect(12, 0, width - 24, 36), ui2.TextStyle{
+					ui.label('', page, ui.rect(12, 0, width - 24, 36), ui.TextStyle{
 						color: theme.foreground
 						size:  14
 					}),
 				]), 'nav:${page}')
 			}
-			return ui2.SheetConfig{
+			return ui.SheetConfig{
 				...cfg
 				children: children
 			}
 		}
 		.top {
-			mut children := []ui2.Element{}
+			mut children := []ui.Element{}
 			for index, note in ['Build 214 finished in 3 min 12 s.',
 				'Grace Hopper commented on “Analytical engine”.',
 				'Your export of “Notes on the engine” is ready.'] {
-				children << ui2.label('', note, ui2.rect(0, f64(index) * 26, 600, 22),
-					ui2.TextStyle{
+				children << ui.label('', note, ui.rect(0, f64(index) * 26, 600, 22),
+					ui.TextStyle{
 						color: theme.foreground
 						size:  14
 					})
 			}
-			return ui2.SheetConfig{
+			return ui.SheetConfig{
 				...base
 				title:       'Notifications'
 				description: 'Three new notifications.'
@@ -312,21 +312,21 @@ fn sheet_config(app &Gallery, frame ui2.Rect) ui2.SheetConfig {
 			}
 		}
 		.bottom {
-			mut children := []ui2.Element{}
+			mut children := []ui.Element{}
 			for index, row in [['Esc', 'Close the top overlay'], ['Tab', 'Next field in the overlay'],
 				['Shift + Tab', 'Previous field in the overlay'], ['Return', 'Confirm the dialog']] {
 				y := f64(index) * 34
-				children << ui2.kbd(
+				children << ui.kbd(
 					keys:  row[0].split(' + ')
-					frame: ui2.rect(0, y, 104, 28)
+					frame: ui.rect(0, y, 104, 28)
 					theme: theme
 				) or { panic(err) }
-				children << ui2.label('', row[1], ui2.rect(120, y, 360, 28), ui2.TextStyle{
+				children << ui.label('', row[1], ui.rect(120, y, 360, 28), ui.TextStyle{
 					color: theme.foreground
 					size:  14
 				})
 			}
-			return ui2.SheetConfig{
+			return ui.SheetConfig{
 				...base
 				title:       'Keyboard shortcuts'
 				description: 'What the keys do while an overlay is open.'
@@ -339,21 +339,21 @@ fn sheet_config(app &Gallery, frame ui2.Rect) ui2.SheetConfig {
 // ── Focus traps ─────────────────────────────────────────────────────
 
 // top_trap is the trap of the overlay on top: only it may hold focus.
-fn top_trap(app &Gallery, frame ui2.Rect) ?ui2.FocusTrap {
+fn top_trap(app &Gallery, frame ui.Rect) ?ui.FocusTrap {
 	if app.alert_open {
-		return ui2.FocusTrap{}
+		return ui.FocusTrap{}
 	}
 	if app.sheet_open {
-		return ui2.FocusTrap{
-			ids: ui2.focus_trap_ids(sheet_config(app, frame).children)
+		return ui.FocusTrap{
+			ids: ui.focus_trap_ids(sheet_config(app, frame).children)
 		}
 	}
 	if app.terms_open {
-		return ui2.FocusTrap{}
+		return ui.FocusTrap{}
 	}
 	if app.profile_open {
-		return ui2.FocusTrap{
-			ids: ui2.focus_trap_ids(profile_config(app, frame).children)
+		return ui.FocusTrap{
+			ids: ui.focus_trap_ids(profile_config(app, frame).children)
 		}
 	}
 	return none
@@ -364,16 +364,16 @@ fn top_trap(app &Gallery, frame ui2.Rect) ?ui2.FocusTrap {
 fn tab(backwards bool) {
 	app := unsafe { gallery }
 	trap := top_trap(app, window_frame()) or { return }
-	ui2.consume_key()
-	if next := ui2.focus_trap_target([trap], ui2.focused_id(), backwards) {
-		ui2.focus(next)
+	ui.consume_key()
+	if next := ui.focus_trap_target([trap], ui.focused_id(), backwards) {
+		ui.focus(next)
 	}
 }
 
 // focus_soon focuses id once the overlay holding it has been rendered.
 fn focus_soon(id string) {
-	ui2.after(0.05, fn [id] () {
-		ui2.focus(id)
+	ui.after(0.05, fn [id] () {
+		ui.focus(id)
 	})
 }
 
@@ -384,17 +384,17 @@ fn open_profile(mut app Gallery) {
 	app.status = 'Editing the profile.'
 	cfg := profile_config(app, window_frame())
 	if app.animate {
-		(ui2.dialog_open_animation(cfg) or { panic(err) }).start(ui2.dialog_surface_id(cfg.id))
+		(ui.dialog_open_animation(cfg) or { panic(err) }).start(ui.dialog_surface_id(cfg.id))
 	}
-	if first := (ui2.FocusTrap{
-		ids: ui2.focus_trap_ids(cfg.children)
+	if first := (ui.FocusTrap{
+		ids: ui.focus_trap_ids(cfg.children)
 	}).first()
 	{
 		focus_soon(first)
 	}
 }
 
-fn answer_profile(mut app Gallery, event ui2.DialogEvent) {
+fn answer_profile(mut app Gallery, event ui.DialogEvent) {
 	if event.reason == .confirm {
 		app.saved_name = app.name.trim_space()
 		app.saved_email = app.email.trim_space()
@@ -408,20 +408,20 @@ fn answer_profile(mut app Gallery, event ui2.DialogEvent) {
 	app.email = app.saved_email
 	app.username = app.saved_username
 	app.profile_open = false
-	ui2.dismiss_keyboard()
+	ui.dismiss_keyboard()
 }
 
 fn open_alert(mut app Gallery, subject string) {
-	ui2.dismiss_keyboard()
+	ui.dismiss_keyboard()
 	app.alert_subject = subject
 	app.alert_open = true
 	app.status = 'Asking before deleting the ${subject}.'
 	if app.animate {
-		(ui2.alert_dialog_open_animation(alert_config(app, window_frame())) or { panic(err) }).start(ui2.dialog_surface_id('delete'))
+		(ui.alert_dialog_open_animation(alert_config(app, window_frame())) or { panic(err) }).start(ui.dialog_surface_id('delete'))
 	}
 }
 
-fn answer_alert(mut app Gallery, choice ui2.AlertDialogChoice) {
+fn answer_alert(mut app Gallery, choice ui.AlertDialogChoice) {
 	app.alert_open = false
 	if choice == .cancel {
 		app.status = 'Kept the ${app.alert_subject}.'
@@ -433,20 +433,20 @@ fn answer_alert(mut app Gallery, choice ui2.AlertDialogChoice) {
 	}
 }
 
-fn answer_terms(mut app Gallery, event ui2.DialogEvent) {
+fn answer_terms(mut app Gallery, event ui.DialogEvent) {
 	app.terms_open = false
 	app.accepted_terms = event.reason == .confirm
 	app.status = if app.accepted_terms { 'Accepted the terms.' } else { 'Declined the terms.' }
 }
 
-fn open_sheet(mut app Gallery, side ui2.SheetSide) {
-	ui2.dismiss_keyboard()
+fn open_sheet(mut app Gallery, side ui.SheetSide) {
+	ui.dismiss_keyboard()
 	app.sheet_side = side
 	app.sheet_open = true
 	app.status = 'Opened the ${side} sheet.'
 	cfg := sheet_config(app, window_frame())
 	if app.animate {
-		(ui2.sheet_open_animation(cfg) or { panic(err) }).start(ui2.sheet_panel_id(cfg.id))
+		(ui.sheet_open_animation(cfg) or { panic(err) }).start(ui.sheet_panel_id(cfg.id))
 	}
 }
 
@@ -457,14 +457,14 @@ fn close_sheet(mut app Gallery, why string) {
 		app.sheet_open = false
 		return
 	}
-	slide := ui2.sheet_close_animation(sheet_config(app, window_frame()), fn () {
+	slide := ui.sheet_close_animation(sheet_config(app, window_frame()), fn () {
 		mut state := unsafe { gallery }
 		state.sheet_open = false
 	}) or { panic(err) }
-	slide.start(ui2.sheet_panel_id('sheet'))
+	slide.start(ui.sheet_panel_id('sheet'))
 }
 
-fn answer_sheet(mut app Gallery, event ui2.DialogEvent) {
+fn answer_sheet(mut app Gallery, event ui.DialogEvent) {
 	if event.reason == .confirm {
 		close_sheet(mut app, 'Applied the workspace settings.')
 	} else {
@@ -476,30 +476,30 @@ fn answer_sheet(mut app Gallery, event ui2.DialogEvent) {
 fn decode_overlay(mut app Gallery, event string) bool {
 	frame := window_frame()
 	if app.alert_open {
-		if choice := ui2.alert_dialog_choice_from_action(alert_config(app, frame), event) {
+		if choice := ui.alert_dialog_choice_from_action(alert_config(app, frame), event) {
 			answer_alert(mut app, choice)
 			return true
 		}
 	}
 	if app.sheet_open {
 		cfg := sheet_config(app, frame)
-		if size := ui2.sheet_size_from_pointer(cfg, event) {
+		if size := ui.sheet_size_from_pointer(cfg, event) {
 			app.sheet_size = size
 			return true
 		}
-		if request := ui2.sheet_event_from_action(cfg, event) {
+		if request := ui.sheet_event_from_action(cfg, event) {
 			answer_sheet(mut app, request)
 			return true
 		}
 	}
 	if app.terms_open {
-		if request := ui2.dialog_event_from_action(terms_config(app, frame), event) {
+		if request := ui.dialog_event_from_action(terms_config(app, frame), event) {
 			answer_terms(mut app, request)
 			return true
 		}
 	}
 	if app.profile_open {
-		if request := ui2.dialog_event_from_action(profile_config(app, frame), event) {
+		if request := ui.dialog_event_from_action(profile_config(app, frame), event) {
 			answer_profile(mut app, request)
 			return true
 		}
@@ -518,7 +518,7 @@ fn handle_event(event string) {
 				app.terms_open = true
 				app.status = 'Reading the terms.'
 				if app.animate {
-					(ui2.dialog_open_animation(terms_config(app, window_frame())) or { panic(err) }).start(ui2.dialog_surface_id('terms'))
+					(ui.dialog_open_animation(terms_config(app, window_frame())) or { panic(err) }).start(ui.dialog_surface_id('terms'))
 				}
 			}
 			'open-delete' {
@@ -546,25 +546,25 @@ fn handle_event(event string) {
 				app.dark = !app.dark
 			}
 			'profile-name' {
-				app.name = ui2.text('profile-name')
+				app.name = ui.text('profile-name')
 			}
 			'profile-email' {
-				app.email = ui2.text('profile-email')
+				app.email = ui.text('profile-email')
 			}
 			'profile-username' {
-				app.username = ui2.text('profile-username')
+				app.username = ui.text('profile-username')
 			}
 			'profile-submit' {
 				// Return in a field: AppKit gives it to the field, not to on_key_event.
 				if app.profile_open && app.name.trim_space().len > 0 {
-					answer_profile(mut app, ui2.DialogEvent{
+					answer_profile(mut app, ui.DialogEvent{
 						reason: .confirm
 						button: 'save'
 					})
 				}
 			}
 			'sheet-display' {
-				app.display_name = ui2.text('sheet-display')
+				app.display_name = ui.text('sheet-display')
 			}
 			'sheet-lines' {
 				app.line_numbers = !app.line_numbers
@@ -578,42 +578,42 @@ fn handle_event(event string) {
 			}
 		}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 // handle_key_event gives Escape and Enter to the overlay on top, then Tab to
 // its focus trap.
-fn handle_key_event(event ui2.KeyEvent) {
+fn handle_key_event(event ui.KeyEvent) {
 	mut app := unsafe { gallery }
 	frame := window_frame()
 	mut handled := false
 	if app.alert_open {
-		if choice := ui2.alert_dialog_key_choice(alert_config(app, frame), event) {
+		if choice := ui.alert_dialog_key_choice(alert_config(app, frame), event) {
 			answer_alert(mut app, choice)
 			handled = true
 		}
 	} else if app.sheet_open {
-		if request := ui2.sheet_key_event(sheet_config(app, frame), event) {
+		if request := ui.sheet_key_event(sheet_config(app, frame), event) {
 			answer_sheet(mut app, request)
 			handled = true
 		}
 	} else if app.terms_open {
-		if request := ui2.dialog_key_event(terms_config(app, frame), event) {
+		if request := ui.dialog_key_event(terms_config(app, frame), event) {
 			answer_terms(mut app, request)
 			handled = true
 		}
 	} else if app.profile_open {
-		if request := ui2.dialog_key_event(profile_config(app, frame), event) {
+		if request := ui.dialog_key_event(profile_config(app, frame), event) {
 			answer_profile(mut app, request)
 			handled = true
 		}
 	}
 	if handled {
-		ui2.consume_key()
-		ui2.refresh()
+		ui.consume_key()
+		ui.refresh()
 		return
 	}
-	if backwards := ui2.focus_trap_direction(event) {
+	if backwards := ui.focus_trap_direction(event) {
 		tab(backwards)
 	}
 }
@@ -621,15 +621,15 @@ fn handle_key_event(event ui2.KeyEvent) {
 // handle_key catches Tab pressed in a focused AppKit text field, which only
 // the string key handler hears.
 fn handle_key(key string) {
-	if backwards := ui2.focus_trap_key_direction(key) {
+	if backwards := ui.focus_trap_key_direction(key) {
 		tab(backwards)
 	}
 }
 
 // ── The page ────────────────────────────────────────────────────────
 
-fn trigger(id string, text string, frame ui2.Rect, theme ui2.ComponentTheme, danger bool) ui2.Element {
-	return ui2.button(id, text, frame, ui2.BoxStyle{
+fn trigger(id string, text string, frame ui.Rect, theme ui.ComponentTheme, danger bool) ui.Element {
+	return ui.button(id, text, frame, ui.BoxStyle{
 		bg:            theme.background
 		radius:        6
 		border_color:  if danger { theme.danger } else { theme.border }
@@ -637,71 +637,71 @@ fn trigger(id string, text string, frame ui2.Rect, theme ui2.ComponentTheme, dan
 		border_top:    1
 		border_right:  1
 		border_bottom: 1
-	}, ui2.TextStyle{
+	}, ui.TextStyle{
 		color: if danger { theme.danger } else { theme.foreground }
 		size:  14
 		align: .center
 	})
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	app := unsafe { gallery }
 	theme := theme_of(app)
 	frame := window_frame()
-	muted := ui2.TextStyle{
+	muted := ui.TextStyle{
 		color: theme.muted_foreground
 		size:  13
 	}
 	mut children := [
-		ui2.label('', 'Dialogs, alert dialogs and sheets', ui2.rect(24, 18, 600, 30),
-			ui2.TextStyle{
+		ui.label('', 'Dialogs, alert dialogs and sheets', ui.rect(24, 18, 600, 30),
+			ui.TextStyle{
 				color: theme.foreground
 				size:  22
 				bold:  true
 			}),
-		ui2.label('', 'In-window overlays. The application owns every open flag and answers the actions they emit.',
-			ui2.rect(24, 52, 900, 20), muted),
-		ui2.label('', 'Dialogs', ui2.rect(24, 88, 120, 20), muted),
-		trigger('open-profile', 'Edit profile', ui2.rect(24, 112, 140, 32), theme, false),
-		trigger('open-terms', 'Terms of service', ui2.rect(176, 112, 160, 32), theme, false),
-		trigger('open-delete', 'Delete project…', ui2.rect(348, 112, 160, 32), theme, true),
-		ui2.label('', 'Sheets', ui2.rect(552, 88, 120, 20), muted),
+		ui.label('', 'In-window overlays. The application owns every open flag and answers the actions they emit.',
+			ui.rect(24, 52, 900, 20), muted),
+		ui.label('', 'Dialogs', ui.rect(24, 88, 120, 20), muted),
+		trigger('open-profile', 'Edit profile', ui.rect(24, 112, 140, 32), theme, false),
+		trigger('open-terms', 'Terms of service', ui.rect(176, 112, 160, 32), theme, false),
+		trigger('open-delete', 'Delete project…', ui.rect(348, 112, 160, 32), theme, true),
+		ui.label('', 'Sheets', ui.rect(552, 88, 120, 20), muted),
 	]
 	for index, side in ['left', 'right', 'top', 'bottom'] {
-		children << trigger('sheet-${side}', side.capitalize(), ui2.rect(552 + f64(index) * 96,
+		children << trigger('sheet-${side}', side.capitalize(), ui.rect(552 + f64(index) * 96,
 			112, 84, 32), theme, false)
 	}
-	children << toggle('animate', 'Animate', app.animate, ui2.rect(676, 22, 110, 24), theme)
-	children << toggle('dark', 'Dark theme', app.dark, ui2.rect(800, 22, 136, 24), theme)
-	children << ui2.group_box(
+	children << toggle('animate', 'Animate', app.animate, ui.rect(676, 22, 110, 24), theme)
+	children << toggle('dark', 'Dark theme', app.dark, ui.rect(800, 22, 136, 24), theme)
+	children << ui.group_box(
 		id:       'account'
 		title:    'Account'
-		frame:    ui2.rect(24, 176, 440, 150)
+		frame:    ui.rect(24, 176, 440, 150)
 		theme:    theme
 		children: [
-			ui2.description_list(
-				frame: ui2.rect(0, 0, 424, 90)
+			ui.description_list(
+				frame: ui.rect(0, 0, 424, 90)
 				theme: theme
-				items: [ui2.DescriptionItem{'Name', app.saved_name},
-					ui2.DescriptionItem{'Email', app.saved_email},
-					ui2.DescriptionItem{'Username', '@${app.saved_username}'}]
+				items: [ui.DescriptionItem{'Name', app.saved_name},
+					ui.DescriptionItem{'Email', app.saved_email},
+					ui.DescriptionItem{'Username', '@${app.saved_username}'}]
 			) or { panic(err) },
 		]
 	) or { panic(err) }
-	children << ui2.group_box(
+	children << ui.group_box(
 		id:       'projects'
 		title:    'Projects'
-		frame:    ui2.rect(496, 176, 440, 150)
+		frame:    ui.rect(496, 176, 440, 150)
 		theme:    theme
 		children: [
-			ui2.description_list(
-				frame: ui2.rect(0, 0, 424, 90)
+			ui.description_list(
+				frame: ui.rect(0, 0, 424, 90)
 				theme: theme
-				items: [ui2.DescriptionItem{'Workspace', app.display_name}, ui2.DescriptionItem{'Terms', if app.accepted_terms {
+				items: [ui.DescriptionItem{'Workspace', app.display_name}, ui.DescriptionItem{'Terms', if app.accepted_terms {
 					'Accepted'
 				} else {
 					'Not accepted'
-				}}, ui2.DescriptionItem{'Line numbers', if app.line_numbers {
+				}}, ui.DescriptionItem{'Line numbers', if app.line_numbers {
 					'Shown'
 				} else {
 					'Hidden'
@@ -709,23 +709,23 @@ fn build() ui2.Element {
 			) or { panic(err) },
 		]
 	) or { panic(err) }
-	children << ui2.inline_alert(
+	children << ui.inline_alert(
 		id:          'status'
 		title:       'Last action'
 		description: app.status
-		frame:       ui2.rect(24, frame.height - 96, frame.width - 48, 72)
+		frame:       ui.rect(24, frame.height - 96, frame.width - 48, 72)
 		theme:       theme
 	) or { panic(err) }
 	// Overlays come last so they are drawn over the page, the top one last.
-	children << ui2.modal_dialog(profile_config(app, frame)) or { panic(err) }
-	children << ui2.modal_dialog(terms_config(app, frame)) or { panic(err) }
-	children << ui2.sheet(sheet_config(app, frame)) or { panic(err) }
-	children << ui2.alert_dialog(alert_config(app, frame)) or { panic(err) }
-	return ui2.screen(theme.background, children)
+	children << ui.modal_dialog(profile_config(app, frame)) or { panic(err) }
+	children << ui.modal_dialog(terms_config(app, frame)) or { panic(err) }
+	children << ui.sheet(sheet_config(app, frame)) or { panic(err) }
+	children << ui.alert_dialog(alert_config(app, frame)) or { panic(err) }
+	return ui.screen(theme.background, children)
 }
 
 fn main() {
-	ui2.on_key_event(handle_key_event)
-	ui2.on_key(handle_key)
-	ui2.run_window('GPUI Kit dialogs', window_width, window_height, build, handle_event)
+	ui.on_key_event(handle_key_event)
+	ui.on_key(handle_key)
+	ui.run_window('GPUI Kit dialogs', window_width, window_height, build, handle_event)
 }

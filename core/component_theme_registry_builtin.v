@@ -4,9 +4,9 @@
 // crates/component/src/theme/default-theme.json, revision d4c56812): the
 // `colors` of the variants listed below, without their syntax highlighting.
 // The palettes are their authors' (named in each set); "Neutral" is upstream's
-// Default theme, renamed so it does not collide with ui2's own Default set.
+// Default theme, renamed so it does not collide with ui's own Default set.
 // See third_party/gpui-kit.
-module ui2
+module ui
 
 // component_theme_builtin_json lists the bundled theme files in picker order.
 fn component_theme_builtin_json() []string {
@@ -15,7 +15,7 @@ fn component_theme_builtin_json() []string {
 		component_theme_json_tokyo_night]
 }
 
-// component_theme_builtin_sets returns the sets bundled with ui2, parsed from
+// component_theme_builtin_sets returns the sets bundled with ui, parsed from
 // their theme files: Neutral (GPUI Kit's default, shadcn's neutral palette),
 // Aurora (light only, with gradient buttons and bars), Ayu, Catppuccin (Latte
 // and Mocha), Gruvbox, Solarized and Tokyo Night (dark only). The Default set

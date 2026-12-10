@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Stylesheet queries: @media (window/device conditions) and @container
 // (ancestor size conditions), in the spirit of CSS conditional rules.
@@ -101,7 +101,7 @@ pub:
 pub fn stylesheet_query_env(dark bool, dpi f64) StyleQueryEnv {
 	area := bounds()
 	mut insets := ?SafeInsets(none)
-	$if !ui2_headless ? {
+	$if !ui_headless ? {
 		insets = native_safe_insets()
 	}
 	return StyleQueryEnv{

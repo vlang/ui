@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_2048_element(element ui2.Element, id string) ?ui2.Element {
+fn find_2048_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -38,8 +38,8 @@ fn test_2048_moves_board_adds_tile_and_resets() {
 
 fn test_2048_vml_builds_responsive_board_and_native_controls() {
 	app := initial_2048()
-	root := ui2.element_from_vml_model(game_2048_vml_source, app, ui2.rect(0, 0, game_2048_width, game_2048_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(game_2048_vml_source, app, ui.rect(0, 0, game_2048_width, game_2048_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	board := find_2048_element(root, 'board') or { panic('missing board') }
 	assert board.children.len == 18
 	assert board.children[16].key == 'tile-0'

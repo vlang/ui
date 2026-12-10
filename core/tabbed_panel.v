@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 pub enum TabPosition {
 	top_left

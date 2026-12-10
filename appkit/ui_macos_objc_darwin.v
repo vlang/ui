@@ -1,7 +1,7 @@
 // vfmt off
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 
 import macos
 import math
@@ -246,9 +246,9 @@ fn objc_place_subview(parent macos.Id, child macos.Id, previous macos.Id) {
 	darwin_msg_void_id_i64_id(parent, 'addSubview:positioned:relativeTo:', child, position, previous)
 }
 
-// native_accessibility_role maps ui2's (ARIA-style) role names onto AppKit roles,
+// native_accessibility_role maps ui's (ARIA-style) role names onto AppKit roles,
 // following how WebKit exposes the same ARIA roles. A nil result leaves the view's
-// own role alone: that is right for `presentation`, for roles ui2 puts on rows and
+// own role alone: that is right for `presentation`, for roles ui puts on rows and
 // native buttons that must stay pressable (`listitem`, `treeitem`, `option`, `row`,
 // `cell`, `columnheader`), and for names AppKit has no role for, which it would
 // otherwise be handed verbatim.
@@ -272,7 +272,7 @@ fn native_accessibility_role(role string) macos.Id {
 		'slider' { macos.nsstring('AXSlider') }
 		'switch', 'checkbox' { macos.nsstring('AXCheckBox') }
 		'progressbar' { macos.nsstring('AXProgressIndicator') }
-		// ui2's combobox is a select-only dropdown, which WebKit exposes as a pop-up.
+		// ui's combobox is a select-only dropdown, which WebKit exposes as a pop-up.
 		'combobox' { macos.nsstring('AXPopUpButton') }
 		// A tab is a pressable choice among its siblings, as a radio is.
 		'tab', 'radio' { macos.nsstring('AXRadioButton') }

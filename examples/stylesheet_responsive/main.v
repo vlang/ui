@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 // A responsive stylesheet demo: layout adapts in V code from bounds(), style
 // adapts in the sheet from @media. Resize the window (or rotate a mobile
@@ -71,25 +71,25 @@ mut:
 
 const responsive_state = &ResponsiveDemo{}
 
-fn hoverable(el ui2.Element) ui2.Element {
-	return ui2.Element{
+fn hoverable(el ui.Element) ui.Element {
+	return ui.Element{
 		...el
 		hoverable: true
 	}
 }
 
-fn feature_card(id string, title string, note string, frame ui2.Rect) ui2.Element {
-	return ui2.with_classes(ui2.view(id, frame, ui2.BoxStyle{}, [
-		ui2.with_classes(ui2.label('${id}_t', title, ui2.rect(16, 14, 400, 24),
-			ui2.TextStyle{}), 'card-title'),
-		ui2.with_classes(ui2.label('${id}_n', note, ui2.rect(16, 42, 400, 60),
-			ui2.TextStyle{}), 'card-note'),
+fn feature_card(id string, title string, note string, frame ui.Rect) ui.Element {
+	return ui.with_classes(ui.view(id, frame, ui.BoxStyle{}, [
+		ui.with_classes(ui.label('${id}_t', title, ui.rect(16, 14, 400, 24),
+			ui.TextStyle{}), 'card-title'),
+		ui.with_classes(ui.label('${id}_n', note, ui.rect(16, 42, 400, 60),
+			ui.TextStyle{}), 'card-note'),
 	]), 'feature')
 }
 
-fn build_responsive_screen() ui2.Element {
+fn build_responsive_screen() ui.Element {
 	state := unsafe { responsive_state }
-	b := ui2.bounds()
+	b := ui.bounds()
 	w := if b.width > 0 { b.width } else { 760.0 }
 	columns := if w < 560 {
 		1
@@ -103,7 +103,7 @@ fn build_responsive_screen() ui2.Element {
 	card_w := (w - margin * 2 - gap * f64(columns - 1)) / f64(columns)
 	card_h := 120.0
 	top := 150.0
-	mut cards := []ui2.Element{cap: 3}
+	mut cards := []ui.Element{cap: 3}
 	titles := ['Media queries', 'Container queries', 'One engine']
 	notes := [
 		'Width, orientation, platform, pointer, resolution and color scheme gates.',
@@ -120,24 +120,24 @@ fn build_responsive_screen() ui2.Element {
 		if columns == 2 && i > 1 {
 			continue
 		}
-		cards << feature_card('feat_${i}', titles[i], notes[i], ui2.rect(margin +
+		cards << feature_card('feat_${i}', titles[i], notes[i], ui.rect(margin +
 			f64(col) * (card_w + gap), top + f64(row) * (card_h + gap), card_w, card_h))
 	}
 	screen_bg := if state.dark { u32(0x14121f) } else { u32(0xfaf8ff) }
 	plural := if columns == 1 { '' } else { 's' }
 	mut children := [
-		ui2.with_classes(ui2.label('hero', 'Responsive vss', ui2.rect(margin, 24, w -
-			margin * 2, 44), ui2.TextStyle{}), 'hero'),
-		ui2.with_classes(ui2.label('sub', '${columns} column${plural} at ${w:.0f}px - layout in V, style in the sheet',
-			ui2.rect(margin, 70, w - margin * 2, 22), ui2.TextStyle{}), 'sub'),
+		ui.with_classes(ui.label('hero', 'Responsive vss', ui.rect(margin, 24, w -
+			margin * 2, 44), ui.TextStyle{}), 'hero'),
+		ui.with_classes(ui.label('sub', '${columns} column${plural} at ${w:.0f}px - layout in V, style in the sheet',
+			ui.rect(margin, 70, w - margin * 2, 22), ui.TextStyle{}), 'sub'),
 	]
 	children << cards
-	children << hoverable(ui2.button('toggle_dark', if state.dark { 'Light' } else { 'Dark' },
-		ui2.rect(margin, top + card_h + gap + 20, 140, 38), ui2.BoxStyle{},
-		ui2.TextStyle{}))
-	children << ui2.with_classes(ui2.label('status', state.status, ui2.rect(margin,
-		top + card_h + gap + 68, w - margin * 2, 22), ui2.TextStyle{}), 'readout')
-	return ui2.screen(screen_bg, children)
+	children << hoverable(ui.button('toggle_dark', if state.dark { 'Light' } else { 'Dark' },
+		ui.rect(margin, top + card_h + gap + 20, 140, 38), ui.BoxStyle{},
+		ui.TextStyle{}))
+	children << ui.with_classes(ui.label('status', state.status, ui.rect(margin,
+		top + card_h + gap + 68, w - margin * 2, 22), ui.TextStyle{}), 'readout')
+	return ui.screen(screen_bg, children)
 }
 
 fn handle_responsive_event(event string) {
@@ -145,7 +145,7 @@ fn handle_responsive_event(event string) {
 	match event {
 		'toggle_dark' {
 			state.dark = !state.dark
-			ui2.set_stylesheet_dark(state.dark)
+			ui.set_stylesheet_dark(state.dark)
 			state.status = if state.dark {
 				'Dark variables active.'
 			} else {
@@ -156,11 +156,11 @@ fn handle_responsive_event(event string) {
 			return
 		}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
-	ui2.set_global_stylesheet(ui2.parse_stylesheet(responsive_sheet) or { panic(err) })
-	ui2.run_window('Responsive Stylesheet', 760, 480, build_responsive_screen,
+	ui.set_global_stylesheet(ui.parse_stylesheet(responsive_sheet) or { panic(err) })
+	ui.run_window('Responsive Stylesheet', 760, 480, build_responsive_screen,
 		handle_responsive_event)
 }

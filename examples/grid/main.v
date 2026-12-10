@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const grid_width = 600
 const grid_height = 300
@@ -44,7 +44,7 @@ fn initial_grid() GridDemo {
 }
 
 fn main() {
-	ui2.run_vml[GridDemo](
+	ui.run_vml[GridDemo](
 		source: grid_vml_source
 		model:  initial_grid()
 		title:  'Grid'

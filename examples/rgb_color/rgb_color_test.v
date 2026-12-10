@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_rgb_element(element ui2.Element, id string) ?ui2.Element {
+fn find_rgb_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -31,8 +31,8 @@ fn test_rgb_color_updates_preview_and_rejects_invalid_components() {
 }
 
 fn test_rgb_color_vml_uses_dynamic_preview_and_native_button() {
-	root := ui2.element_from_vml_model(rgb_color_vml_source, RgbColorDemo{}, ui2.rect(0, 0, rgb_color_width, rgb_color_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(rgb_color_vml_source, RgbColorDemo{}, ui.rect(0, 0, rgb_color_width, rgb_color_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 
 	assert (find_rgb_element(root, 'preview') or { panic('missing preview') }).box.bg == 0x808080
 	button := find_rgb_element(root, 'show_color') or { panic('missing Show RGB button') }

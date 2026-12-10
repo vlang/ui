@@ -3,7 +3,7 @@
 // The search-selection, footer and search-reset cases follow the scenarios of
 // GPUI Kit's crates/component/src/setting/tests.rs, rewritten against the pure
 // functions and the decoder; the other tests are new. See third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 

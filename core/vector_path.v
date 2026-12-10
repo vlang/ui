@@ -1,7 +1,7 @@
-module ui2
+module ui
 
 // Generic vector decoration, expressed in an element's local coordinates.
-// Backends paint it behind the element's content and ordinary UI2 actions.
+// Backends paint it behind the element's content and ordinary UI actions.
 pub struct VectorPoint {
 pub:
 	x f64

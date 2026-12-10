@@ -1,7 +1,7 @@
 module main
 
 import math
-import ui2
+import ui
 
 // A chat channel on a message scroller: three thousand messages of different
 // heights, of which only the ones in view are built. It opens at the first
@@ -86,7 +86,7 @@ fn text_width(text string, size f64, bold bool) f64 {
 	for r in text.runes() {
 		ems += rune_em(r)
 	}
-	face := $if ui2_custom_rendering ? { 0.94 } $else { 1.0 }
+	face := $if ui_custom_rendering ? { 0.94 } $else { 1.0 }
 	return ems * pt(size) * face * if bold { 1.1 } else { 1.0 }
 }
 
@@ -132,12 +132,12 @@ const code_snippets = [
 	['state = state.append(layout)!', 'state = state.prepend(layout)!',
 		'state = state.remeasure(layout)!'],
 	['if request := app.feed.take_scroll_request(feed_id) {',
-		'    ui2.scroll_to_offset(request.id, request.offset)', '}'],
+		'    ui.scroll_to_offset(request.id, request.offset)', '}'],
 	['fn on_scroll(id string) {',
-		'    step := ui2.message_scroller_scroll(config, id, ui2.scroll_offset(id)) or { return }',
-		'    app.feed = step.state', '    if step.rebuild { ui2.request_refresh() }', '}'],
+		'    step := ui.message_scroller_scroll(config, id, ui.scroll_offset(id)) or { return }',
+		'    app.feed = step.state', '    if step.rebuild { ui.request_refresh() }', '}'],
 	['v test core/component_messages_test.v',
-		'v -d ui2_custom_rendering test core/component_messages_test.v'],
+		'v -d ui_custom_rendering test core/component_messages_test.v'],
 ]
 
 const files = [
@@ -166,8 +166,8 @@ mut:
 	messages  []Message
 	heights   []f64
 	row_width f64
-	feed      ui2.MessageScrollerState
-	built     ui2.VirtualListRange
+	feed      ui.MessageScrollerState
+	built     ui.VirtualListRange
 	top_row   int
 	loading   bool
 	stream    int = -1 // The serial of the message being streamed.
@@ -253,8 +253,8 @@ fn day_label(day int) string {
 	if day == -1 {
 		return 'Yesterday'
 	}
-	date := ui2.calendar_today().add_days(day)
-	return '${ui2.calendar_weekday_name(date.weekday())}, ${ui2.calendar_month_name(date.month)} ${date.day}'
+	date := ui.calendar_today().add_days(day)
+	return '${ui.calendar_weekday_name(date.weekday())}, ${ui.calendar_month_name(date.month)} ${date.day}'
 }
 
 fn starts_day(serial int) bool {
@@ -362,8 +362,8 @@ fn (a &App) row_height(m Message, width f64) f64 {
 	return h + 6
 }
 
-fn (a &App) layout() ui2.VirtualListLayout {
-	return ui2.message_scroller_layout(a.heights, 0, 8) or { panic(err) }
+fn (a &App) layout() ui.VirtualListLayout {
+	return ui.message_scroller_layout(a.heights, 0, 8) or { panic(err) }
 }
 
 fn (mut a App) measure_all() {
@@ -372,18 +372,18 @@ fn (mut a App) measure_all() {
 
 // ── Building rows ───────────────────────────────────────────────────
 
-fn style(theme ui2.ComponentTheme, size f64, bold bool, muted bool) ui2.TextStyle {
-	return ui2.TextStyle{
+fn style(theme ui.ComponentTheme, size f64, bold bool, muted bool) ui.TextStyle {
+	return ui.TextStyle{
 		color: if muted { theme.muted_foreground } else { theme.foreground }
 		size:  size
 		bold:  bold
 	}
 }
 
-fn symbol(name string, frame ui2.Rect, color u32) ui2.Element {
-	return ui2.Element{
-		...ui2.image('', 'symbol:' + name, frame)
-		text_style: ui2.TextStyle{
+fn symbol(name string, frame ui.Rect, color u32) ui.Element {
+	return ui.Element{
+		...ui.image('', 'symbol:' + name, frame)
+		text_style: ui.TextStyle{
 			color: color
 		}
 	}
@@ -407,32 +407,32 @@ fn initials(name string) string {
 	return (words[0][..1] + words[words.len - 1][..1]).to_upper()
 }
 
-fn (a &App) row_element(theme ui2.ComponentTheme, index int, frame ui2.Rect) ui2.Element {
+fn (a &App) row_element(theme ui.ComponentTheme, index int, frame ui.Rect) ui.Element {
 	m := a.messages[index]
 	p := a.parts_of(m, frame.width)
 	w := frame.width
-	mut children := []ui2.Element{}
+	mut children := []ui.Element{}
 	mut y := 0.0
 	if p.beginning {
-		children << ui2.view('', ui2.rect(0, 16, 52, 52), ui2.BoxStyle{
+		children << ui.view('', ui.rect(0, 16, 52, 52), ui.BoxStyle{
 			bg:     theme.muted
 			radius: 12
 		}, [
-			symbol('number', ui2.rect(14, 14, 24, 24), theme.muted_foreground),
+			symbol('number', ui.rect(14, 14, 24, 24), theme.muted_foreground),
 		])
-		children << ui2.label('', 'This is the very beginning of #design-review', ui2.rect(68,
+		children << ui.label('', 'This is the very beginning of #design-review', ui.rect(68,
 			18, w - 68, 26), style(theme, 18, true, false))
-		children << ui2.label('', 'Ada Lovelace created this channel for the scroller work. Everything said here since is below.',
-			ui2.rect(68, 46, w - 68, 20), style(theme, 13, false, true))
+		children << ui.label('', 'Ada Lovelace created this channel for the scroller work. Everything said here since is below.',
+			ui.rect(68, 46, w - 68, 20), style(theme, 13, false, true))
 		y += beginning_height
 	}
 	if p.day {
 		caption := day_label(day_of(m.serial))
 		pill := math.round(text_width(caption, 12, true) + 28)
-		children << ui2.view('', ui2.rect(0, y + 22, w, 1), ui2.BoxStyle{ bg: theme.border },
-			[]ui2.Element{})
-		children << ui2.view('', ui2.rect(math.round((w - pill) / 2), y + 10, pill, 24),
-			ui2.BoxStyle{
+		children << ui.view('', ui.rect(0, y + 22, w, 1), ui.BoxStyle{ bg: theme.border },
+			[]ui.Element{})
+		children << ui.view('', ui.rect(math.round((w - pill) / 2), y + 10, pill, 24),
+			ui.BoxStyle{
 				bg:            theme.background
 				radius:        12
 				border_color:  theme.border
@@ -441,7 +441,7 @@ fn (a &App) row_element(theme ui2.ComponentTheme, index int, frame ui2.Rect) ui2
 				border_right:  1
 				border_bottom: 1
 			}, [
-				ui2.label('', caption, ui2.rect(0, 0, pill, 24), ui2.TextStyle{
+				ui.label('', caption, ui.rect(0, 0, pill, 24), ui.TextStyle{
 					...style(theme, 12, true, false)
 					align: .center
 				}),
@@ -449,13 +449,13 @@ fn (a &App) row_element(theme ui2.ComponentTheme, index int, frame ui2.Rect) ui2
 		y += day_height
 	}
 	if p.unread {
-		children << ui2.view('', ui2.rect(0, y + 14, w - 52, 1), ui2.BoxStyle{ bg: theme.danger },
-			[]ui2.Element{})
-		children << ui2.view('', ui2.rect(w - 44, y + 5, 44, 18), ui2.BoxStyle{
+		children << ui.view('', ui.rect(0, y + 14, w - 52, 1), ui.BoxStyle{ bg: theme.danger },
+			[]ui.Element{})
+		children << ui.view('', ui.rect(w - 44, y + 5, 44, 18), ui.BoxStyle{
 			bg:     theme.danger
 			radius: 9
 		}, [
-			ui2.label('', 'New', ui2.rect(0, 0, 44, 18), ui2.TextStyle{
+			ui.label('', 'New', ui.rect(0, 0, 44, 18), ui.TextStyle{
 				color: theme.danger_foreground
 				size:  11
 				bold:  true
@@ -467,12 +467,12 @@ fn (a &App) row_element(theme ui2.ComponentTheme, index int, frame ui2.Rect) ui2
 	author := authors[m.author]
 	if p.header {
 		y += 8
-		children << ui2.view('', ui2.rect(0, y + 2, avatar_size, avatar_size), ui2.BoxStyle{
+		children << ui.view('', ui.rect(0, y + 2, avatar_size, avatar_size), ui.BoxStyle{
 			bg:     if a.dark { mix_color(author.color, 0xffffff, 0.12) } else { author.color }
 			radius: avatar_size / 2
 		}, [
-			ui2.label('', initials(author.name), ui2.rect(0, 0, avatar_size, avatar_size),
-				ui2.TextStyle{
+			ui.label('', initials(author.name), ui.rect(0, 0, avatar_size, avatar_size),
+				ui.TextStyle{
 					color: 0xffffff
 					size:  13
 					bold:  true
@@ -480,11 +480,11 @@ fn (a &App) row_element(theme ui2.ComponentTheme, index int, frame ui2.Rect) ui2
 				}),
 		])
 		name_width := math.ceil(text_width(author.name, 14, true)) + 2
-		children << ui2.label('', author.name, ui2.rect(text_x, y, name_width, pt(20)), style(theme,
+		children << ui.label('', author.name, ui.rect(text_x, y, name_width, pt(20)), style(theme,
 			14, true, false))
 		stamp := if m.streaming { 'writing…' } else { clock(m.serial) }
-		children << ui2.label('', stamp, ui2.rect(text_x + name_width + 8, y + 1, 120, pt(20)),
-			ui2.TextStyle{
+		children << ui.label('', stamp, ui.rect(text_x + name_width + 8, y + 1, 120, pt(20)),
+			ui.TextStyle{
 				...style(theme, 12, false, true)
 				italic: m.streaming
 			})
@@ -493,8 +493,8 @@ fn (a &App) row_element(theme ui2.ComponentTheme, index int, frame ui2.Rect) ui2
 		y += 2
 	}
 	body_height := f64(p.lines) * body_line()
-	children << ui2.label('', if m.body.len > 0 { m.body } else { '…' }, ui2.rect(text_x,
-		y, w - text_x, body_height), ui2.TextStyle{
+	children << ui.label('', if m.body.len > 0 { m.body } else { '…' }, ui.rect(text_x,
+		y, w - text_x, body_height), ui.TextStyle{
 		...style(theme, body_size, false, false)
 		lines:  0
 		valign: .top
@@ -503,16 +503,16 @@ fn (a &App) row_element(theme ui2.ComponentTheme, index int, frame ui2.Rect) ui2
 	if m.code.len > 0 {
 		box_width := math.min(w - text_x, 620)
 		box_height := f64(m.code.len) * code_line() + 16
-		mut code := []ui2.Element{}
+		mut code := []ui.Element{}
 		for i, line in m.code {
-			code << ui2.label('', line, ui2.rect(12, 8 + f64(i) * code_line(), box_width - 24,
-				code_line()), ui2.TextStyle{
+			code << ui.label('', line, ui.rect(12, 8 + f64(i) * code_line(), box_width - 24,
+				code_line()), ui.TextStyle{
 				color:       theme.foreground
 				size:        12.5
 				font_family: 'monospace'
 			})
 		}
-		children << ui2.view('', ui2.rect(text_x, y + 8, box_width, box_height), ui2.BoxStyle{
+		children << ui.view('', ui.rect(text_x, y + 8, box_width, box_height), ui.BoxStyle{
 			bg:            theme.muted
 			radius:        8
 			border_color:  theme.border
@@ -526,7 +526,7 @@ fn (a &App) row_element(theme ui2.ComponentTheme, index int, frame ui2.Rect) ui2
 	if m.file >= 0 {
 		file := files[m.file]
 		card_width := math.min(w - text_x, 340)
-		children << ui2.view('', ui2.rect(text_x, y + 8, card_width, file_height), ui2.BoxStyle{
+		children << ui.view('', ui.rect(text_x, y + 8, card_width, file_height), ui.BoxStyle{
 			bg:            theme.background
 			radius:        10
 			border_color:  theme.border
@@ -535,20 +535,20 @@ fn (a &App) row_element(theme ui2.ComponentTheme, index int, frame ui2.Rect) ui2
 			border_right:  1
 			border_bottom: 1
 		}, [
-			ui2.view('', ui2.rect(8, 8, 36, 36), ui2.BoxStyle{
+			ui.view('', ui.rect(8, 8, 36, 36), ui.BoxStyle{
 				bg:     mix_color(theme.primary, theme.background, 0.85)
 				radius: 8
 			}, [
-				symbol('doc.fill', ui2.rect(9, 9, 18, 18), theme.primary),
+				symbol('doc.fill', ui.rect(9, 9, 18, 18), theme.primary),
 			]),
-			ui2.label('', file[0], ui2.rect(54, 8, card_width - 64, 18), style(theme, 13, true,
+			ui.label('', file[0], ui.rect(54, 8, card_width - 64, 18), style(theme, 13, true,
 				false)),
-			ui2.label('', file[1], ui2.rect(54, 27, card_width - 64, 16), style(theme, 12, false,
+			ui.label('', file[1], ui.rect(54, 27, card_width - 64, 16), style(theme, 12, false,
 				true)),
 		])
 	}
-	return ui2.Element{
-		...ui2.view('', frame, ui2.BoxStyle{ transparent: true }, children)
+	return ui.Element{
+		...ui.view('', frame, ui.BoxStyle{ transparent: true }, children)
 		// Keyed by message, so rows keep their views when history goes in above.
 		key:                 'm${m.serial}'
 		accessibility_role:  'listitem'
@@ -561,35 +561,35 @@ fn (a &App) row_element(theme ui2.ComponentTheme, index int, frame ui2.Rect) ui2
 struct Frames {
 	width    f64
 	height   f64
-	card     ui2.Rect
-	scroller ui2.Rect // In the card.
-	side     ui2.Rect
+	card     ui.Rect
+	scroller ui.Rect // In the card.
+	side     ui.Rect
 }
 
 fn frames_for(width f64, height f64) Frames {
 	card_width := math.max(width - 3 * margin - side_width, 320)
-	card := ui2.rect(margin, content_top, card_width, math.max(height - content_top - margin,
+	card := ui.rect(margin, content_top, card_width, math.max(height - content_top - margin,
 		240))
 	return Frames{
 		width:    width
 		height:   height
 		card:     card
-		scroller: ui2.rect(1, card_header + 1, card.width - 2, card.height - card_header - 2 - composer_height)
-		side:     ui2.rect(card.x + card.width + margin, content_top, side_width, card.height)
+		scroller: ui.rect(1, card_header + 1, card.width - 2, card.height - card_header - 2 - composer_height)
+		side:     ui.rect(card.x + card.width + margin, content_top, side_width, card.height)
 	}
 }
 
 fn frames() Frames {
-	win := ui2.bounds()
+	win := ui.bounds()
 	return frames_for(win.width, win.height)
 }
 
-fn (a &App) feed_config(theme ui2.ComponentTheme, frame ui2.Rect) ui2.MessageScrollerConfig {
-	return ui2.MessageScrollerConfig{
+fn (a &App) feed_config(theme ui.ComponentTheme, frame ui.Rect) ui.MessageScrollerConfig {
+	return ui.MessageScrollerConfig{
 		id:                     feed_id
 		frame:                  frame
 		state:                  a.feed
-		item:                   fn [a, theme] (index int, slot ui2.Rect) ui2.Element {
+		item:                   fn [a, theme] (index int, slot ui.Rect) ui.Element {
 			return a.row_element(theme, index, slot)
 		}
 		inset:                  row_inset
@@ -604,12 +604,12 @@ fn (a &App) feed_config(theme ui2.ComponentTheme, frame ui2.Rect) ui2.MessageScr
 
 // ── Building ────────────────────────────────────────────────────────
 
-fn side_button(id string, caption string, icon string, y f64, theme ui2.ComponentTheme, enabled bool) ui2.Element {
-	return ui2.styled_button(
+fn side_button(id string, caption string, icon string, y f64, theme ui.ComponentTheme, enabled bool) ui.Element {
+	return ui.styled_button(
 		id:      id
 		label:   caption
 		icon:    icon
-		frame:   ui2.rect(0, y, side_width, 34)
+		frame:   ui.rect(0, y, side_width, 34)
 		variant: .secondary
 		outline: true
 		enabled: enabled
@@ -617,10 +617,10 @@ fn side_button(id string, caption string, icon string, y f64, theme ui2.Componen
 	) or { panic(err) }
 }
 
-fn fact(theme ui2.ComponentTheme, name string, value string, y f64) []ui2.Element {
+fn fact(theme ui.ComponentTheme, name string, value string, y f64) []ui.Element {
 	return [
-		ui2.label('', name, ui2.rect(0, y, 118, 22), style(theme, 13, false, true)),
-		ui2.label('', value, ui2.rect(118, y, side_width - 118, 22), style(theme, 13, false,
+		ui.label('', name, ui.rect(0, y, 118, 22), style(theme, 13, false, true)),
+		ui.label('', value, ui.rect(118, y, side_width - 118, 22), style(theme, 13, false,
 			false)),
 	]
 }
@@ -633,10 +633,10 @@ fn (a &App) unread_index() int {
 	return if index >= 0 && index < a.messages.len { index } else { -1 }
 }
 
-fn (a &App) side_panel(theme ui2.ComponentTheme, f Frames) ui2.Element {
+fn (a &App) side_panel(theme ui.ComponentTheme, f Frames) ui.Element {
 	s := a.feed
 	mut children := [
-		ui2.label('', 'Conversation', ui2.rect(0, 0, side_width, 22), style(theme, 15, true,
+		ui.label('', 'Conversation', ui.rect(0, 0, side_width, 22), style(theme, 15, true,
 			false)),
 		side_button('append', 'Append a message', 'plus.circle', 30, theme, true),
 		side_button('stream', if a.stream >= 0 { 'Stop streaming' } else { 'Stream a reply' },
@@ -648,7 +648,7 @@ fn (a &App) side_panel(theme ui2.ComponentTheme, f Frames) ui2.Element {
 		side_button('jump-top', 'Jump to the oldest loaded', 'arrow.up', 198, theme, s.item_count() > 0),
 		side_button('jump-latest', 'Jump to the latest', 'arrow.down.to.line', 240, theme,
 			s.item_count() > 0),
-		ui2.label('', 'Scroller state', ui2.rect(0, 296, side_width, 22), style(theme, 15,
+		ui.label('', 'Scroller state', ui.rect(0, 296, side_width, 22), style(theme, 15,
 			true, false)),
 	]
 	first := if a.messages.len > 0 { a.messages[0].serial } else { 0 }
@@ -680,25 +680,25 @@ fn (a &App) side_panel(theme ui2.ComponentTheme, f Frames) ui2.Element {
 		children << fact(theme, item[0], item[1], y)
 		y += 24
 	}
-	children << ui2.label('', 'Scroll up to leave the tail: new and streamed messages then count as unread, and the pill brings you back. Near the top, earlier history loads above you without moving what you read. Resize the window to reflow every row.',
-		ui2.rect(0, y + 14, side_width, f.side.height - y - 14), ui2.TextStyle{
+	children << ui.label('', 'Scroll up to leave the tail: new and streamed messages then count as unread, and the pill brings you back. Near the top, earlier history loads above you without moving what you read. Resize the window to reflow every row.',
+		ui.rect(0, y + 14, side_width, f.side.height - y - 14), ui.TextStyle{
 			...style(theme, 12.5, false, true)
 			lines:  0
 			valign: .top
 		})
-	return ui2.view('', f.side, ui2.BoxStyle{ transparent: true }, children)
+	return ui.view('', f.side, ui.BoxStyle{ transparent: true }, children)
 }
 
-fn (a &App) card(theme ui2.ComponentTheme, f Frames) ui2.Element {
+fn (a &App) card(theme ui.ComponentTheme, f Frames) ui.Element {
 	card := f.card
-	mut children := []ui2.Element{}
-	children << ui2.view('', ui2.rect(16, 12, 36, 36), ui2.BoxStyle{
+	mut children := []ui.Element{}
+	children << ui.view('', ui.rect(16, 12, 36, 36), ui.BoxStyle{
 		bg:     theme.muted
 		radius: 10
 	}, [
-		symbol('number', ui2.rect(9, 9, 18, 18), theme.muted_foreground),
+		symbol('number', ui.rect(9, 9, 18, 18), theme.muted_foreground),
 	])
-	children << ui2.label('', 'design-review', ui2.rect(62, 11, 300, 20), style(theme,
+	children << ui.label('', 'design-review', ui.rect(62, 11, 300, 20), style(theme,
 		16, true, false))
 	status := if a.loading {
 		'Loading earlier messages…'
@@ -709,41 +709,41 @@ fn (a &App) card(theme ui2.ComponentTheme, f Frames) ui2.Element {
 	} else {
 		'${group_digits(a.messages.len)} messages · 5 members'
 	}
-	children << ui2.label('', status, ui2.rect(62, 31, card.width - 120, 18), style(theme,
+	children << ui.label('', status, ui.rect(62, 31, card.width - 120, 18), style(theme,
 		12, false, true))
-	children << ui2.view('', ui2.rect(0, card_header, card.width, 1), ui2.BoxStyle{
+	children << ui.view('', ui.rect(0, card_header, card.width, 1), ui.BoxStyle{
 		bg: theme.border
-	}, []ui2.Element{})
-	children << ui2.message_scroller(a.feed_config(theme, f.scroller)) or { panic(err) }
+	}, []ui.Element{})
+	children << ui.message_scroller(a.feed_config(theme, f.scroller)) or { panic(err) }
 	composer_y := card.height - composer_height
-	children << ui2.view('', ui2.rect(0, composer_y - 1, card.width, 1), ui2.BoxStyle{
+	children << ui.view('', ui.rect(0, composer_y - 1, card.width, 1), ui.BoxStyle{
 		bg: theme.border
-	}, []ui2.Element{})
+	}, []ui.Element{})
 	send_width := 96.0
-	children << ui2.text_field_with_submit(composer_id, 'composer-submit', 'Message #design-review',
-		'', ui2.rect(16, composer_y + 12, card.width - 32 - send_width - 10, 40), ui2.BoxStyle{
+	children << ui.text_field_with_submit(composer_id, 'composer-submit', 'Message #design-review',
+		'', ui.rect(16, composer_y + 12, card.width - 32 - send_width - 10, 40), ui.BoxStyle{
 			// No border: each backend draws a standalone field's own frame.
 			bg:     theme.background
 			radius: 8
 		}, style(theme, 14, false, false), 0)
-	children << ui2.styled_button(
+	children << ui.styled_button(
 		id:      'send'
 		label:   'Send'
 		icon:    'paperplane.fill'
-		frame:   ui2.rect(card.width - 16 - send_width, composer_y + 12, send_width, 40)
+		frame:   ui.rect(card.width - 16 - send_width, composer_y + 12, send_width, 40)
 		variant: .primary
 		theme:   theme
 	) or { panic(err) }
 	// Last, so that coming and going it does not move the composer to another
 	// place among its siblings, which would give it a new native field.
 	if a.loading {
-		children << ui2.loading_spinner(
+		children << ui.loading_spinner(
 			id:    'history-spinner'
-			frame: ui2.rect(card.width - 44, 20, 20, 20)
+			frame: ui.rect(card.width - 44, 20, 20, 20)
 			theme: theme
 		) or { panic(err) }
 	}
-	return ui2.view('', card, ui2.BoxStyle{
+	return ui.view('', card, ui.BoxStyle{
 		bg:            theme.background
 		radius:        12
 		border_color:  theme.border
@@ -758,9 +758,9 @@ fn message_count(count int) string {
 	return if count == 1 { '1 new message' } else { '${group_digits(count)} new messages' }
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	mut a := app()
-	theme := ui2.component_theme(a.dark)
+	theme := ui.component_theme(a.dark)
 	f := frames()
 	a.fit(f.scroller)
 	a.built = a.feed.layout.range(f.scroller.height, a.feed.offset, 4)
@@ -773,16 +773,16 @@ fn build() ui2.Element {
 	} else {
 		'Reading earlier messages.'
 	}
-	return ui2.screen(page, [
-		ui2.label('', 'Message scroller', ui2.rect(margin, 16, 400, 30), style(theme, 22,
+	return ui.screen(page, [
+		ui.label('', 'Message scroller', ui.rect(margin, 16, 400, 30), style(theme, 22,
 			true, false)),
-		ui2.label('', subtitle, ui2.rect(margin, 48, f.width - 2 * margin - 140, 20),
+		ui.label('', subtitle, ui.rect(margin, 48, f.width - 2 * margin - 140, 20),
 			style(theme, 13, false, true)),
-		ui2.styled_button(
+		ui.styled_button(
 			id:    'theme'
 			label: if a.dark { 'Light' } else { 'Dark' }
 			icon:  if a.dark { 'sun.max' } else { 'moon' }
-			frame: ui2.rect(f.width - margin - 104, 18, 104, 32)
+			frame: ui.rect(f.width - margin - 104, 18, 104, 32)
 			theme: theme
 		) or { panic(err) },
 		a.card(theme, f),
@@ -798,7 +798,7 @@ fn build() ui2.Element {
 // load-earlier threshold is checked here as well.
 fn (mut a App) flush() {
 	if request := a.feed.take_scroll_request(feed_id) {
-		ui2.scroll_to_offset(request.id, request.offset)
+		ui.scroll_to_offset(request.id, request.offset)
 	}
 	a.load_if_near_start()
 }
@@ -812,7 +812,7 @@ fn (mut a App) load_if_near_start() bool {
 		return false
 	}
 	a.loading = true
-	ui2.after(0.5, fn () {
+	ui.after(0.5, fn () {
 		mut later := app()
 		later.loading = false
 		// The reader may have moved on while the history was on its way.
@@ -827,7 +827,7 @@ fn (mut a App) load_if_near_start() bool {
 // fit keeps the rows' heights and the scroller's height in step with the
 // window: a new width reflows every row (the row at the top stays put, or the
 // bottom does when following), a new height resizes the viewport.
-fn (mut a App) fit(frame ui2.Rect) {
+fn (mut a App) fit(frame ui.Rect) {
 	width := frame.width - 2 * row_inset
 	if width != a.row_width {
 		a.row_width = width
@@ -918,7 +918,7 @@ fn (mut a App) start_stream() {
 	a.stream = serial
 	a.words = stream_text.split(' ')
 	a.word = 0
-	ui2.after(0.3, stream_tick)
+	ui.after(0.3, stream_tick)
 }
 
 fn (mut a App) stop_stream() {
@@ -955,20 +955,20 @@ fn stream_tick() {
 		a.stop_stream()
 	} else {
 		a.remeasure(index)
-		ui2.after(0.08, stream_tick)
+		ui.after(0.08, stream_tick)
 	}
 	a.flush()
 }
 
-fn (mut a App) jump(index int, align ui2.VirtualListAlign) {
+fn (mut a App) jump(index int, align ui.VirtualListAlign) {
 	if next := a.feed.scroll_to_row(index, align) {
 		a.feed = next
 	}
 }
 
 fn (mut a App) handle(event string) bool {
-	theme := ui2.component_theme(a.dark)
-	if next := ui2.message_scroller_update(a.feed_config(theme, frames().scroller), event) {
+	theme := ui.component_theme(a.dark)
+	if next := ui.message_scroller_update(a.feed_config(theme, frames().scroller), event) {
 		a.feed = next
 		return true
 	}
@@ -999,7 +999,7 @@ fn (mut a App) handle(event string) bool {
 			a.feed = a.feed.scroll_to_end()
 		}
 		'send', 'composer-submit' {
-			a.send(ui2.text(composer_id))
+			a.send(ui.text(composer_id))
 		}
 		else {
 			return false
@@ -1014,11 +1014,11 @@ fn on_event(event string) {
 		return
 	}
 	a.flush()
-	ui2.refresh()
+	ui.refresh()
 	if a.sent {
 		a.sent = false
-		ui2.set_text(composer_id, '')
-		ui2.focus(composer_id)
+		ui.set_text(composer_id, '')
+		ui.focus(composer_id)
 	}
 }
 
@@ -1027,13 +1027,13 @@ fn on_event(event string) {
 // under way.
 fn on_scroll(id string) {
 	mut a := app()
-	theme := ui2.component_theme(a.dark)
-	step := ui2.message_scroller_scroll(a.feed_config(theme, frames().scroller), id,
-		ui2.scroll_offset(id)) or { return }
+	theme := ui.component_theme(a.dark)
+	step := ui.message_scroller_scroll(a.feed_config(theme, frames().scroller), id,
+		ui.scroll_offset(id)) or { return }
 	a.feed = step.state
 	started := step.load_earlier && a.load_if_near_start()
 	if step.rebuild || started || a.feed.anchor().index != a.top_row {
-		ui2.request_refresh()
+		ui.request_refresh()
 	}
 }
 
@@ -1048,13 +1048,13 @@ fn main() {
 	// Open at the first unread message, with some of what came before it
 	// above, and count everything after what shows as new.
 	unread := opened_unread - opened_first
-	a.feed = ui2.message_scroller_state(a.layout(), f.scroller.height,
+	a.feed = ui.message_scroller_state(a.layout(), f.scroller.height,
 		position:     .row
 		row:          unread
 		align:        .center
 		first_unread: unread
 	)
 	a.flush()
-	ui2.on_scroll(on_scroll)
-	ui2.run_window('GPUI Kit message scroller', window_width, window_height, build, on_event)
+	ui.on_scroll(on_scroll)
+	ui.run_window('GPUI Kit message scroller', window_width, window_height, build, on_event)
 }

@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const cells_width = 780
 const cells_height = 560
@@ -199,7 +199,7 @@ pub fn (mut app CellsDemo) apply_edit() {
 }
 
 fn main() {
-	ui2.run_vml[CellsDemo](
+	ui.run_vml[CellsDemo](
 		source: cells_vml_source
 		model:  initial_cells()
 		title:  'Cells'

@@ -1,6 +1,6 @@
 // vfmt off
 @[has_globals]
-module ui2
+module ui
 
 // Real-tool tests for the nix clipboard shims, opt-in because a copy reaches
 // the user's actual system clipboard: run with ui2_clipboard_real_test=1.
@@ -17,7 +17,7 @@ fn test_native_clipboard_write_answers_with_a_daemon_alive() ! {
 		eprintln('skipped: set ui2_clipboard_real_test=1 to exercise the real tools')
 		return
 	}
-	probe := 'ui2 native clipboard ${time.sys_mono_now()}'
+	probe := 'ui native clipboard ${time.sys_mono_now()}'
 	mut t0 := time.sys_mono_now()
 	assert native_set_primary_text(probe), 'first primary write failed'
 	eprintln('first primary: ${f64(time.sys_mono_now() - t0) / 1_000_000.0:.1f}ms')
@@ -31,7 +31,7 @@ fn test_native_clipboard_write_answers_with_a_daemon_alive() ! {
 
 fn test_native_clipboard_write_quotes_paths_and_reports_copy_failure() ! {
 	$if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
-		dir := os.join_path(os.temp_dir(), 'ui2-copy-test-${os.getpid()}-${time.sys_mono_now()}')
+		dir := os.join_path(os.temp_dir(), 'ui-copy-test-${os.getpid()}-${time.sys_mono_now()}')
 		os.mkdir_all(dir)!
 		defer { os.rmdir_all(dir) or {} }
 		script := os.join_path(dir, "wl-copy 'fixture.sh")
@@ -46,7 +46,7 @@ fn test_native_clipboard_write_quotes_paths_and_reports_copy_failure() ! {
 
 fn test_native_clipboard_write_reports_wayland_launcher_failure() ! {
 	$if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
-		dir := os.join_path(os.temp_dir(), 'ui2-copy-failure-${os.getpid()}-${time.sys_mono_now()}')
+		dir := os.join_path(os.temp_dir(), 'ui-copy-failure-${os.getpid()}-${time.sys_mono_now()}')
 		os.mkdir_all(dir)!
 		defer { os.rmdir_all(dir) or {} }
 		script := os.join_path(dir, 'wl-copy')
@@ -59,7 +59,7 @@ fn test_native_clipboard_write_reports_wayland_launcher_failure() ! {
 
 fn test_native_clipboard_write_does_not_wait_for_owner_output_pipes() ! {
 	$if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
-		dir := os.join_path(os.temp_dir(), 'ui2-copy-owner-${os.getpid()}-${time.sys_mono_now()}')
+		dir := os.join_path(os.temp_dir(), 'ui-copy-owner-${os.getpid()}-${time.sys_mono_now()}')
 		os.mkdir_all(dir)!
 		defer { os.rmdir_all(dir) or {} }
 		script := os.join_path(dir, 'wl-copy')

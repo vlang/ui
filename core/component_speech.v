@@ -6,8 +6,8 @@
 // decibel scale, noise gate and attack/release smoothing, and the phrase
 // spacing and utterance reset rules are ported to V. The poll-based sink, the
 // controlled snapshot, the dictation insertion helper and the timer-driven pump
-// are new UI2 implementations. See third_party/gpui-kit.
-module ui2
+// are new UI implementations. See third_party/gpui-kit.
+module ui
 
 import math
 import sync

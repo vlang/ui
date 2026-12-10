@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // A focus trap keeps Tab and Shift+Tab cycling through the controls of a modal
 // dialog or sheet instead of escaping to the page behind it. Components cannot
@@ -7,10 +7,10 @@ module ui2
 // next id and passes it to focus():
 //
 //	fn on_key(key string) {
-//		backwards := ui2.focus_trap_key_direction(key) or { return }
-//		if next := ui2.focus_trap_target(app.traps(), ui2.focused_id(), backwards) {
-//			ui2.consume_key()
-//			ui2.focus(next)
+//		backwards := ui.focus_trap_key_direction(key) or { return }
+//		if next := ui.focus_trap_target(app.traps(), ui.focused_id(), backwards) {
+//			ui.consume_key()
+//			ui.focus(next)
 //		}
 //	}
 //

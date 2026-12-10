@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_scaffold_content_rect_sits_between_bars() {
 	content := scaffold_content_rect(rect(0, 0, 400, 800), 56, 64)

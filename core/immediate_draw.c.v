@@ -2,9 +2,9 @@
 // Draw adapters keep custom primitives in the active gg command stream on
 // both older sokol-gl builds and newer builds with a per-context renderer.
 @[has_globals]
-module ui2
+module ui
 
-$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 	import gg
 	import sokol.gfx
 	import sokol.sgl
@@ -81,7 +81,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		}
 		mut desc := gfx.PipelineDesc{}
 		unsafe { vmemset(&desc, 0, int(sizeof(desc))) }
-		desc.label = c'ui2-alpha-pipeline'
+		desc.label = c'ui-alpha-pipeline'
 		desc.colors[0] = gfx.ColorTargetState{
 			blend: gfx.BlendState{
 				enabled:        true

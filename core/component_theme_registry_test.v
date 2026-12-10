@@ -2,7 +2,7 @@
 // Includes gradient and Aurora parsing cases adapted from GPUI Kit's theme
 // tests (crates/component/src/theme/color.rs and schema.rs; Longbridge,
 // copyright 2024 - 2026); the other tests are new. See third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 

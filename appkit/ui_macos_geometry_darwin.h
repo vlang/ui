@@ -114,7 +114,7 @@ static inline void ui2_macos_set_shadow_path(void* layer, double x, double y, do
 	release(path);
 }
 
-// Builds a CGPath from ui2 path commands and gives it to a CAShapeLayer. The
+// Builds a CGPath from ui path commands and gives it to a CAShapeLayer. The
 // commands are packed seven doubles each: verb (move, line, quad, cubic,
 // close), x, y and the control points. CGFloat is a double here.
 typedef void* (*ui2_macos_path_create_fn)(void);
@@ -170,7 +170,7 @@ static inline void ui2_macos_set_shape_path(void* layer, const double* commands,
 }
 
 // -[NSCell drawingRectForBounds:] sent to the superclass, for the text field cell
-// ui2 subclasses: it takes and answers a rectangle (see ui2_macos_msg_rect_rect).
+// ui subclasses: it takes and answers a rectangle (see ui2_macos_msg_rect_rect).
 static inline ui2_macos_rect ui2_macos_msg_super_rect_rect(void* obj, void* superclass,
 		void* sel, ui2_macos_rect rect) {
 	struct {

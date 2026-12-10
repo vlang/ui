@@ -12,8 +12,8 @@ Each carries an SPDX header naming it.
 
 | File | Adapted from |
 | --- | --- |
-| `core/pagination.v` | The controlled pagination state and page-window algorithm of `crates/base/src/pagination.rs`. The V version changes types and error handling, caps visible-page allocation, adds guarded action encoding/decoding, and renders through UI2's elements. |
-| `core/component_catalog_test.v` | Pagination behavior tests from the same file, beside new UI2 regression tests. |
+| `core/pagination.v` | The controlled pagination state and page-window algorithm of `crates/base/src/pagination.rs`. The V version changes types and error handling, caps visible-page allocation, adds guarded action encoding/decoding, and renders through UI's elements. |
+| `core/component_catalog_test.v` | Pagination behavior tests from the same file, beside new UI regression tests. |
 | `core/component_choice_rating.v` | The rating click rule of `crates/component/src/rating.rs` (clicking a filled star sets the value to the star before it). |
 | `core/component_inputs_number.v` | The stepping rules of `step_value` in `crates/base/src/number_input.rs`. |
 | `core/component_inputs_test.v` | Some number-input stepping cases from the same file, beside new tests. |
@@ -61,5 +61,5 @@ included.
 
 Every other component implementation is new V code following the GPUI Kit
 catalog's documented concepts, not copied Rust. It, the examples and the
-documentation use UI2's existing MIT license. No GPUI Kit assets or runtime are
-included, and this does not change the license of existing UI2 files.
+documentation use UI's existing MIT license. No GPUI Kit assets or runtime are
+included, and this does not change the license of existing UI files.

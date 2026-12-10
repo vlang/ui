@@ -4,7 +4,7 @@
 // file for Android too, and clipboard_nix's body is spelled out for the
 // desktops, so without an os-specific file of its own the clipboard's
 // functions would not exist at all on Android.
-module ui2
+module ui
 
 fn native_clipboard_supported() bool {
 	return false

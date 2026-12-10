@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn testsuite_begin() {
 	println('--- VML parser tests ---')

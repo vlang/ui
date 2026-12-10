@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 pub struct TextInputConfig {
 pub:
@@ -20,7 +20,7 @@ pub:
 	text_style     TextStyle
 }
 
-// text_input unifies UI2's single-line field and multiline editor. Password
+// text_input unifies UI's single-line field and multiline editor. Password
 // masking is currently a single-line behavior because native multiline editors
 // do not expose a secure-entry mode.
 pub fn text_input(config TextInputConfig) !Element {

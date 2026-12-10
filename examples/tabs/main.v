@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const tabs_width = 640
 const tabs_height = 400
@@ -44,7 +44,7 @@ pub fn (mut app TabsDemo) select_tab(id int) {
 }
 
 fn main() {
-	ui2.run_vml[TabsDemo](
+	ui.run_vml[TabsDemo](
 		source: tabs_vml_source
 		model:  initial_tabs()
 		title:  'Tabs'

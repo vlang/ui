@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn vml_style_doc(body string) string {
 	return 'Screen {\n\tid: root\n\twidth: 400\n\theight: 300\n${body}\n}'

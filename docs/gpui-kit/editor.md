@@ -17,18 +17,18 @@ search bar with matches, two diagnostics and a completion menu at the caret,
 and switches between V, JSON, Markdown and Python, light and dark, soft wrap,
 line numbers and read-only. A side panel lists the problems (click one to
 select its range) and shows a read-only snippet sized to its content. For
-screenshots, `UI2_EDITOR_DARK=1`, `UI2_EDITOR_LANG=json|markdown|python`,
-`UI2_EDITOR_WRAP=1` and `UI2_EDITOR_REPLACE=1` start it in those states.
+screenshots, `UI_EDITOR_DARK=1`, `UI_EDITOR_LANG=json|markdown|python`,
+`UI_EDITOR_WRAP=1` and `UI_EDITOR_REPLACE=1` start it in those states.
 
 ## How it is built
 
-ui2 has no code-editor control, so the editor is composed from what it has:
+ui has no code-editor control, so the editor is composed from what it has:
 
 - The code lives in a **rich text area** (`rich_text_area_without_scroll`), so
   typing, selection, the clipboard, undo and input methods are the platform's.
   The syntax colors, search matches and diagnostics are its `text_runs`.
 - The text area is **sized to its content** (as tall as its lines, and without
-  soft wrap as wide as its longest line) and sits in a ui2 `scroll` next to the
+  soft wrap as wide as its longest line) and sits in a ui `scroll` next to the
   **gutter**, so the line numbers scroll with the code natively on every
   backend, with no scroll offset to follow. Without soft wrap the code sits in a
   second, sideways scroll, so the gutter stays put while long lines scroll.
@@ -52,20 +52,20 @@ edits (`CodeEdit`) and steps; the application applies them and rebuilds.
 ## The editor
 
 ```v
-ui2.code_editor(
+ui.code_editor(
 	id:                 'editor'
-	frame:              ui2.rect(16, 60, 900, 600)
+	frame:              ui.rect(16, 60, 900, 600)
 	text:               app.source
 	selection:          app.selection // read from the text area, see below
-	focused:            ui2.focused_text_area_id() == ui2.code_editor_text_id('editor')
-	language:           .v            // or ui2.code_language('rs'), code_language_from_path(path)
+	focused:            ui.focused_text_area_id() == ui.code_editor_text_id('editor')
+	language:           .v            // or ui.code_language('rs'), code_language_from_path(path)
 	hard_tabs:          true
 	tab_size:           4
 	folding:            true
 	inline_diagnostics: true
 	diagnostics:        app.diagnostics
 	search:             app.search
-	theme:              ui2.code_editor_theme(app.dark)
+	theme:              ui.code_editor_theme(app.dark)
 ) or { panic(err) }
 ```
 
@@ -100,9 +100,9 @@ area whenever it matters (before running a command, when building), and keep
 it in the model:
 
 ```v
-tid := ui2.code_editor_text_id('editor')
-sel := ui2.code_editor_selection_from_native(source, ui2.text_area_caret(tid),
-	ui2.text_area_selection_length(tid))
+tid := ui.code_editor_text_id('editor')
+sel := ui.code_editor_selection_from_native(source, ui.text_area_caret(tid),
+	ui.text_area_selection_length(tid))
 ```
 
 AppKit sends nothing when the caret moves by a click or an arrow key, and the
@@ -117,21 +117,21 @@ replacement that makes it (`start`, `end`, `insert`, in runes of the old text).
 Apply it through the text area so it stays undoable on AppKit:
 
 ```v
-fn apply(edit ui2.CodeEdit) {
-	tid := ui2.code_editor_text_id('editor')
-	n := ui2.code_edit_native(app.source, edit) // UTF-16 offsets
+fn apply(edit ui.CodeEdit) {
+	tid := ui.code_editor_text_id('editor')
+	n := ui.code_edit_native(app.source, edit) // UTF-16 offsets
 	app.applying = true // the insertion reports an edit: do not treat it as typing
 	if edit.changes_text() {
-		ui2.text_area_set_selection(tid, n.location, n.length)
-		ui2.insert_text_area_text(tid, n.insert)
+		ui.text_area_set_selection(tid, n.location, n.length)
+		ui.insert_text_area_text(tid, n.insert)
 	}
-	ui2.text_area_set_selection(tid, n.select_location, n.select_length)
+	ui.text_area_set_selection(tid, n.select_location, n.select_length)
 	app.applying = false
-	app.diagnostics = ui2.code_diagnostics_after_edit(app.diagnostics, edit)
+	app.diagnostics = ui.code_diagnostics_after_edit(app.diagnostics, edit)
 	app.source, app.selection = edit.text, edit.selection
-	ui2.refresh()
-	for r in ui2.code_editor_reveal(config(), ui2.CodeRange{edit.selection.caret, edit.selection.caret}) {
-		ui2.scroll_to_rect(r.id, r.rect.x, r.rect.y, r.rect.width, r.rect.height)
+	ui.refresh()
+	for r in ui.code_editor_reveal(config(), ui.CodeRange{edit.selection.caret, edit.selection.caret}) {
+		ui.scroll_to_rect(r.id, r.rect.x, r.rect.y, r.rect.width, r.rect.height)
 	}
 }
 ```
@@ -150,12 +150,12 @@ callback (which runs during a build): call them from event and key handlers.
 `CodeLanguageRules` is the supported subset of GPUI Kit's `LanguageConfig`:
 
 ```v
-ui2.CodeLanguageRules{
-	brackets:          [ui2.CodePair{'{', '}'}, ui2.CodePair{'(', ')'}]   // Enter indents after and splits these
-	auto_pairs:        [ui2.CodePair{'{', '}'}, ui2.CodePair{'"', '"'}]   // closed as they are typed
+ui.CodeLanguageRules{
+	brackets:          [ui.CodePair{'{', '}'}, ui.CodePair{'(', ')'}]   // Enter indents after and splits these
+	auto_pairs:        [ui.CodePair{'{', '}'}, ui.CodePair{'"', '"'}]   // closed as they are typed
 	auto_close_before: ';:.,=}])>'   // besides blanks and the end of the text
 	line_comment:      '//'
-	block_comment:     ui2.CodePair{'/*', '*/'}
+	block_comment:     ui.CodePair{'/*', '*/'}
 	indent_after:      [':']         // line endings that open a block (Python)
 	word_extra:        '$'           // extra word characters (shell, JavaScript)
 }
@@ -186,19 +186,19 @@ and `code_editor_after_input(config, text, selection)` is the typing hook.
 
 ```v
 fn on_text_changed() {
-	tid := ui2.code_editor_text_id('editor')
-	value := ui2.text(tid)
-	sel := ui2.code_editor_selection_from_native(value, ui2.text_area_caret(tid),
-		ui2.text_area_selection_length(tid))
+	tid := ui.code_editor_text_id('editor')
+	value := ui.text(tid)
+	sel := ui.code_editor_selection_from_native(value, ui.text_area_caret(tid),
+		ui.text_area_selection_length(tid))
 	if !app.applying {
-		if edit := ui2.code_editor_after_input(config(), value, sel) {
+		if edit := ui.code_editor_after_input(config(), value, sel) {
 			app.source = value
 			apply(edit)
 			return
 		}
 	}
 	app.source, app.selection = value, sel
-	ui2.refresh()
+	ui.refresh()
 }
 ```
 
@@ -223,9 +223,9 @@ use Control:
 ### Which keys reach the application while the text area has focus
 
 Measured on AppKit with a probe that queued key events for an `NSTextView` set
-up as ui2 sets text areas up (a window overriding `performKeyEquivalent:` and
+up as ui sets text areas up (a window overriding `performKeyEquivalent:` and
 `keyDown:`, the text view's delegate answering `textView:doCommandBySelector:`),
-and confirmed end to end with ui2's AppKit backend (Return between braces,
+and confirmed end to end with ui's AppKit backend (Return between braces,
 typed pairs, Backspace, Tab, ⇧Tab, ⌘/, ⌥↑, ⇧⌘D, ⇧⌘K, undo). The custom renderer
 offers every key to `on_key_event` first.
 
@@ -283,11 +283,11 @@ hide lines: a text area cannot hide part of its text (requested below).
 ## Search
 
 ```v
-app.search = ui2.CodeSearchState{
+app.search = ui.CodeSearchState{
 	open:    true
 	replace: false
 	query:   'counter'
-	options: ui2.CodeSearchOptions{ match_case: false, whole_word: false, regex: false }
+	options: ui.CodeSearchOptions{ match_case: false, whole_word: false, regex: false }
 	current: 0 // index of the current match
 }
 ```
@@ -303,7 +303,7 @@ app.search = ui2.CodeSearchState{
   navigate and replace.
 - `code_search_command(config, command)` runs Find (with the selected text as
   the query), Find and Replace, Find Next and Find Previous, also while the
-  bar is closed. `code_search_update(config, event, ui2.text(event))` decodes
+  bar is closed. `code_search_update(config, event, ui.text(event))` decodes
   the bar: query and replacement edits, Return in the query field (next, or
   previous with Shift), the Aa / ab / .* toggles, previous, next, Replace,
   All, the replace row's disclosure and close. `code_search_key` closes the
@@ -322,9 +322,9 @@ has no replace row.
 ## Diagnostics and decorations
 
 ```v
-ui2.CodeDiagnostic{ start: 120, end: 128, severity: .error, message: 'unknown field', source: 'v' }
-ui2.CodeDecoration{ start: 0, end: 8, style: .fill }          // 12% of the foreground
-ui2.CodeDecoration{ start: 12, end: 24, color: 0xd97706 }     // a frame in that color
+ui.CodeDiagnostic{ start: 120, end: 128, severity: .error, message: 'unknown field', source: 'v' }
+ui.CodeDecoration{ start: 0, end: 8, style: .fill }          // 12% of the foreground
+ui.CodeDecoration{ start: 12, end: 24, color: 0xd97706 }     // a frame in that color
 ```
 
 Ranges are rune offsets (`code_offset(text, line, column)` converts).
@@ -341,13 +341,13 @@ change the text area made itself (typing, a paste) as one edit.
 ## Completions
 
 ```v
-ui2.code_completion(ui2.CodeCompletionConfig{
+ui.code_completion(ui.CodeCompletionConfig{
 	editor:         config()
 	origin:         config().frame // the editor's frame in window coordinates
-	window:         ui2.bounds()
-	scroll_offset:  ui2.scroll_offset(ui2.code_editor_scroll_id('editor'))
-	hscroll_offset: ui2.scroll_horizontal_offset(ui2.code_editor_hscroll_id('editor'))
-	items:          [ui2.CodeCompletionItem{ label: 'count', kind: .field, detail: 'int' }]
+	window:         ui.bounds()
+	scroll_offset:  ui.scroll_offset(ui.code_editor_scroll_id('editor'))
+	hscroll_offset: ui.scroll_horizontal_offset(ui.code_editor_hscroll_id('editor'))
+	items:          [ui.CodeCompletionItem{ label: 'count', kind: .field, detail: 'int' }]
 	state:          app.completion
 }) or { panic(err) }
 ```
@@ -386,7 +386,7 @@ positions in the editor's coordinates with nothing scrolled.
 
 ## Parity with GPUI Kit
 
-| Upstream | ui2 |
+| Upstream | ui |
 | --- | --- |
 | Language editing rules: brackets, auto-closing pairs, `auto_close_before`, indentation rules, `auto_close` and `smart_indent` | Implemented as `CodeLanguageRules` and the preferences; increase rules are line-ending suffixes (`indent_after`) and decrease rules the bracket closers instead of regular expressions. |
 | Skip-over of an auto-inserted closer, paired Backspace | Implemented; without the record of which closers were inserted, typing over is allowed when the line's pairs balance. |
@@ -398,7 +398,7 @@ positions in the editor's coordinates with nothing scrolled.
 | Search panel: find, replace, replace all, next/previous, case, regex | Implemented, plus whole word; custom search UI through `search_bar: false` and the pure helpers. |
 | Diagnostics (LSP-style ranges, severities, hover) | Implemented with a tooltip on the gutter marker and optional inline messages; no hover popover in the text. |
 | Text decorations, geometric range decorations (fill, frame), tracking through edits | Implemented as runs (fills) and outline views (frames), carried through edits by the helpers. |
-| Manual completions (`ShowCompletions`, prefix refinement, no default key) | Implemented with application-supplied items. LSP providers, code actions, hover, go-to-definition, inline suggestions and semantic tokens are omitted: ui2 has no language-server plumbing. |
+| Manual completions (`ShowCompletions`, prefix refinement, no default key) | Implemented with application-supplied items. LSP providers, code actions, hover, go-to-definition, inline suggestions and semantic tokens are omitted: ui has no language-server plumbing. |
 | Multiple cursors, column selection, Alt+click | Omitted: the text area has one selection. |
 | Soft wrap, sizing to content (`prewrap`, `wrap_row_count`) | `soft_wrap`, `code_editor_content_height`, `code_editor_row_count`. |
 | Fonts (`mono_font_family`), sizes, `bordered`, `readonly`, `disabled`, `aria_label` | Implemented (`font_family`, `size`, `bordered`, `read_only`, `disabled`, `label`). |
@@ -411,7 +411,7 @@ positions in the editor's coordinates with nothing scrolled.
   composition while recoloring on every keystroke.
 - **No selection-change event.** Neither backend reports caret moves; the
   gallery polls.
-- **No text-area geometry.** ui2 does not report a text area's line height,
+- **No text-area geometry.** ui does not report a text area's line height,
   caret rectangle or the rectangle of a range, so the editor reproduces each
   backend's layout (`code_editor_metrics`); Windows' EDIT metrics are
   estimated.
@@ -444,10 +444,10 @@ expression engine, the layout and all rendering are new code.
 
 ```sh
 v test core/component_editor_test.v
-v -d ui2_custom_rendering test core/component_editor_test.v
+v -d ui_custom_rendering test core/component_editor_test.v
 v run examples/gpui_editor/main.v
-v -d ui2_custom_rendering run examples/gpui_editor/main.v
-UI2_EDITOR_DARK=1 UI2_EDITOR_REPLACE=1 v run examples/gpui_editor/main.v
+v -d ui_custom_rendering run examples/gpui_editor/main.v
+UI_EDITOR_DARK=1 UI_EDITOR_REPLACE=1 v run examples/gpui_editor/main.v
 ```
 
 The tests cover language names and paths, every tokenizer (with fenced and

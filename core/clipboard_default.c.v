@@ -1,6 +1,6 @@
 // Fallback for targets with no clipboard this layer can drive — Android, whose
 // ClipboardManager needs a JVM callback the C backend cannot install.
-module ui2
+module ui
 
 fn native_clipboard_supported() bool {
 	return false

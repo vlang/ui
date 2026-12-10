@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const crud_width = 620
 const crud_height = 390
@@ -133,7 +133,7 @@ pub fn (mut app CrudDemo) delete_person() {
 }
 
 fn main() {
-	ui2.run_vml[CrudDemo](
+	ui.run_vml[CrudDemo](
 		source: crud_vml_source
 		model:  initial_crud()
 		title:  'CRUD'

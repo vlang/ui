@@ -1,8 +1,8 @@
 // vfmt off
 // Keep Win32 declarations out of opt-in custom-renderer builds.
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 
 #flag windows -luser32
 
@@ -583,12 +583,12 @@ fn windows_load_symbol_font() {
 	st.symbol_font_attempted = true
 	path := font_bundle_file('MaterialIcons-Regular.ttf')
 	if path.len == 0 {
-		eprintln('ui2: MaterialIcons-Regular.ttf was not found; symbol images will not draw')
+		eprintln('ui: MaterialIcons-Regular.ttf was not found; symbol images will not draw')
 		return
 	}
 	wide := path.to_wide()
 	if C.AddFontResourceExW(wide, windows_fr_private, unsafe { nil }) == 0 {
-		eprintln('ui2: could not load ${path}; symbol images will not draw')
+		eprintln('ui: could not load ${path}; symbol images will not draw')
 	}
 	unsafe { free(wide) }
 }
@@ -736,7 +736,7 @@ fn run_window_with_min_size(title string, width int, height int, min_width int, 
 		min_height: min_height
 	}
 	if C.ui2_win_register_classes() == 0 {
-		eprintln('ui2: failed to register Win32 window classes')
+		eprintln('ui: failed to register Win32 window classes')
 		C.ui2_win_shutdown_accessibility()
 		return
 	}
@@ -744,7 +744,7 @@ fn run_window_with_min_size(title string, width int, height int, min_width int, 
 	root := C.ui2_win_create_main_window(wide_title, width, height)
 	unsafe { free(wide_title) }
 	if root == unsafe { nil } {
-		eprintln('ui2: failed to create the Win32 window')
+		eprintln('ui: failed to create the Win32 window')
 		C.ui2_win_shutdown_accessibility()
 		return
 	}
@@ -770,7 +770,7 @@ pub fn refresh() {
 	declared := stylesheet_apply_frame(stylesheet_frame_build(st.build_screen), stylesheet_windows_env())
 	root := windows_symbol_images_as_labels(apply_widget_animations(declared))
 	validate_element_tree(root) or {
-		eprintln('ui2: ${err}')
+		eprintln('ui: ${err}')
 		return
 	}
 	st.rendering = true
@@ -1258,7 +1258,7 @@ fn windows_render_element(parent voidptr, el Element, key string, parent_key str
 	if must_create {
 		created := windows_create_element(parent, el, x_offset, y_offset)
 		if created == unsafe { nil } {
-			eprintln('ui2: failed to create native Windows control `${el.id}` (${el.kind})')
+			eprintln('ui: failed to create native Windows control `${el.id}` (${el.kind})')
 			return hwnd
 		}
 		if hwnd != unsafe { nil } {
@@ -1566,7 +1566,7 @@ fn windows_update_element(key string, hwnd voidptr, el Element, x_offset int, y_
 				wide_path := el.image_path.to_wide()
 				bitmap := C.ui2_win_set_bitmap(hwnd, wide_path, int(el.frame.width), int(el.frame.height))
 				if bitmap == unsafe { nil } && el.image_path.len > 0 {
-					eprintln('ui2: Windows native images currently require a BMP file: ${el.image_path}')
+					eprintln('ui: Windows native images currently require a BMP file: ${el.image_path}')
 				}
 				if bitmap == unsafe { nil } {
 					st.images.delete(key)

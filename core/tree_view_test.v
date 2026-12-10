@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn tree_view_test_nodes(expanded bool) []TreeViewNode {
 	return [

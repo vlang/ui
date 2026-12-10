@@ -5,7 +5,7 @@
 // grammar and `to <side>` angles of parse_linear_gradient, the Tailwind
 // palette of default-colors.json, and the muted-foreground and tone-foreground
 // fallbacks of ThemeColor::apply_config. The rest is new. See third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 import x.json2
@@ -78,7 +78,7 @@ pub fn component_theme_palette_color(name string, scale int) ?u32 {
 //   `linear-gradient(to right, red-500 25%, blue-600 75%)`
 // GPUI Kit reads hex, the palette names and two-stop gradients; the CSS color
 // functions, angle units other than deg and gradients of more than two stops
-// are ui2's additions.
+// are ui's additions.
 pub fn component_theme_token(value string) !ComponentThemeToken {
 	source := value.trim_space()
 	if source.len == 0 {
@@ -405,7 +405,7 @@ fn theme_css_angle(raw string) ?f64 {
 	return none
 }
 
-// theme_box_angle turns a CSS angle (0 up, clockwise) into ui2's Gradient
+// theme_box_angle turns a CSS angle (0 up, clockwise) into ui's Gradient
 // angle (0 left to right, clockwise), within [0, 360).
 fn theme_box_angle(css f64) f64 {
 	angle := math.fmod(css - 90, 360)

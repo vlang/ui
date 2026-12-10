@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const page_width = 420
 const page_height = 280
@@ -12,15 +12,15 @@ pub mut:
 }
 
 pub fn (mut app PageLayoutDemo) previous() {
-	app.page = ui2.page_layout_previous(app.page, 3)
+	app.page = ui.page_layout_previous(app.page, 3)
 }
 
 pub fn (mut app PageLayoutDemo) next() {
-	app.page = ui2.page_layout_next(app.page, 3)
+	app.page = ui.page_layout_next(app.page, 3)
 }
 
 fn main() {
-	ui2.run_vml[PageLayoutDemo](
+	ui.run_vml[PageLayoutDemo](
 		source: page_vml_source
 		model:  PageLayoutDemo{}
 		title:  'Page Layout'

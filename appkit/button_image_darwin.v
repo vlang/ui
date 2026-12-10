@@ -1,11 +1,11 @@
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 	import macos
 
 	fn apply_embedded_button_image(native NativeView, el Element) {
 		if el.kind != .button || el.button_image_size <= 0 || el.image_path == '' { return }
-		// UI2 has already installed a private copy of the source image.
+		// UI has already installed a private copy of the source image.
 		icon := macos.msg_id(native, 'image')
 		if native_is_nil(icon) { return }
 		frame := embedded_button_image_frame(el)

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 pub struct CompiledVmlTestModel {
 pub mut:
@@ -61,7 +61,7 @@ fn test_compiled_vml_event_applies_pressed_toggle_binding() {
 }
 
 fn test_compiled_vml_event_clears_pressed_group_peers() {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		reset_compiled_vml_bindings()
 		_ = compiled_vml_event('left', 'pressed', 'app.checked', '')
 		event := compiled_vml_event('right', 'pressed', 'app.secondary', '')

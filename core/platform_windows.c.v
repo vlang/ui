@@ -1,8 +1,8 @@
 // The Win32 desktop has no haptics engine, no icon badge and no share
 // contract this layer can drive; opening URLs through ShellExecute is the
 // one integration it owns. As with the clipboard this file stays outside the
-// ui2_custom_rendering switch, so custom-rendered Windows apps open links too.
-module ui2
+// ui_custom_rendering switch, so custom-rendered Windows apps open links too.
+module ui
 
 #flag windows -lshell32
 

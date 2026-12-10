@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_relative_layout_keeps_children_in_local_coordinates() {
 	config := RelativeLayoutConfig{

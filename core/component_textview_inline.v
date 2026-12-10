@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Markdown inline parsing for TextView: code spans, emphasis and strong
 // emphasis by CommonMark's delimiter-run rules, GFM strikethrough, inline,

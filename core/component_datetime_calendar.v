@@ -6,8 +6,8 @@
 // predicate) follow gpui-kit crates/base/src/calendar.rs, as does the
 // days/months/years view model with twenty-year pages. Date arithmetic,
 // layout, rendering, keyboard movement, hover preview and action decoding are
-// new UI2 implementations. See third_party/gpui-kit.
-module ui2
+// new UI implementations. See third_party/gpui-kit.
+module ui
 
 import math
 
@@ -116,7 +116,7 @@ pub fn calendar_disable_outside(from ?CalendarDate, to ?CalendarDate) CalendarMa
 }
 
 // calendar_disable_if disables the dates predicate returns true for. A closure
-// can capture what it needs: `fn [holidays] (d ui2.CalendarDate) bool { return d in holidays }`.
+// can capture what it needs: `fn [holidays] (d ui.CalendarDate) bool { return d in holidays }`.
 pub fn calendar_disable_if(predicate CalendarPredicate) CalendarMatcher {
 	return CalendarMatcher{
 		kind:      .predicate

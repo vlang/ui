@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const style_colors_width = 640
 const style_colors_height = 420
@@ -53,7 +53,7 @@ pub fn (mut app StyleFourColorsDemo) apply_palette() {
 }
 
 fn main() {
-	ui2.run_vml[StyleFourColorsDemo](
+	ui.run_vml[StyleFourColorsDemo](
 		source: style_colors_vml_source
 		model:  StyleFourColorsDemo{}
 		title:  'Four Colors'

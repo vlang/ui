@@ -1,9 +1,9 @@
 module main
 
 import os
-import ui2
+import ui
 
-fn find_editor_element(element ui2.Element, id string) ?ui2.Element {
+fn find_editor_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -16,7 +16,7 @@ fn find_editor_element(element ui2.Element, id string) ?ui2.Element {
 }
 
 fn test_editor_opens_edits_saves_and_creates_files() {
-	root_path := os.join_path(os.temp_dir(), 'ui2-editor-${os.getpid()}')
+	root_path := os.join_path(os.temp_dir(), 'ui-editor-${os.getpid()}')
 	os.mkdir_all(root_path) or { panic(err) }
 	os.write_file(os.join_path(root_path, 'alpha.txt'), 'hello') or { panic(err) }
 	os.write_file(os.join_path(root_path, 'ignored.bin'), 'binary') or { panic(err) }
@@ -39,7 +39,7 @@ fn test_editor_opens_edits_saves_and_creates_files() {
 }
 
 fn test_editor_rejects_unsafe_or_duplicate_names() {
-	root_path := os.join_path(os.temp_dir(), 'ui2-editor-name-${os.getpid()}')
+	root_path := os.join_path(os.temp_dir(), 'ui-editor-name-${os.getpid()}')
 	os.mkdir_all(root_path) or { panic(err) }
 	os.write_file(os.join_path(root_path, 'alpha.txt'), '') or { panic(err) }
 	defer {
@@ -62,8 +62,8 @@ fn test_editor_vml_builds_keyed_file_list_and_responsive_editor() {
 		current_name: 'demo.v'
 		text:         'fn main() {}'
 	}
-	root := ui2.element_from_vml_model(editor_vml_source, app, ui2.rect(0, 0, editor_width, editor_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(editor_vml_source, app, ui.rect(0, 0, editor_width, editor_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	list := find_editor_element(root, 'editor_files') or { panic('missing file list') }
 	area := find_editor_element(root, 'editor_text') or { panic('missing editor') }
 	assert list.children.len == 1

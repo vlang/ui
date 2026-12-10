@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Language editing rules for the code editor, as pure functions of a text and
 // a selection: auto-indent on Enter, automatic pairs and typing over a closer,
@@ -77,9 +77,9 @@ fn code_edit_select(text string, selection TextSelection) CodeEdit {
 // CodeNativeEdit is a CodeEdit in the UTF-16 offsets native text areas use.
 // Apply it with
 //
-//	ui2.text_area_set_selection(id, e.location, e.length)
-//	ui2.insert_text_area_text(id, e.insert)
-//	ui2.text_area_set_selection(id, e.select_location, e.select_length)
+//	ui.text_area_set_selection(id, e.location, e.length)
+//	ui.insert_text_area_text(id, e.insert)
+//	ui.text_area_set_selection(id, e.select_location, e.select_length)
 //
 // which keeps the change undoable on AppKit. Skip the first two calls when the
 // edit does not change the text.

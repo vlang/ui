@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const box_row_width = 560
 const box_row_height = 400
@@ -29,7 +29,7 @@ pub fn (mut app BoxLayoutInsideRowDemo) toggle_position() {
 }
 
 fn main() {
-	ui2.run_vml[BoxLayoutInsideRowDemo](
+	ui.run_vml[BoxLayoutInsideRowDemo](
 		source: box_row_vml_source
 		model:  initial_box_layout_inside_row()
 		title:  'Box Layout inside Row'

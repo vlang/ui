@@ -1,10 +1,10 @@
 // The X11 desktops have no single system alert API. zenity and kdialog — the
 // dialogs GNOME and KDE draw for their own apps, on Linux and the BSDs alike —
-// are driven instead, which keeps every ui2 binary free of whole GTK or Qt.
+// are driven instead, which keeps every ui binary free of whole GTK or Qt.
 // The _nix file suffix keeps the file out of Windows builds only, so the
 // desktop scope is spelled out: macOS and iOS have their own bridge files,
 // and Android the default fallback.
-module ui2
+module ui
 
 $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
 	import os
@@ -44,7 +44,7 @@ $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
 		if dialog.len == 0 {
 			// Headless or unequipped: report the message so it is not swallowed,
 			// then answer as if the user dismissed the dialog.
-			eprintln('ui2: ${cfg.title} ${cfg.text}')
+			eprintln('ui: ${cfg.title} ${cfg.text}')
 			return message_box_default_result(cfg.buttons)
 		}
 		result := os.exec(dialog)

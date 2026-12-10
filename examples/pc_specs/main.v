@@ -3,7 +3,7 @@ module main
 import os
 import runtime
 import time
-import ui2
+import ui
 
 const pc_specs_width = 720
 const pc_specs_height = 480
@@ -187,7 +187,7 @@ fn main() {
 	// The bottom label carries the refresh date from the launch on: the model
 	// is built here, so the stamp matches the rows it belongs to.
 	app.status = 'Specs refreshed at ${time.now().format_ss()}.'
-	ui2.run_vml[PcSpecsDemo](
+	ui.run_vml[PcSpecsDemo](
 		source: pc_specs_vml_source
 		model:  app
 		title:  'PC Specs'

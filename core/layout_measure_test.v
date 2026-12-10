@@ -1,6 +1,6 @@
-module ui2
+module ui
 
-$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 	import math
 }
 
@@ -50,7 +50,7 @@ fn test_layout_constraints_distinguish_zero_from_unbounded_and_validate() {
 }
 
 fn test_layout_measure_text_uses_available_content_width_and_preserves_point_style() {
-	label_inset := $if macos && !ui2_custom_rendering ?&& !ui2_headless ? { 4.0 } $else { 0.0 }
+	label_inset := $if macos && !ui_custom_rendering ?&& !ui_headless ? { 4.0 } $else { 0.0 }
 	style := TextStyle{ size: 14, lines: 3 }
 	label := label('description', 'WW WW', Rect{}, style)
 	unbounded := measure_layout_element(label, LayoutConstraints{}, layout_measure_fixture_text)!
@@ -67,7 +67,7 @@ fn test_layout_measure_text_uses_available_content_width_and_preserves_point_sty
 }
 
 fn test_layout_measure_declared_sizes_hidden_nodes_and_nested_extents() {
-	label_inset := $if macos && !ui2_custom_rendering ?&& !ui2_headless ? { 4.0 } $else { 0.0 }
+	label_inset := $if macos && !ui_custom_rendering ?&& !ui_headless ? { 4.0 } $else { 0.0 }
 	fixed := label('fixed', 'text', rect(7, 3, 40, 30), TextStyle{})
 	assert measure_layout_element(fixed, LayoutConstraints{ max_width: 20 }, layout_measure_unexpected_text)! == LayoutSize{ width: 20, height: 30 }
 	hidden := Element{ ...fixed, hidden: true }
@@ -118,7 +118,7 @@ fn layout_measure_require_declared_editor_style(_text string, style TextStyle, _
 }
 
 fn test_custom_intrinsic_editor_matches_wrapping_content_width_before_window_creation() {
-	$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+	$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 		style := TextStyle{ size: 16, font_family: 'Roboto Mono', lines: 1 }
 		advance := measure_layout_text('M', style, -1)!.width
 		// With two monospaced glyphs per row, five Ms occupy three rows.

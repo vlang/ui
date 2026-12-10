@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 fn reset_test_app() IdeApp {
 	mut app := new_ide_app('.')
@@ -13,7 +13,7 @@ fn reset_test_app() IdeApp {
 	return app
 }
 
-fn reset_test_button(app &IdeApp) ui2.Element {
+fn reset_test_button(app &IdeApp) ui.Element {
 	for element in build_layout_inspector(274, app) {
 		if element.id == 'layout_reset_variation' {
 			return element

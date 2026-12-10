@@ -1,4 +1,4 @@
-# ui2
+# ui
 
 <img width="1508" height="1043" alt="image" src="https://github.com/user-attachments/assets/fb335b0a-ea55-4c66-8e69-b700f0a402d9" />
 
@@ -6,7 +6,7 @@
 <img height="280" alt="image" src="https://github.com/user-attachments/assets/0fb17bf1-ba64-4d70-bba9-76e08069e009" />
 
 
-`ui2` is a compact declarative UI module for V. It uses retained native controls
+`ui` is a compact declarative UI module for V. It uses retained native controls
 on macOS, iOS, and Windows and a custom immediate-mode `gg` renderer on Linux,
 the BSDs, and Android.
 
@@ -17,41 +17,50 @@ The V API includes responsive Flex and Grid placement with intrinsic text
 measurement. See the [layout guide](docs/modern-layout.md) and
 [responsive example](examples/responsive_layout/main.v).
 
-You can also build desktop ui2 apps in C or any language with a C FFI. Build
+You can also build desktop ui apps in C or any language with a C FFI. Build
 the shared library and the C counter with `make c-example`; the standalone
-header is [`c/ui2.h`](c/ui2.h). See the [C API guide](c/README.md) for the build
+header is [`c/ui.h`](c/ui.h). See the [C API guide](c/README.md) for the build
 callback, widget constructors, state access, ownership rules, and a Python
 `ctypes` example. Application code needs no V compiler once the library is built.
 
 macOS and Windows use native widgets by default. Pass the compile-time define
-`-d ui2_custom_rendering` to use the same custom `gg` renderer there instead:
+`-d ui_custom_rendering` to use the same custom `gg` renderer there instead:
 
 ```sh
-v -d ui2_custom_rendering run examples/users/main.v
+v -d ui_custom_rendering run examples/users/main.v
 ```
 
 ## Requirements
 
-`ui2` needs V 0.5.2 or newer. The module is split across `core/`, `appkit/`,
+`ui` needs V 0.5.2 or newer. The module is split across `core/`, `appkit/`,
 `uikit/`, `windows/`, and `linux/` through the `subdirs` field of `v.mod`, and
-older compilers ignore that field. Run `v up` if `import ui2` fails.
+older compilers ignore that field. Run `v up` if `import ui` fails.
 
-`v.mod` also declares `value_semantics: true`: ui2 is written for V's value
+`v.mod` also declares `value_semantics: true`: ui is written for V's value
 semantics, so programs built with `-ownership` can import it like the standard
-library, without move checks inside ui2. Compilers older than V commit
-`e83d5a08` (2026-12-09) cannot read that field; update V if `import ui2` fails.
+library, without move checks inside ui. Compilers older than V commit
+`e83d5a08` (2026-12-09) cannot read that field; update V if `import ui` fails.
 
 FreeBSD, OpenBSD, NetBSD, and DragonFlyBSD share the custom `gg` renderer with
 Linux, drawing through X11: the X11 client libraries (`libX11`, `libXcursor`,
 `libXi`, `libXrandr`) and OpenGL have to be installed, and stock V's sokol
 module already supplies each BSD's include and library paths.
 
-To use `ui2` from a project outside this repository, link the clone into
-`~/.vmodules`:
+To use `ui` from a project outside this repository, install it with
+`v install ui`, or link a clone into `~/.vmodules`:
 
 ```sh
-ln -s "$(pwd)" ~/.vmodules/ui2
+ln -s "$(pwd)" ~/.vmodules/ui
 ```
+
+`ui` was developed as `vlang/ui2` before it replaced the original `vlang/ui`,
+which is kept in the
+[`ui-old`](https://github.com/vlang/ui/tree/ui-old) branch. To port code
+written against `ui2`, replace `import ui2` with `import ui` and `ui2.` with
+`ui.`; the `-d ui2_custom_rendering` and `-d ui2_headless` defines are now
+`-d ui_custom_rendering` and `-d ui_headless`, the `UI2_*` environment
+variables are now `UI_*`, and the C API in `c/ui.h` uses the `ui_`/`UI_`
+prefix and builds `libui`.
 
 ## State and identity
 
@@ -69,13 +78,13 @@ current native/local edit, selection, focus, and (on native controls) input
 method composition. Use `set_text` for an explicit imperative replacement.
 
 The custom renderer is demand driven: it builds on demand and reuses its tree
-while idle, `ui2.WindowOptions{refresh: .continuous}` restores the historical
+while idle, `ui.WindowOptions{refresh: .continuous}` restores the historical
 per-vsync rebuild loop, and `refresh: .manual` suppresses all drawing between
 explicit asks. See
 [render scheduling](docs/render-scheduling.md) for invalidation, worker
 delivery, window lifecycle and the acceptance fixture.
 
-On Linux, ui2 links against EGL and OpenGL. The default
+On Linux, ui links against EGL and OpenGL. The default
 `gl_load: .prefer_llvm_free` checks installed EGL vendors in subprocesses
 when several are available. It pins the first vendor that can create a window
 context without loading libLLVM. If none qualifies, glvnd selects the driver
@@ -83,7 +92,7 @@ as usual. A driver such as Mesa's LLVMpipe still loads LLVM when it renders.
 
 `gl_load: .auto` uses standard glvnd probing. `gl_load: .mesa_only` and
 `gl_load: .gpu_only` try to pin a working Mesa or non-Mesa driver respectively.
-`UI2_GL_VENDOR` overrides the window option at runtime. Explicit
+`UI_GL_VENDOR` overrides the window option at runtime. Explicit
 `__EGL_VENDOR_LIBRARY_FILENAMES` and `__EGL_VENDOR_LIBRARY_DIRS` take precedence.
 
 ## Widget animations
@@ -94,7 +103,7 @@ native and custom backends schedule frames while the animation is active. The
 custom renderer returns to idle when the animation completes.
 
 ```v
-move := ui2.animation(
+move := ui.animation(
 	duration: 0.75
 	transition: .in_out_cubic
 	x: 320
@@ -111,13 +120,13 @@ its visual styles, use typed property targets. They accept concise names where
 unambiguous and dotted paths for nested styles:
 
 ```v
-ui2.animation(
+ui.animation(
 	duration: 0.3
 	properties: [
-		ui2.animation_number_property('value', 75),
-		ui2.animation_number_property('slider_style.thumb_size', 28),
-		ui2.animation_color_property('slider_style.thumb_color', 0xf97316),
-		ui2.animation_color_property('box.border_color', 0x0ea5e9),
+		ui.animation_number_property('value', 75),
+		ui.animation_number_property('slider_style.thumb_size', 28),
+		ui.animation_color_property('slider_style.thumb_color', 0xf97316),
+		ui.animation_color_property('box.border_color', 0x0ea5e9),
 	]
 ).start('volume')
 ```
@@ -135,11 +144,11 @@ Use `+` or `sequence(...)` to run definitions in order and `parallel(...)` to
 run them together:
 
 ```v
-there_and_back := ui2.animation(duration: 0.4, x: 320) +
-	ui2.animation(duration: 0.4, x: 20)
-pulse := ui2.parallel(
-	ui2.animation(duration: 0.25, width: 140, height: 140),
-	ui2.animation(duration: 0.25, background: u32(0x60a5fa)),
+there_and_back := ui.animation(duration: 0.4, x: 320) +
+	ui.animation(duration: 0.4, x: 20)
+pulse := ui.parallel(
+	ui.animation(duration: 0.25, width: 140, height: 140),
+	ui.animation(duration: 0.25, background: u32(0x60a5fa)),
 )
 
 there_and_back.repeating().start('tile')
@@ -160,7 +169,7 @@ one callback for `.start`, `.progress`, and `.complete` with `on_event` or
 its public fields as `app`:
 
 ```v
-ui2.run_vml[App](
+ui.run_vml[App](
     source: $embed_file('app.vml').to_string()
     model: App{}
     title: 'My app'
@@ -170,17 +179,17 @@ ui2.run_vml[App](
 ```
 
 For VML that ships with the application, the v3 compiler can lower the document
-straight to V expressions that construct `ui2.Element` values. Name the model
+straight to V expressions that construct `ui.Element` values. Name the model
 parameter `app`, use `$vml` in a build function, and pass it to
 `run_compiled_vml`:
 
 ```v
-fn build(app &App) ui2.Element {
+fn build(app &App) ui.Element {
     return $vml('app.vml')
 }
 
 fn main() {
-    ui2.run_compiled_vml[App](
+    ui.run_compiled_vml[App](
         model: App{}
         build: build
         title: 'My app'
@@ -204,8 +213,8 @@ building rather than charging runtime VML for repeatedly parsing the file:
 ```sh
 /path/to/vnew -nocache -prod \
     -path "$(dirname "$PWD")|@vlib|@vmodules" \
-    -o /tmp/ui2-vml-build-bench benchmarks/vml_build/main.v
-/tmp/ui2-vml-build-bench
+    -o /tmp/ui-vml-build-bench benchmarks/vml_build/main.v
+/tmp/ui-vml-build-bench
 ```
 
 Ordinary properties are one-way expressions. `bind.text` and `bind.checked`
@@ -344,10 +353,10 @@ then its ordinary action after a successful tap.
 
 ### Hover
 
-`hoverable: true` (or `ui2.with_hover(el)`) makes any element report
+`hoverable: true` (or `ui.with_hover(el)`) makes any element report
 `pointer:enter:<action>:<x>:<y>` when the pointer comes over it and
 `pointer:leave:...` when it goes, so a hover card can open or a row can
-highlight. `ui2.parse_pointer_event(event)` decodes these and the other
+highlight. `ui.parse_pointer_event(event)` decodes these and the other
 pointer phases, including actions that contain colons.
 
 Hover follows the CSS `:hover` rule on AppKit, Windows and the custom renderer
@@ -441,7 +450,7 @@ VML imports require a file path so they can resolve sibling modules. Use the
 file-backed runtime API instead of passing an embedded source string:
 
 ```v
-ui2.run_vml_file[App](
+ui.run_vml_file[App](
     source_path: os.join_path(os.dir(@FILE), 'app.vml')
     model: App{}
     title: 'My app'
@@ -459,12 +468,12 @@ In V code, the equivalent reusable control is an ordinary function returning
 an `Element`:
 
 ```v
-fn primary_button(id string, title string, frame ui2.Rect) ui2.Element {
-    return ui2.button(
+fn primary_button(id string, title string, frame ui.Rect) ui.Element {
+    return ui.button(
         id,
         title,
         frame,
-        ui2.BoxStyle{
+        ui.BoxStyle{
             bg: 0x2563eb
             radius: 8
             border_color: 0x1d4ed8
@@ -473,7 +482,7 @@ fn primary_button(id string, title string, frame ui2.Rect) ui2.Element {
             border_right: 1
             border_bottom: 1
         },
-        ui2.TextStyle{
+        ui.TextStyle{
             color: 0xffffff
             bold: true
         },
@@ -489,18 +498,18 @@ For arbitrary child elements, use `button_view` instead. Child frames are
 relative to the view, just as they are for an ordinary `view`:
 
 ```v
-fn save_card(id string, action string, frame ui2.Rect) ui2.Element {
-    caption := ui2.label(
+fn save_card(id string, action string, frame ui.Rect) ui.Element {
+    caption := ui.label(
         '${id}_caption',
         'Save changes',
-        ui2.rect(16, 16, frame.width - 32, 24),
-        ui2.TextStyle{ color: 0xffffff, bold: true, align: .center },
+        ui.rect(16, 16, frame.width - 32, 24),
+        ui.TextStyle{ color: 0xffffff, bold: true, align: .center },
     )
-    return ui2.with_action(
-        ui2.button_view(
+    return ui.with_action(
+        ui.button_view(
             id,
             frame,
-            ui2.BoxStyle{ bg: 0x2563eb, radius: 8 },
+            ui.BoxStyle{ bg: 0x2563eb, radius: 8 },
             [caption],
         ),
         action,
@@ -517,20 +526,20 @@ already exists. `button_view` and `with_button_behavior` leave the raw
 `BoxStyle` can fade, shade and color a box beyond its solid `bg`:
 
 ```v
-card := ui2.view('card', ui2.rect(20, 20, 280, 160), ui2.BoxStyle{
+card := ui.view('card', ui.rect(20, 20, 280, 160), ui.BoxStyle{
 	bg:     0xffffff
 	radius: 12
-	shadow: ui2.box_shadow(0x000000, 0.18, 24, 8) // color, opacity, blur, y offset
+	shadow: ui.box_shadow(0x000000, 0.18, 24, 8) // color, opacity, blur, y offset
 }, children)
 
-backdrop := ui2.view('backdrop', ui2.rect(0, 0, w, h), ui2.BoxStyle{
+backdrop := ui.view('backdrop', ui.rect(0, 0, w, h), ui.BoxStyle{
 	bg:      0x000000
 	opacity: 0.4 // the fill only; borders and children keep theirs
 }, [])
 
-banner := ui2.view('banner', ui2.rect(0, 0, w, 120), ui2.BoxStyle{
-	gradient: ui2.linear_gradient(90, ui2.gradient_stop(0x2563eb, 0),
-		ui2.gradient_stop(0x9333ea, 1))
+banner := ui.view('banner', ui.rect(0, 0, w, 120), ui.BoxStyle{
+	gradient: ui.linear_gradient(90, ui.gradient_stop(0x2563eb, 0),
+		ui.gradient_stop(0x9333ea, 1))
 }, [])
 ```
 
@@ -551,12 +560,12 @@ and the like. AppKit and UIKit use CoreAnimation (`NSShadow`/layer shadows and a
 `CAGradientLayer`), and the custom renderer draws them itself. Windows draws
 fill opacity and gradients with `AlphaBlend` and `GradientFill`, but not a
 gradient's per-stop opacity, and it draws no shadows: Win32 child windows cannot
-paint outside themselves. Screenshots taken with `UI2_SCREENSHOT_PATH` on AppKit
+paint outside themselves. Screenshots taken with `UI_SCREENSHOT_PATH` on AppKit
 do not show CoreAnimation shadows, which `cacheDisplayInRect:` does not render.
 
 ## Styling
 
-`ui2` stylesheets (`vss`) bring QSS/CSS-style rules to every backend:
+`ui` stylesheets (`vss`) bring QSS/CSS-style rules to every backend:
 type, `#id` and `.class` selectors, `:hover`/`:disabled` states, `@media`
 and `@container` queries, variables, and light/dark blocks. The cascade is
 theme tokens, then the global sheet, then per-subtree scopes, then inline
@@ -566,7 +575,7 @@ stay cheap; see [docs/stylesheet.md](docs/stylesheet.md) for the full
 guide.
 
 ```v
-ui2.set_global_stylesheet(ui2.parse_stylesheet('
+ui.set_global_stylesheet(ui.parse_stylesheet('
 @accent: #2563eb;
 light { @bg: #f1f5f9; @ink: #172033; }
 dark  { @bg: #172033; @ink: #f8fafc; }
@@ -586,7 +595,7 @@ hook to a live-reloaded sheet. `with_platform_design` presets cover the
 common per-OS looks (glass on macOS/iOS, Material on Android, one design
 everywhere when forced), VML documents style themselves with in-document
 `Style` blocks (`examples/counter`), composite components expose
-styleable part classes, and VSS now drives ui2's animation runtime via
+styleable part classes, and VSS now drives ui's animation runtime via
 `transition:` and `@keyframes`/`animation:`. The full guide — selectors, specificity, every property,
 media/container reference, scoping, the DSL, plugins, lint, dark mode,
 platform adaptation, VML styling, component classes, migration and
@@ -652,8 +661,8 @@ accessibility role/value overrides are not yet implemented.
 
 ## Visual IDE
 
-UI2 Studio in [`ide/`](ide/) is a Delphi/Lazarus-style WYSIWYG form designer
-written in V with UI2 itself. It includes a component palette, draggable and
+UI Studio in [`ide/`](ide/) is a Delphi/Lazarus-style WYSIWYG form designer
+written in V with UI itself. It includes a component palette, draggable and
 resizable controls, object tree and inspector, undo/redo, VML source editing,
 live preview, project save/open, `main.v` generation, and a build messages pane.
 
@@ -670,7 +679,7 @@ and workflow.
 the user answers it:
 
 ```v
-choice := ui2.message_box(
+choice := ui.message_box(
 	title:   'Save changes?'
 	text:    'The document has unsaved edits.'
 	style:   .question
@@ -719,15 +728,15 @@ says the application draws the window buttons.
 
 ```v
 fn on_event(event string) {
-	if ev := ui2.parse_pointer_event(event) {
+	if ev := ui.parse_pointer_event(event) {
 		if ev.phase == 'down' && ev.action == 'titlebar' {
-			ui2.start_window_drag() // the platform moves the window
+			ui.start_window_drag() // the platform moves the window
 		}
 	}
 	match event {
-		'minimize' { ui2.minimize_window() }
-		'maximize' { ui2.toggle_maximize_window() }
-		'close' { ui2.quit() }
+		'minimize' { ui.minimize_window() }
+		'maximize' { ui.toggle_maximize_window() }
+		'close' { ui.quit() }
 		else {}
 	}
 }
@@ -744,10 +753,10 @@ from a zero-second timer set up before it; the timer runs during the first
 build, and the rebuild it asks for lays the window out at its new size:
 
 ```v
-ui2.after(0, fn [mut app] () {
-	app.chrome_hidden = ui2.set_window_chrome(.hidden_titlebar)
+ui.after(0, fn [mut app] () {
+	app.chrome_hidden = ui.set_window_chrome(.hidden_titlebar)
 })
-ui2.run_window(...)
+ui.run_window(...)
 ```
 
 Pointer events carry no click count, and a press in a hidden title bar does
@@ -762,10 +771,10 @@ rebuilds the window, so a notification can dismiss itself or a search can
 debounce without the application owning a thread:
 
 ```v
-toast := ui2.after(4, fn [mut app] () {
+toast := ui.after(4, fn [mut app] () {
 	app.toast_visible = false
 })
-ui2.cancel_timer(toast) // call it off, e.g. when the user dismisses it first
+ui.cancel_timer(toast) // call it off, e.g. when the user dismisses it first
 ```
 
 Callbacks run where widget animation callbacks do, between building the
@@ -781,10 +790,10 @@ keep their own copy and paste; these are for copying anything else, such as
 the contents of a code block.
 
 ```v
-if !ui2.set_clipboard_text(token) {
+if !ui.set_clipboard_text(token) {
 	// no clipboard this platform can reach
 }
-pasted := ui2.clipboard_text() or { '' }
+pasted := ui.clipboard_text() or { '' }
 ```
 
 macOS uses `NSPasteboard`, iOS `UIPasteboard` and Windows the Win32 clipboard,
@@ -805,13 +814,13 @@ typed `box_fields` and `text_fields` lists to explicitly apply zero, false,
 empty, or default values:
 
 ```v
-variant := ui2.ComponentVariant{
-    box: ui2.BoxStyle{ bg: 0x000000, radius: 0 }
-    text: ui2.TextStyle{ color: 0xffffff, bold: false }
+variant := ui.ComponentVariant{
+    box: ui.BoxStyle{ bg: 0x000000, radius: 0 }
+    text: ui.TextStyle{ color: 0xffffff, bold: false }
     box_fields: [.bg, .radius]
     text_fields: [.color, .bold]
 }
-box, text := ui2.component_variant(base_box, base_text, variant)
+box, text := ui.component_variant(base_box, base_text, variant)
 ```
 
 Unspecified fields keep their base values. Button sizes select the default
@@ -836,14 +845,14 @@ reports whether the platform accepted the request, and every family has a
 `*_supported` capability query, after the clipboard and dialog APIs:
 
 ```v
-if ui2.haptic_supported() {
-    ui2.haptic(.success)
+if ui.haptic_supported() {
+    ui.haptic(.success)
 }
-ui2.set_app_badge(3) // zero clears the stamp
-if ui2.open_url('https://vlang.io') {
+ui.set_app_badge(3) // zero clears the stamp
+if ui.open_url('https://vlang.io') {
     // request submitted to the browser, mail client or owning app
 }
-if ui2.share_text('Look at this') {
+if ui.share_text('Look at this') {
     // share sheet requested; the user may still cancel
 }
 ```
@@ -892,19 +901,19 @@ main thread; starting the next track from the handler keeps playback going in
 the background, and when the handler starts nothing the controls go away.
 
 ```v
-ui2.audio_on_event(fn (event ui2.AudioEvent) {
+ui.audio_on_event(fn (event ui.AudioEvent) {
 	if event.kind in [.finished, .next] {
 		play_next()
 	}
 })
-if ui2.audio_play(path) {
-	ui2.audio_set_now_playing(title: 'Song', artist: 'Band', artwork: cover)
+if ui.audio_play(path) {
+	ui.audio_set_now_playing(title: 'Song', artist: 'Band', artwork: cover)
 }
 ```
 
 `audio_metadata` reads a file's title, artist and length and can save its
 embedded picture as a JPEG. Linux, Windows and the BSDs report
-`audio_supported()` false. Android applications ship ui2's Java classes, call
+`audio_supported()` false. Android applications ship ui's Java classes, call
 `AudioPlayer.init` and declare the service; see `android/README.md`.
 
 ## File and folder dialogs
@@ -915,10 +924,10 @@ the picker is open; cancellation is an empty array. `open_file_dialog` can
 return several paths when `multiple: true`.
 
 ```v
-paths := ui2.open_file_dialog(
+paths := ui.open_file_dialog(
 	title: 'Open a V source file'
 	directory: '/work/project'
-	filters: [ui2.FileDialogFilter{
+	filters: [ui.FileDialogFilter{
 		name: 'V source'
 		extensions: ['v', 'vv']
 	}]
@@ -927,10 +936,10 @@ if paths.len > 0 {
 	println('Opening ${paths[0]}')
 }
 
-destination := ui2.save_file_dialog(
+destination := ui.save_file_dialog(
 	title: 'Save report'
 	filename: 'report.txt'
-	filters: [ui2.FileDialogFilter{
+	filters: [ui.FileDialogFilter{
 		name: 'Text'
 		extensions: ['txt']
 	}]
@@ -948,25 +957,25 @@ asynchronous presentation callback.
 For Linux, the BSDs, and custom-rendered applications, `FilePicker` provides
 an in-window picker with no `zenity` or `kdialog` dependency. It uses the same
 `FileDialogConfig` for open, save, and folder modes. Keep the picker in app
-state, add `picker.render(ui2.bounds())` as the last screen child, and forward
+state, add `picker.render(ui.bounds())` as the last screen child, and forward
 events to `picker.handle`. The picker is asynchronous: `done` becomes true when
 the user accepts or cancels, and cancellation returns no paths. Call
-`ui2.refresh()` after opening it or handling an event on native backends.
+`ui.refresh()` after opening it or handling an event on native backends.
 
 ```v
-mut picker := ui2.new_file_picker(
+mut picker := ui.new_file_picker(
 	id: 'picker'
-	dialog: ui2.FileDialogConfig{
+	dialog: ui.FileDialogConfig{
 		kind: .open
 		directory: '/work/project'
 		multiple: true
-		filters: [ui2.FileDialogFilter{ name: 'V source', extensions: ['v'] }]
+		filters: [ui.FileDialogFilter{ name: 'V source', extensions: ['v'] }]
 	}
 )!
 picker.open()!
 // In the window's event callback:
-value := if event == 'picker__go' { ui2.text(picker.path_id()) }
-    else if event == picker.filename_id() { ui2.text(picker.filename_id()) }
+value := if event == 'picker__go' { ui.text(picker.path_id()) }
+    else if event == picker.filename_id() { ui.text(picker.filename_id()) }
     else { '' }
 result := picker.handle(event, value)
 if result.done {
@@ -988,25 +997,25 @@ channel a button tap arrives on, so a menu row and a control can share an
 action id and run the same code:
 
 ```v
-ui2.set_menu_bar([
-	ui2.Menu{
+ui.set_menu_bar([
+	ui.Menu{
 		title: 'File'
 		items: [
-			ui2.menu_item_with_shortcut('file_new', 'New Note', 'cmd+n'),
-			ui2.menu_separator(),
-			ui2.disabled(ui2.menu_item('file_revert', 'Revert')),
-			ui2.submenu('Export', [
-				ui2.menu_item('export_pdf', 'PDF'),
+			ui.menu_item_with_shortcut('file_new', 'New Note', 'cmd+n'),
+			ui.menu_separator(),
+			ui.disabled(ui.menu_item('file_revert', 'Revert')),
+			ui.submenu('Export', [
+				ui.menu_item('export_pdf', 'PDF'),
 			]),
 		]
 	},
 ])
 
-ui2.set_tray(
-	title:   'ui2'
+ui.set_tray(
+	title:   'ui'
 	icon:    'symbol:cup.and.saucer.fill'
-	tooltip: 'ui2 tray demo'
-	menu:    [ui2.menu_item('tray_quit', 'Quit')]
+	tooltip: 'ui tray demo'
+	menu:    [ui.menu_item('tray_quit', 'Quit')]
 )
 ```
 
@@ -1036,16 +1045,16 @@ In the custom renderer, every colour of the drawn menu bar can be recoloured to
 match the host application's theme:
 
 ```v
-ui2.set_menu_bar_background_color(0x2c3e50)
-ui2.set_menu_bar_border_color(0x34495e)
-ui2.set_menu_bar_title_color(0xecf0f1)
-ui2.set_menu_bar_text_color(0xecf0f1)
-ui2.set_menu_bar_disabled_text_color(0x7f8c8d)
-ui2.set_menu_bar_highlight_color(0x3498db)
-ui2.set_menu_bar_panel_background_color(0x34495e)
-ui2.set_menu_bar_panel_shadow_color(0x2c3e50)
-ui2.set_menu_bar_shortcut_text_color(0xbdc3c7)
-ui2.set_menu_bar_separator_color(0x95a5a6)
+ui.set_menu_bar_background_color(0x2c3e50)
+ui.set_menu_bar_border_color(0x34495e)
+ui.set_menu_bar_title_color(0xecf0f1)
+ui.set_menu_bar_text_color(0xecf0f1)
+ui.set_menu_bar_disabled_text_color(0x7f8c8d)
+ui.set_menu_bar_highlight_color(0x3498db)
+ui.set_menu_bar_panel_background_color(0x34495e)
+ui.set_menu_bar_panel_shadow_color(0x2c3e50)
+ui.set_menu_bar_shortcut_text_color(0xbdc3c7)
+ui.set_menu_bar_separator_color(0x95a5a6)
 ```
 
 ## Layout and text offsets
@@ -1085,7 +1094,7 @@ wide as its rightmost child reaches and as tall as its lowest, and whatever
 overflows along an axis the mode leaves out is clipped.
 
 ```v
-ui2.scroll_with_mode('columns', frame, 0xffffff, .horizontal_only, columns)
+ui.scroll_with_mode('columns', frame, 0xffffff, .horizontal_only, columns)
 ```
 
 ```vml
@@ -1120,16 +1129,16 @@ content children relative to the content box, and the overlays are placed by
 the scaffold itself:
 
 ```v
-ui2.scaffold(
+ui.scaffold(
     id:                'app'
-    frame:             ui2.bounds()
+    frame:             ui.bounds()
     top_bar_height:    56
     bottom_bar_height: 64
-    top_bar:           [ui2.label('title', 'Scaffold', ui2.rect(16, 0, 200, 56), style)]
-    content:           [ui2.label('body', 'Hello', ui2.rect(16, 16, 200, 24), style)]
-    bottom_bar:        [ui2.label('nav', 'Nav', ui2.rect(16, 0, 200, 64), style)]
-    floating_action:   ui2.button('add', '+', ui2.rect(0, 0, 56, 56), fab_box, fab_text)
-    snackbar:          ui2.label('snack', 'Saved', ui2.rect(0, 0, 100, 40), snack_text)
+    top_bar:           [ui.label('title', 'Scaffold', ui.rect(16, 0, 200, 56), style)]
+    content:           [ui.label('body', 'Hello', ui.rect(16, 16, 200, 24), style)]
+    bottom_bar:        [ui.label('nav', 'Nav', ui.rect(16, 0, 200, 64), style)]
+    floating_action:   ui.button('add', '+', ui.rect(0, 0, 56, 56), fab_box, fab_text)
+    snackbar:          ui.label('snack', 'Saved', ui.rect(0, 0, 100, 40), snack_text)
 )!
 ```
 
@@ -1164,11 +1173,11 @@ after Flutter's `SafeArea`. Each side can be switched off individually, and
 Children are positioned relative to the safe content box:
 
 ```v
-content := ui2.safe_area(
+content := ui.safe_area(
     id:    'safe'
-    frame: ui2.bounds()
-    minimum: ui2.LayoutPadding{ top: 8, bottom: 8 }
-    children: [ui2.label('title', 'Hello', ui2.rect(0, 0, 200, 24), style)]
+    frame: ui.bounds()
+    minimum: ui.LayoutPadding{ top: 8, bottom: 8 }
+    children: [ui.label('title', 'Hello', ui.rect(0, 0, 200, 24), style)]
 )!
 ```
 
@@ -1208,12 +1217,12 @@ beside it. The default size of 15 is therefore a 20 px em square on Linux, the
 BSDs, and Windows, and 15 px on macOS and iOS.
 
 The custom renderer draws through fontstash, which sizes a glyph by its
-ascender-to-descender height rather than by the em square. `ui2` reads
+ascender-to-descender height rather than by the em square. `ui` reads
 `unitsPerEm` and the `hhea` metrics out of the font file and converts, so the
 declared size means the same thing no matter which face is loaded.
 
 The renderer picks the font itself instead of taking the first face `fc-match`
-reports, which varies by distribution. `ui2` ships Roboto and Roboto Mono in
+reports, which varies by distribution. `ui` ships Roboto and Roboto Mono in
 `assets/fonts/`, so every custom-rendered window draws the same faces on every
 platform. Nothing has to be installed for that to work while the module is on
 the build machine; to ship a binary elsewhere, copy `assets/fonts/` next to it
@@ -1223,11 +1232,11 @@ Failing all of those, the renderer looks for Inter, Roboto, Noto Sans, Open
 Sans, DejaVu Sans, Liberation Sans, Ubuntu, Cantarell, FreeSans, and Arial among
 the installed fonts, in that order, and settles for any upright sans face.
 
-`UI2_FONT` and `UI2_FONT_BOLD` override everything and take file paths, which is
+`UI_FONT` and `UI_FONT_BOLD` override everything and take file paths, which is
 the quickest way to compare faces:
 
 ```sh
-UI2_FONT=/usr/share/fonts/truetype/roboto/Roboto-Regular.ttf ./users
+UI_FONT=/usr/share/fonts/truetype/roboto/Roboto-Regular.ttf ./users
 ```
 
 Use static font files, not variable ones. `stb_truetype`, the rasterizer
@@ -1254,7 +1263,7 @@ Roboto has 927 code points, so the triangles, arrows and check marks an
 interface labels its rows with are not in it, and fontstash draws a code point
 it cannot find as glyph 0 — the empty box, or tofu.
 
-`ui2` therefore ships Noto Sans Symbols 2 and Noto Emoji in `assets/fonts/` as
+`ui` therefore ships Noto Sans Symbols 2 and Noto Emoji in `assets/fonts/` as
 well, and hands them to fontstash as fallbacks for every face it loads.
 Fontstash searches the chain whenever a glyph lookup lands on that empty box, so
 a label mixing letters and symbols is still drawn in one pass and measured
@@ -1274,10 +1283,10 @@ font keeps its artwork in, so an installed `NotoColorEmoji.ttf` or Segoe UI
 Emoji is never searched — it would draw an empty space rather than an empty box,
 which is no better.
 
-`UI2_FONT_SYMBOLS` takes a file path and is searched ahead of the bundled face:
+`UI_FONT_SYMBOLS` takes a file path and is searched ahead of the bundled face:
 
 ```sh
-UI2_FONT_SYMBOLS=/usr/share/fonts/truetype/ancient-scripts/Symbola.ttf ./treeview
+UI_FONT_SYMBOLS=/usr/share/fonts/truetype/ancient-scripts/Symbola.ttf ./treeview
 ```
 
 ### Measuring text
@@ -1291,8 +1300,8 @@ measure the same words every frame. `wrap_text_to_width(text, style, width)`
 breaks text into the lines a label that wide shows.
 
 ```v
-w := ui2.measure_text_width('Save changes', style)
-ui2.label('', 'Save changes', ui2.rect(x, y, w, 20), style)
+w := ui.measure_text_width('Save changes', style)
+ui.label('', 'Save changes', ui.rect(x, y, w, 20), style)
 ```
 
 Measuring needs a running window. Before one starts, and in tests, both
@@ -1307,11 +1316,11 @@ the custom renderer). Path coordinates are local to the frame, and the shape is
 a view, so it can hold children drawn above it.
 
 ```v
-mut area := ui2.path_smooth(points) // a curve through the points, no overshoot
-area << ui2.path_line_to(width, height)
-area << ui2.path_line_to(0, height)
-area << ui2.path_close()
-ui2.shape('revenue', ui2.rect(0, 0, width, height), area, ui2.ShapeStyle{
+mut area := ui.path_smooth(points) // a curve through the points, no overshoot
+area << ui.path_line_to(width, height)
+area << ui.path_line_to(0, height)
+area << ui.path_close()
+ui.shape('revenue', ui.rect(0, 0, width, height), area, ui.ShapeStyle{
 	fill:         u32(0x3b82f6)
 	fill_opacity: 0.25
 	stroke:       u32(0x2563eb)
@@ -1330,31 +1339,31 @@ positive x axis, growing clockwise on screen. See `examples/shapes`.
 
 ## Charts
 
-`ui2.chart` creates line, grouped bar, scatter, pie, and doughnut charts. Its
+`ui.chart` creates line, grouped bar, scatter, pie, and doughnut charts. Its
 `type`, `data`, and `options` configuration follows the basic shape of
 [Chart.js](https://www.chartjs.org/docs/latest/). It returns an ordinary
 `Element`, so it can be placed in any V-built layout on native or custom
 backends, without JavaScript or a web view.
 
 ```v okfmt
-sales := ui2.chart(
+sales := ui.chart(
 	id:      'sales'
-	frame:   ui2.rect(16, 16, 480, 300)
+	frame:   ui.rect(16, 16, 480, 300)
 	type:    .bar
-	data:    ui2.ChartData{
+	data:    ui.ChartData{
 		labels:   ['Jan', 'Feb', 'Mar']
 		datasets: [
-			ui2.ChartDataset{ label: 'Revenue', data: [f64(12), 19, 25] },
-			ui2.ChartDataset{ label: 'Profit', data: [f64(-2), 5, 9] },
+			ui.ChartDataset{ label: 'Revenue', data: [f64(12), 19, 25] },
+			ui.ChartDataset{ label: 'Profit', data: [f64(-2), 5, 9] },
 		]
 	}
-	options: ui2.ChartOptions{ title: 'Monthly sales' }
+	options: ui.ChartOptions{ title: 'Monthly sales' }
 ) or { panic(err) }
 ```
 
 Line and bar charts use category labels; missing labels default to the
 one-based data index. Series can have different lengths. Scatter datasets use
-`points: [ui2.ChartPoint{x: 1, y: 3}, ...]` instead of `data`, with numeric
+`points: [ui.ChartPoint{x: 1, y: 3}, ...]` instead of `data`, with numeric
 x coordinates. Pie and doughnut accept one visible dataset, with labels and
 colors per slice. Non-positive slice values are skipped.
 
@@ -1377,7 +1386,7 @@ Charts expose their title and data through accessibility metadata. Data markers
 and slices use the existing backend tooltip support. Legends wrap, and category
 labels are thinned to fit. The frame must be at least 120 by 100 and have enough
 height for its title and legend. For resizing, derive the frame from
-`ui2.bounds()` in your build function. Update the model and call `ui2.refresh()`
+`ui.bounds()` in your build function. Update the model and call `ui.refresh()`
 to rebuild with new data.
 
 This is a basic chart component rather than the complete Chart.js API: it has
@@ -1386,7 +1395,7 @@ It composes views and labels, including scan-converted strips for lines and
 slices, and is intended for modest datasets and chart sizes.
 
 Run `v run examples/charts/main.v` to see all five chart types in a layout that
-adapts to the window width. Add `-d ui2_custom_rendering` to try the custom
+adapts to the window width. Add `-d ui_custom_rendering` to try the custom
 renderer on macOS or Windows.
 
 ## Window input
@@ -1418,8 +1427,8 @@ transparent view.
 
 `set_gl_surface_renderer` installs a function that runs before every frame, on the
 UI thread with the GL context current, once for each `opengl` element drawn in the
-previous frame. Render into a framebuffer there, then hand ui2 the texture with
-`set_gl_surface_texture(id, texture, width, height)`, sizes in pixels. ui2 draws the
+previous frame. Render into a framebuffer there, then hand ui the texture with
+`set_gl_surface_texture(id, texture, width, height)`, sizes in pixels. ui draws the
 texture as a quad over the element's frame, in the normal UI pass, so menus and other
 overlays draw above it. A texture whose element is no longer drawn is released before
 the next frame. The renderer runs inside the frame sokol is already driving: GL state
@@ -1428,10 +1437,10 @@ back with `gfx.reset_state_cache()` before returning, or sokol may skip reapplyi
 bindings and draw the UI with stale ones.
 
 ```v
-ui2.set_gl_surface_renderer(fn (id string, frame ui2.Rect, scale f64, height f64) {
+ui.set_gl_surface_renderer(fn (id string, frame ui.Rect, scale f64, height f64) {
 	if id == 'video' {
 		// ... render into the framebuffer that owns `texture`, sized w x h pixels ...
-		ui2.set_gl_surface_texture(id, texture, w, h)
+		ui.set_gl_surface_texture(id, texture, w, h)
 		gfx.reset_state_cache()
 	}
 })
@@ -1447,18 +1456,18 @@ layouts. `KeyEvent.code` is a portable `KeyCode`; text entry still follows the
 active layout.
 
 ```v
-fn handle_key(event ui2.KeyEvent) {
+fn handle_key(event ui.KeyEvent) {
 	if event.cmd && !event.shift && !event.ctrl && !event.alt
-		&& event.code == ui2.KeyCode.n {
-		ui2.consume_key()
+		&& event.code == ui.KeyCode.n {
+		ui.consume_key()
 		// New document
 	}
 }
 
-ui2.on_key_event(handle_key)
+ui.on_key_event(handle_key)
 ```
 
-Pointer events do not carry modifier keys; `ui2.key_modifiers()` reports the
+Pointer events do not carry modifier keys; `ui.key_modifiers()` reports the
 ones held right now (`shift`, `ctrl`, `alt`, and `cmd` for Command or the
 Windows key), so a click handler can tell a Shift- or Cmd-click apart.
 
@@ -1595,7 +1604,7 @@ Typed-VML ports from `v-ui` include:
 - `v run examples/tray_icon/main.v` — a status area icon whose menu sets a
   status, toggles a setting, and docks or hides the icon again.
 - `v run examples/custom_window/main.v` — a borderless desktop widget with
-  ui2-drawn chrome, draggable content, and genuinely transparent space between
+  ui-drawn chrome, draggable content, and genuinely transparent space between
   its rounded surfaces on the native macOS and Windows backends.
 - `v run examples/stylesheet_demo/main.v` — the stylesheet first tour:
   global, scoped and DSL-built rules, light/dark toggle, hover, disabled and
@@ -1652,12 +1661,12 @@ vab doctor
 ```
 
 See the `vab` installation guide linked above for Windows setup and environment
-variables if the SDK or NDK is not detected. Then, from the `ui2` repository
+variables if the SDK or NDK is not detected. Then, from the `ui` repository
 root, build an APK for an example:
 
 ```sh
 mkdir -p build/android
-vab --name "ui2 counter" --package-id io.vlang.ui2.counter \
+vab --name "ui counter" --package-id io.vlang.ui.counter \
   -o build/android/counter.apk examples/counter -f '-d sokol_gles3'
 ```
 
@@ -1672,13 +1681,13 @@ Install the resulting APK on a connected device or emulator with:
 adb install -r build/android/counter.apk
 ```
 
-After installation, open **ui2 counter** from the device's app launcher.
+After installation, open **ui counter** from the device's app launcher.
 
 Alternatively, let `vab` build, install, and launch the example in one step:
 
 ```sh
-vab run --device auto --name "ui2 counter" \
-  --package-id io.vlang.ui2.counter examples/counter
+vab run --device auto --name "ui counter" \
+  --package-id io.vlang.ui.counter examples/counter
 ```
 
 ## Verification
@@ -1717,15 +1726,15 @@ selection, and closes itself with a non-zero exit status on failure:
 ```sh
 smoke_dir="$(mktemp -d)"
 v -enable-globals -os windows \
-  -o "$smoke_dir/ui2-windows-smoke.exe" examples/windows_smoke/main.v
+  -o "$smoke_dir/ui-windows-smoke.exe" examples/windows_smoke/main.v
 mingw_sysroot="$(x86_64-w64-mingw32-gcc -print-sysroot)"
 mingw_runtime="$(find "$mingw_sysroot" -name libwinpthread-1.dll -type f -print -quit)"
 test -n "$mingw_runtime" && cp "$mingw_runtime" "$smoke_dir/"
 WINEARCH=win64 WINEPREFIX="$smoke_dir/prefix" \
-  wine "$smoke_dir/ui2-windows-smoke.exe"
+  wine "$smoke_dir/ui-windows-smoke.exe"
 ```
 
-A successful run prints `UI2_WINE_SMOKE_OK`. The runtime DLL copy is required
+A successful run prints `UI_WINE_SMOKE_OK`. The runtime DLL copy is required
 by the default MinGW-w64 thread runtime; it should likewise be shipped beside
 applications unless the final executable is linked without that dependency.
 
@@ -1739,5 +1748,5 @@ MIT. See [LICENSE](LICENSE).
 
 ### Embedding controls in an existing host
 
-UI2 exposes native and custom-renderer embedding APIs, vector decorations and
-explicit button icon sizing. See [Embedding UI2 controls](docs/embedding.md).
+UI exposes native and custom-renderer embedding APIs, vector decorations and
+explicit button icon sizing. See [Embedding UI controls](docs/embedding.md).

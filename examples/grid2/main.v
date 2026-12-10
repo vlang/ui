@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const grid2_width = 880
 const grid2_height = 640
@@ -237,7 +237,7 @@ pub fn (mut app Grid2Demo) apply_edits() {
 }
 
 fn main() {
-	ui2.run_vml[Grid2Demo](
+	ui.run_vml[Grid2Demo](
 		source: grid2_vml_source
 		model:  grid2_demo()
 		title:  'Grid 2'

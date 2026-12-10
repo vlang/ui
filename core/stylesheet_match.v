@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // P1 stylesheet matching: does a parsed selector match an element?
 //

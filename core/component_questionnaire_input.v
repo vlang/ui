@@ -3,8 +3,8 @@
 // Adapted from gpui-kit crates/base/src/questionnaire/keyboard.rs and the
 // answer-focus movement and shortcut labels of state.rs: the key rules are
 // ported to V over a highlight the application stores; action ids, decoders and
-// the dialog helpers are new UI2 implementations. See third_party/gpui-kit.
-module ui2
+// the dialog helpers are new UI implementations. See third_party/gpui-kit.
+module ui
 
 // Questionnaire action ids, decoders and keyboard handling. Every decoder takes
 // the config the questionnaire was built with and returns the update to store,
@@ -29,7 +29,7 @@ pub fn questionnaire_other_action_id(id string, item string) string {
 }
 
 // questionnaire_input_id is the id (and change action) of an item's freeform
-// field. Read the typed text with ui2.text(id) and focus it with ui2.focus(id).
+// field. Read the typed text with ui.text(id) and focus it with ui.focus(id).
 pub fn questionnaire_input_id(id string, item string) string {
 	return component_part_id(id, 'input:${questionnaire_hex(item)}')
 }
@@ -170,7 +170,7 @@ fn questionnaire_input_index(config QuestionnaireConfig, resolved QuestionnaireR
 }
 
 // questionnaire_input_item names the item whose freeform field emitted action,
-// so the application knows to read the field's text with ui2.text(action).
+// so the application knows to read the field's text with ui.text(action).
 pub fn questionnaire_input_item(config QuestionnaireConfig, action string) ?string {
 	resolved := questionnaire_resolve(config.items, config.state)
 	index := questionnaire_input_index(config, resolved, action) or { return none }
@@ -178,10 +178,10 @@ pub fn questionnaire_input_item(config QuestionnaireConfig, action string) ?stri
 }
 
 // questionnaire_update_from_text applies the text a freeform field reported:
-// call it with the field's action and ui2.text(action).
+// call it with the field's action and ui.text(action).
 //
-//	if _ := ui2.questionnaire_input_item(cfg, action) {
-//		update := ui2.questionnaire_update_from_text(cfg, action, ui2.text(action)) or { return }
+//	if _ := ui.questionnaire_input_item(cfg, action) {
+//		update := ui.questionnaire_update_from_text(cfg, action, ui.text(action)) or { return }
 //		...
 //	}
 pub fn questionnaire_update_from_text(config QuestionnaireConfig, action string, typed string) ?QuestionnaireUpdate {
@@ -309,7 +309,7 @@ fn questionnaire_step_highlight(config QuestionnaireConfig, index int, forward b
 }
 
 // questionnaire_update_from_key is for the application's on_key_event
-// handler, with ui2.focused_id() as focused_id. Call ui2.consume_key when it
+// handler, with ui.focused_id() as focused_id. Call ui.consume_key when it
 // returns an update. Bare keys apply when no freeform field has focus:
 //
 //   - a shortcut digit or letter chooses its choice (and confirms a single
@@ -422,8 +422,8 @@ pub fn questionnaire_dialog_button_id(command QuestionnaireCommand) string {
 // questionnaire_dialog_buttons puts the questionnaire's visible actions in a
 // dialog footer, after the application's own buttons (a Cancel, normally):
 //
-//	mut buttons := [ui2.DialogButton{ id: 'cancel', text: 'Cancel', role: .cancel }]
-//	buttons << ui2.questionnaire_dialog_buttons(cfg)
+//	mut buttons := [ui.DialogButton{ id: 'cancel', text: 'Cancel', role: .cancel }]
+//	buttons << ui.questionnaire_dialog_buttons(cfg)
 //
 // Build the questionnaire itself with show_actions: false, and decode the
 // dialog's events with questionnaire_update_from_dialog. Next and Submit are

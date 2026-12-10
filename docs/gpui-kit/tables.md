@@ -3,7 +3,7 @@
 Ports of GPUI Kit's [Table](https://github.com/longbridge/gpui-kit/blob/main/website/component/table.md)
 and [DataTable](https://github.com/longbridge/gpui-kit/blob/main/website/component/data-table.md).
 
-| GPUI Kit | ui2 | Source |
+| GPUI Kit | ui | Source |
 | --- | --- | --- |
 | `Table`, `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell`, `TableCaption` | `table(TableConfig)` | `core/component_tables.v` |
 | `DataTable`, `TableState`, `TableDelegate`, `Column`, `TableEvent` | `data_table(DataTableConfig)`, `data_table_event`, `DataTableEvent` | `core/component_tables_data.v` |
@@ -15,12 +15,12 @@ selects, scrolls both ways and follows the keyboard:
 
 ```sh
 v run examples/gpui_tables/main.v
-v -d ui2_custom_rendering run examples/gpui_tables/main.v
+v -d ui_custom_rendering run examples/gpui_tables/main.v
 ```
 
 ## Conventions
 
-- **Controlled state.** Like every ui2 component the tables own nothing. The
+- **Controlled state.** Like every ui component the tables own nothing. The
   application keeps the sort, the selection, the hovered row, the column widths
   and the scroll offsets, passes them in, and rebuilds. Clicks, hover reports and
   drags come back through `on_event`; `table_event` and `data_table_event` turn
@@ -65,12 +65,12 @@ The two tables take rows differently, because of what V makes cheap:
   reading application state:
 
   ```v
-  row: fn [app] (index int) ui2.TableRow {
+  row: fn [app] (index int) ui.TableRow {
   	person := app.people[app.order[index]] // display index -> data
-  	return ui2.TableRow{
+  	return ui.TableRow{
   		key:      person.id.str()
   		selected: person.id in app.selected
-  		cells:    [ui2.TableCell{ text: person.name }, ui2.TableCell{
+  		cells:    [ui.TableCell{ text: person.name }, ui.TableCell{
   			text:    person.status // still read out to assistive technology
   			content: [status_pill(person.status)]
   		}]
@@ -85,32 +85,32 @@ The two tables take rows differently, because of what V makes cheap:
 ## Table
 
 ```v
-invoices := ui2.TableConfig{
+invoices := ui.TableConfig{
 	id:          'invoices'
-	frame:       ui2.rect(24, 92, 560, 0)
+	frame:       ui.rect(24, 92, 560, 0)
 	columns:     [
-		ui2.TableColumn{ title: 'Invoice', width: 100 },
-		ui2.TableColumn{ title: 'Status' },
-		ui2.TableColumn{ title: 'Amount', width: 110, align: .right },
+		ui.TableColumn{ title: 'Invoice', width: 100 },
+		ui.TableColumn{ title: 'Status' },
+		ui.TableColumn{ title: 'Amount', width: 110, align: .right },
 	]
 	rows:        [
-		ui2.table_text_row(['INV001', 'Paid', '$250.00']),
-		ui2.table_text_row(['INV002', 'Pending', '$150.00']),
+		ui.table_text_row(['INV001', 'Paid', '$250.00']),
+		ui.table_text_row(['INV002', 'Pending', '$150.00']),
 	]
-	footer:      [ui2.table_text_row(['Total', '', '$400.00'])]
+	footer:      [ui.table_text_row(['Total', '', '$400.00'])]
 	caption:     'A list of your recent invoices.'
 	hoverable:   true
 	hovered_row: app.hovered
 	theme:       theme
 }
-config := ui2.TableConfig{
+config := ui.TableConfig{
 	...invoices
-	frame: ui2.rect(24, 92, 560, ui2.table_height(invoices))
+	frame: ui.rect(24, 92, 560, ui.table_height(invoices))
 }
-el := ui2.table(config)!
+el := ui.table(config)!
 
 // on_event:
-if e := ui2.table_event(config, event) {
+if e := ui.table_event(config, event) {
 	match e.kind {
 		.hover_row { app.hovered = e.row } // -1 when the pointer left
 		.click_row { open_invoice(e.row) }
@@ -151,16 +151,16 @@ columns).
 ## Data table
 
 ```v
-fn people_config(app &App) ui2.DataTableConfig {
-	body := ui2.data_table_body_id('people')
-	return ui2.DataTableConfig{
+fn people_config(app &App) ui.DataTableConfig {
+	body := ui.data_table_body_id('people')
+	return ui.DataTableConfig{
 		id:             'people'
-		frame:          ui2.rect(24, 396, 1152, 440)
+		frame:          ui.rect(24, 396, 1152, 440)
 		columns:        app.columns // TableColumn with the widths the user dragged to
 		row_count:      app.people.len
 		row:            person_row // see "Cell renderers"
-		scroll_x:       ui2.scroll_horizontal_offset(body)
-		scroll_y:       ui2.scroll_offset(body)
+		scroll_x:       ui.scroll_horizontal_offset(body)
+		scroll_y:       ui.scroll_offset(body)
 		sort_column:    app.sort_column
 		sort_direction: app.sort_direction
 		selection:      .multiple
@@ -175,12 +175,12 @@ fn people_config(app &App) ui2.DataTableConfig {
 }
 
 fn on_event(event string) {
-	e := ui2.data_table_event(people_config(app), event) or { return }
+	e := ui.data_table_event(people_config(app), event) or { return }
 	match e.kind {
 		.sort {
 			app.sort_column = if e.direction == .none { -1 } else { e.column }
 			app.sort_direction = e.direction
-			app.order = ui2.table_sort_order_text(app.people.map(it.name), e.direction)
+			app.order = ui.table_sort_order_text(app.people.map(it.name), e.direction)
 		}
 		.select_row {
 			app.selected = {
@@ -209,26 +209,26 @@ fn on_event(event string) {
 		}
 		.resize_end {
 			app.set_widths(e.widths)
-			app.drag = ui2.TableResizeDrag{}
+			app.drag = ui.TableResizeDrag{}
 		}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
-fn on_key_event(key ui2.KeyEvent) {
+fn on_key_event(key ui.KeyEvent) {
 	config := people_config(app)
-	e := ui2.data_table_event_from_key(config, key) or { return }
-	ui2.consume_key()
+	e := ui.data_table_event_from_key(config, key) or { return }
+	ui.consume_key()
 	// ... apply e as above, then keep the row in view:
-	if y := ui2.data_table_scroll_to_row(config, e.row) {
-		ui2.scroll_to_offset(ui2.data_table_body_id('people'), y)
+	if y := ui.data_table_scroll_to_row(config, e.row) {
+		ui.scroll_to_offset(ui.data_table_body_id('people'), y)
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn on_scroll(id string) {
-	if id == ui2.data_table_body_id('people') {
-		ui2.request_refresh() // build the rows that scrolled in
+	if id == ui.data_table_body_id('people') {
+		ui.request_refresh() // build the rows that scrolled in
 	}
 }
 ```
@@ -259,7 +259,7 @@ body, footer and caption rectangles, resolved `widths`, column offsets `xs`,
 `content_width`, the clamped offsets and the `rows` range built), for overlays
 and for laying out custom content.
 
-ui2 views do not clip their children on every renderer, so the header and
+ui views do not clip their children on every renderer, so the header and
 footer bands are id-less `Scroll` elements used as clipping strips: their single
 child starts `scroll_x` to the left and ends exactly at the strip's right edge,
 so there is nothing for the strip itself to scroll.
@@ -356,11 +356,11 @@ sizes and a custom header height; custom cell content.
 
 Omitted, with the reason:
 
-- **Column moving and fixed (pinned) columns.** ui2 has no drag-and-drop between
+- **Column moving and fixed (pinned) columns.** ui has no drag-and-drop between
   elements; a pinned column would need a second vertical scroll kept in step
   with the body from `on_scroll`, which lags a frame on native backends.
 - **Column and cell selection, double- and right-click events, context menus.**
-  ui2 reports neither double clicks nor right clicks on composed views, and
+  ui reports neither double clicks nor right clicks on composed views, and
   modifier keys do not come with clicks, so Shift and Cmd clicks cannot extend a
   selection. Space and the checkboxes cover multiple selection.
 - **Fit-to-content on double-clicking a divider.** There is no backend-neutral
@@ -404,7 +404,7 @@ a new implementation of the documented behavior.
 
 ```sh
 v test core/component_tables_test.v
-v -d ui2_custom_rendering test core/component_tables_test.v
+v -d ui_custom_rendering test core/component_tables_test.v
 v run examples/gpui_tables/main.v
-v -d ui2_custom_rendering run examples/gpui_tables/main.v
+v -d ui_custom_rendering run examples/gpui_tables/main.v
 ```

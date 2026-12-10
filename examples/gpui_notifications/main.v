@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 // Notifications and copy buttons ported from GPUI Kit. The application owns a
 // NotificationList: buttons push notifications, the stacks report close,
@@ -9,15 +9,15 @@ import ui2
 
 const gallery_toasts = 'toasts'
 const gallery_api_key = 'sk-1234567890abcdef'
-const gallery_share_url = 'https://github.com/vlang/ui2'
+const gallery_share_url = 'https://github.com/vlang/ui'
 const gallery_column = 470.0
 
 @[heap]
 struct Gallery {
 mut:
-	notes     ui2.NotificationList
-	clips     ui2.ClipboardFeedback
-	placement ui2.NotificationPlacement = .top_right
+	notes     ui.NotificationList
+	clips     ui.ClipboardFeedback
+	placement ui.NotificationPlacement = .top_right
 	dark      bool
 	uploading bool
 	clipboard bool   = true // clipboard_supported(), read once at startup.
@@ -25,63 +25,63 @@ mut:
 }
 
 const gallery = &Gallery{
-	notes: ui2.NotificationList{
+	notes: ui.NotificationList{
 		max_visible: 4
 	}
 }
 
-fn (mut app Gallery) push(n ui2.Notification) {
-	app.notes.schedule(gallery_toasts, app.notes.push(ui2.Notification{
+fn (mut app Gallery) push(n ui.Notification) {
+	app.notes.schedule(gallery_toasts, app.notes.push(ui.Notification{
 		...n
 		placement: if n.placement == .inherit { app.placement } else { n.placement }
 	}))
 }
 
-fn heading(text string, y f64, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.label('', text, ui2.rect(24, y, gallery_column, 24), ui2.TextStyle{
+fn heading(text string, y f64, theme ui.ComponentTheme) ui.Element {
+	return ui.label('', text, ui.rect(24, y, gallery_column, 24), ui.TextStyle{
 		color: theme.foreground
 		size:  15
 		bold:  true
 	})
 }
 
-fn note(text string, x f64, y f64, width f64, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.label('', text, ui2.rect(x, y, width, 22), ui2.TextStyle{
+fn note(text string, x f64, y f64, width f64, theme ui.ComponentTheme) ui.Element {
+	return ui.label('', text, ui.rect(x, y, width, 22), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  13
 	})
 }
 
-fn demo_button(id string, title string, x f64, y f64, width f64, theme ui2.ComponentTheme, selected bool) ui2.Element {
-	return ui2.button(id, title, ui2.rect(x, y, width, 30), ui2.BoxStyle{
+fn demo_button(id string, title string, x f64, y f64, width f64, theme ui.ComponentTheme, selected bool) ui.Element {
+	return ui.button(id, title, ui.rect(x, y, width, 30), ui.BoxStyle{
 		bg:     if selected { theme.primary } else { theme.muted }
 		radius: 6
-	}, ui2.TextStyle{
+	}, ui.TextStyle{
 		color: if selected { theme.primary_foreground } else { theme.foreground }
 		size:  13
 		align: .center
 	})
 }
 
-fn placement_title(placement ui2.NotificationPlacement) string {
+fn placement_title(placement ui.NotificationPlacement) string {
 	return placement.str().replace('_', ' ')
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	app := unsafe { gallery }
-	theme := ui2.component_theme(app.dark)
-	window := ui2.bounds()
-	mut children := []ui2.Element{}
-	children << ui2.label('', 'Notifications & clipboard', ui2.rect(24, 18, gallery_column, 30),
-		ui2.TextStyle{
+	theme := ui.component_theme(app.dark)
+	window := ui.bounds()
+	mut children := []ui.Element{}
+	children << ui.label('', 'Notifications & clipboard', ui.rect(24, 18, gallery_column, 30),
+		ui.TextStyle{
 			color: theme.foreground
 			size:  22
 			bold:  true
 		})
-	children << ui2.link(
+	children << ui.link(
 		id:    'theme'
 		text:  'Toggle light / dark'
-		frame: ui2.rect(24, 50, 136, 24)
+		frame: ui.rect(24, 50, 136, 24)
 		theme: theme
 	) or { panic(err) }
 
@@ -104,7 +104,7 @@ fn build() ui2.Element {
 	}
 
 	children << heading('Placement of new notifications', 202, theme)
-	placements := [ui2.NotificationPlacement.top_left, .top_center, .top_right, .bottom_left,
+	placements := [ui.NotificationPlacement.top_left, .top_center, .top_right, .bottom_left,
 		.bottom_center, .bottom_right]
 	for index, placement in placements {
 		children << demo_button('place:${placement}', placement_title(placement), 24 +
@@ -118,7 +118,7 @@ fn build() ui2.Element {
 	children << note(paused, 24, 314, gallery_column, theme)
 	children << note('${app.notes.len()} in the list, ${app.notes.visible().len} shown (at most ${app.notes.max_visible} at a time).',
 		24, 336, gallery_column, theme)
-	children << ui2.label('', app.status, ui2.rect(24, 358, gallery_column, 40), ui2.TextStyle{
+	children << ui.label('', app.status, ui.rect(24, 358, gallery_column, 40), ui.TextStyle{
 		color: theme.foreground
 		size:  13
 		lines: 0
@@ -126,9 +126,9 @@ fn build() ui2.Element {
 
 	children << heading('Clipboard', 408, theme)
 	children << note('API key', 24, 446, 80, theme)
-	children << ui2.copyable_text(
+	children << ui.copyable_text(
 		id:                  'api-key'
-		frame:               ui2.rect(104, 438, 300, 36)
+		frame:               ui.rect(104, 438, 300, 36)
 		text:                gallery_api_key
 		monospace:           true
 		copied:              app.clips.copied('api-key')
@@ -138,22 +138,22 @@ fn build() ui2.Element {
 		theme:               theme
 	) or { panic(err) }
 	children << note('Share URL', 24, 492, 80, theme)
-	children << ui2.label('', gallery_share_url, ui2.rect(104, 492, 210, 22), ui2.TextStyle{
+	children << ui.label('', gallery_share_url, ui.rect(104, 492, 210, 22), ui.TextStyle{
 		color: theme.foreground
 		size:  13
 	})
-	children << ui2.clipboard_button(
+	children << ui.clipboard_button(
 		id:                  'url'
-		frame:               ui2.rect(314, 491, 24, 24)
+		frame:               ui.rect(314, 491, 24, 24)
 		copied:              app.clips.copied('url')
 		supported:           app.clipboard
 		accessibility_label: 'Copy URL'
 		tooltip:             'Copy URL'
 		theme:               theme
 	) or { panic(err) }
-	children << ui2.clipboard_button(
+	children << ui.clipboard_button(
 		id:        'link'
-		frame:     ui2.rect(346, 488, 104, 30)
+		frame:     ui.rect(346, 488, 104, 30)
 		label:     'Copy link'
 		copied:    app.clips.copied('link')
 		supported: app.clipboard
@@ -162,41 +162,41 @@ fn build() ui2.Element {
 
 	children << note('States: idle, copied, unsupported, labeled copied', 24, 532, gallery_column,
 		theme)
-	children << ui2.clipboard_button(
+	children << ui.clipboard_button(
 		id:    'state-idle'
-		frame: ui2.rect(24, 560, 24, 24)
+		frame: ui.rect(24, 560, 24, 24)
 		theme: theme
 	) or {
 		panic(err)
 	}
-	children << ui2.clipboard_button(
+	children << ui.clipboard_button(
 		id:     'state-copied'
-		frame:  ui2.rect(56, 560, 24, 24)
+		frame:  ui.rect(56, 560, 24, 24)
 		copied: true
 		theme:  theme
 	) or { panic(err) }
-	children << ui2.clipboard_button(
+	children << ui.clipboard_button(
 		id:        'state-unsupported'
-		frame:     ui2.rect(88, 560, 24, 24)
+		frame:     ui.rect(88, 560, 24, 24)
 		supported: false
 		theme:     theme
 	) or { panic(err) }
-	children << ui2.clipboard_button(
+	children << ui.clipboard_button(
 		id:     'state-labeled'
-		frame:  ui2.rect(124, 557, 104, 30)
+		frame:  ui.rect(124, 557, 104, 30)
 		label:  'Copy link'
 		copied: true
 		theme:  theme
 	) or { panic(err) }
 
 	// Drawn last, so the stacks sit on top of everything else.
-	children << ui2.notification_stacks(
+	children << ui.notification_stacks(
 		id:    gallery_toasts
-		frame: ui2.rect(0, 0, window.width, window.height)
+		frame: ui.rect(0, 0, window.width, window.height)
 		list:  app.notes
 		theme: theme
 	) or { panic(err) }
-	return ui2.screen(theme.background, children)
+	return ui.screen(theme.background, children)
 }
 
 fn push_demo(mut app Gallery, name string) {
@@ -233,7 +233,7 @@ fn push_demo(mut app Gallery, name string) {
 			app.push(kind: .info, message: 'Click to view details.', clickable: true)
 		}
 		'content' {
-			theme := ui2.component_theme(app.dark)
+			theme := ui.component_theme(app.dark)
 			app.push(
 				kind:           .success
 				title:          'Batch operation complete'
@@ -241,13 +241,13 @@ fn push_demo(mut app Gallery, name string) {
 				autohide:       false
 				content_height: 30
 				content:        [
-					ui2.view('', ui2.rect(0, 4, 200, 6), ui2.BoxStyle{ bg: theme.muted, radius: 3 }, [
-						ui2.view('', ui2.rect(0, 0, 196, 6), ui2.BoxStyle{
+					ui.view('', ui.rect(0, 4, 200, 6), ui.BoxStyle{ bg: theme.muted, radius: 3 }, [
+						ui.view('', ui.rect(0, 0, 196, 6), ui.BoxStyle{
 							bg:     theme.success
 							radius: 3
-						}, []ui2.Element{}),
+						}, []ui.Element{}),
 					]),
-					ui2.label('', '147 succeeded, 3 failed', ui2.rect(0, 12, 240, 18), ui2.TextStyle{
+					ui.label('', '147 succeeded, 3 failed', ui.rect(0, 12, 240, 18), ui.TextStyle{
 						color: theme.muted_foreground
 						size:  12
 					}),
@@ -282,7 +282,7 @@ fn push_demo(mut app Gallery, name string) {
 
 fn on_event(event string) {
 	mut app := unsafe { gallery }
-	if decoded := ui2.notification_event_from_action(gallery_toasts, app.notes, event) {
+	if decoded := ui.notification_event_from_action(gallery_toasts, app.notes, event) {
 		match decoded.kind {
 			.action {
 				app.status = 'Retrying the connection (action on “${decoded.key}”).'
@@ -296,7 +296,7 @@ fn on_event(event string) {
 			else {}
 		}
 		app.notes.schedule(gallery_toasts, app.notes.respond(decoded))
-		ui2.refresh()
+		ui.refresh()
 		return
 	}
 	if app.clips.copy_from_action('api-key', gallery_api_key, event) {
@@ -307,7 +307,7 @@ fn on_event(event string) {
 	} else if event.starts_with('push:') {
 		push_demo(mut app, event['push:'.len..])
 	} else if event.starts_with('place:') {
-		for placement in [ui2.NotificationPlacement.top_left, .top_center, .top_right, .bottom_left,
+		for placement in [ui.NotificationPlacement.top_left, .top_center, .top_right, .bottom_left,
 			.bottom_center, .bottom_right] {
 			if event == 'place:${placement}' {
 				app.placement = placement
@@ -319,12 +319,12 @@ fn on_event(event string) {
 	} else {
 		return
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
 	mut app := unsafe { gallery }
-	app.clipboard = ui2.clipboard_supported()
+	app.clipboard = ui.clipboard_supported()
 	if !app.clipboard {
 		app.status = 'This platform has no clipboard; the copy buttons cannot copy.'
 	}
@@ -356,5 +356,5 @@ fn main() {
 		placement: .bottom_right
 	)
 	app.notes.schedule(gallery_toasts, app.notes.settle())
-	ui2.run_window('GPUI Kit notifications', 900, 640, build, on_event)
+	ui.run_window('GPUI Kit notifications', 900, 640, build, on_event)
 }

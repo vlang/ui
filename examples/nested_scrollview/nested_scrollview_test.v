@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_nested_scroll_element(element ui2.Element, id string) ?ui2.Element {
+fn find_nested_scroll_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -23,8 +23,8 @@ fn test_nested_scrollview_builds_twelve_scrollable_boxes() {
 }
 
 fn test_nested_scrollview_vml_nests_text_areas_in_outer_scroll() {
-	root := ui2.element_from_vml_model(nested_scrollview_vml_source, initial_nested_scrollview(), ui2.rect(0, 0, nested_scrollview_width, nested_scrollview_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(nested_scrollview_vml_source, initial_nested_scrollview(), ui.rect(0, 0, nested_scrollview_width, nested_scrollview_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 
 	outer := find_nested_scroll_element(root, 'outer_scroll') or { panic('missing outer scroll') }
 	assert outer.children.len == 12

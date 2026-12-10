@@ -28,20 +28,20 @@ cc := os.getenv_opt('CC') or {
 		'cc'
 	}
 }
-library_name := $if macos { 'libui2.dylib' } $else $if windows { 'ui2.dll' } $else { 'libui2.so' }
+library_name := $if macos { 'libui.dylib' } $else $if windows { 'ui.dll' } $else { 'libui.so' }
 library := os.join_path(build_dir, library_name)
 module_path := os.dir(root) + '|@vlib|@vmodules'
 mut command := [@VEXE, '-enable-globals', '-cc', cc, '-gc', 'boehm', '-shared']
 command << args#[2..]
 $if linux {
-	command << ['-cflags', '-Wl,-soname,libui2.so']
+	command << ['-cflags', '-Wl,-soname,libui.so']
 }
 command << ['-path', module_path, '-o', library, os.join_path(root, 'c')]
 checked_execute(command)
 $if macos {
 	// Some V versions give shared libraries the install name "out". Use a
 	// relocatable name that ordinary C executables can resolve through rpath.
-	checked_execute(['install_name_tool', '-id', '@rpath/libui2.dylib', library])
+	checked_execute(['install_name_tool', '-id', '@rpath/libui.dylib', library])
 }
 println('Built ${library}')
 if mode == 'library' { exit(0) }
@@ -51,13 +51,13 @@ mut runtime_flags := []string{}
 $if windows {
 	// LLVM's import library lets a normal C compiler link to V's DLL. The
 	// export list comes from the bridge, avoiding a separately maintained list.
-	mut exports := ['LIBRARY ui2.dll', 'EXPORTS']
+	mut exports := ['LIBRARY ui.dll', 'EXPORTS']
 	for line in os.read_lines(os.join_path(root, 'c', 'api.v'))! {
 		if line.starts_with("@[export: '") { exports << line.all_after("'").all_before("'") }
 	}
-	def_path := os.join_path(build_dir, 'ui2.def')
+	def_path := os.join_path(build_dir, 'ui.def')
 	os.write_file(def_path, exports.join('\n') + '\n')!
-	link_library = os.join_path(build_dir, 'ui2.lib')
+	link_library = os.join_path(build_dir, 'ui.lib')
 	checked_execute(['llvm-dlltool', '-m', 'i386:x86-64', '-d', def_path, '-l', link_library])
 } $else {
 	runtime_flags << '-Wl,-rpath,${build_dir}'

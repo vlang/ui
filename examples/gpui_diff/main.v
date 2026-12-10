@@ -1,7 +1,7 @@
 module main
 
 import math
-import ui2
+import ui
 
 // A git-history view built on the Diff component. The commit below is real
 // `git format-patch` output, parsed with parse_diff: a modified file with an
@@ -213,11 +213,11 @@ const gap = 12.0
 struct App {
 mut:
 	dark        bool
-	header      ui2.DiffPatchHeader
-	diff        ui2.DiffState
+	header      ui.DiffPatchHeader
+	diff        ui.DiffState
 	parse_error string
 	notice      string
-	notice_id   ui2.TimerId
+	notice_id   ui.TimerId
 }
 
 const app = &App{}
@@ -257,18 +257,18 @@ fn generated_versions() (string, string) {
 fn init_app() {
 	mut state := unsafe { app }
 	old_text, new_text := generated_versions()
-	generated := ui2.diff_texts('src/gen/width_table.v', 'src/gen/width_table.v', old_text,
+	generated := ui.diff_texts('src/gen/width_table.v', 'src/gen/width_table.v', old_text,
 		new_text)
 	// The whole file goes in as context, as `git show -U100000` would write it.
-	patch := commit_patch.replace('\n-- \n', '\n' + ui2.diff_unified_text(generated, -1) + '-- \n')
-	state.header = ui2.parse_diff_header(patch)
-	files := ui2.parse_diff(patch) or {
+	patch := commit_patch.replace('\n-- \n', '\n' + ui.diff_unified_text(generated, -1) + '-- \n')
+	state.header = ui.parse_diff_header(patch)
+	files := ui.parse_diff(patch) or {
 		state.parse_error = err.msg()
-		[]ui2.DiffFile{}
+		[]ui.DiffFile{}
 	}
-	state.diff = ui2.diff_state(files)
+	state.diff = ui.diff_state(files)
 	state.diff.set_annotations([
-		ui2.DiffAnnotation{
+		ui.DiffAnnotation{
 			id:    'review-1'
 			path:  'src/net/client.v'
 			side:  .modified
@@ -277,7 +277,7 @@ fn init_app() {
 			text:  'Three retries with doubling waits can hold a request for almost two seconds. Should the retry count come from the config loader instead of being fixed here?'
 			tone:  .primary
 		},
-		ui2.DiffAnnotation{
+		ui.DiffAnnotation{
 			id:    'note-generated'
 			path:  'src/gen/width_table.v'
 			line:  0
@@ -289,69 +289,69 @@ fn init_app() {
 }
 
 fn window_size() (f64, f64) {
-	b := ui2.bounds()
+	b := ui.bounds()
 	w := if b.width > 0 { b.width } else { default_width }
 	h := if b.height > 0 { b.height } else { default_height }
 	return math.max(w, 900.0), math.max(h, 560.0)
 }
 
-fn diff_frame() ui2.Rect {
+fn diff_frame() ui.Rect {
 	w, h := window_size()
-	return ui2.rect(sidebar_width + gap, top_height, w - sidebar_width - 2 * gap, h - top_height -
+	return ui.rect(sidebar_width + gap, top_height, w - sidebar_width - 2 * gap, h - top_height -
 		status_height - gap)
 }
 
-fn diff_config(state &App) ui2.DiffViewConfig {
-	return ui2.DiffViewConfig{
+fn diff_config(state &App) ui.DiffViewConfig {
+	return ui.DiffViewConfig{
 		id:       diff_id
 		frame:    diff_frame()
 		state:    state.diff
-		scroll_y: ui2.scroll_offset(ui2.diff_body_id(diff_id))
-		theme:    ui2.component_theme(state.dark)
+		scroll_y: ui.scroll_offset(ui.diff_body_id(diff_id))
+		theme:    ui.component_theme(state.dark)
 	}
 }
 
-fn mode_config(state &App) ui2.ButtonGroupConfig {
+fn mode_config(state &App) ui.ButtonGroupConfig {
 	w, _ := window_size()
-	return ui2.ButtonGroupConfig{
+	return ui.ButtonGroupConfig{
 		id:      'mode'
-		frame:   ui2.rect(w - 640, 16, 156, 32)
+		frame:   ui.rect(w - 640, 16, 156, 32)
 		items:   [
-			ui2.ButtonGroupItem{
+			ui.ButtonGroupItem{
 				value:    'unified'
 				label:    'Unified'
 				selected: state.diff.mode() == .unified
 			},
-			ui2.ButtonGroupItem{
+			ui.ButtonGroupItem{
 				value:    'split'
 				label:    'Split'
 				selected: state.diff.mode() == .split
 			},
 		]
 		outline: true
-		theme:   ui2.component_theme(state.dark)
+		theme:   ui.component_theme(state.dark)
 	}
 }
 
-fn copy_config(state &App) ui2.ButtonGroupConfig {
-	return ui2.ButtonGroupConfig{
+fn copy_config(state &App) ui.ButtonGroupConfig {
+	return ui.ButtonGroupConfig{
 		id:      'copy'
-		frame:   ui2.rect(gap, 0, sidebar_width - gap, 28)
+		frame:   ui.rect(gap, 0, sidebar_width - gap, 28)
 		items:   [
-			ui2.ButtonGroupItem{
+			ui.ButtonGroupItem{
 				value: 'source'
 				label: 'Lines'
 				icon:  'doc.on.doc'
 			},
-			ui2.ButtonGroupItem{
+			ui.ButtonGroupItem{
 				value: 'original'
 				label: 'Old'
 			},
-			ui2.ButtonGroupItem{
+			ui.ButtonGroupItem{
 				value: 'modified'
 				label: 'New'
 			},
-			ui2.ButtonGroupItem{
+			ui.ButtonGroupItem{
 				value: 'patch'
 				label: 'Patch'
 			},
@@ -359,7 +359,7 @@ fn copy_config(state &App) ui2.ButtonGroupConfig {
 		fill:    true
 		enabled: has_selection(state)
 		size:    .small
-		theme:   ui2.component_theme(state.dark)
+		theme:   ui.component_theme(state.dark)
 	}
 }
 
@@ -370,21 +370,21 @@ fn has_selection(state &App) bool {
 	return false
 }
 
-fn tool_button(id string, caption string, icon string, x f64, width f64, selected bool, enabled bool, state &App) ui2.Element {
-	return ui2.styled_button(
+fn tool_button(id string, caption string, icon string, x f64, width f64, selected bool, enabled bool, state &App) ui.Element {
+	return ui.styled_button(
 		id:                  id
-		frame:               ui2.rect(x, 16, width, 32)
+		frame:               ui.rect(x, 16, width, 32)
 		label:               caption
 		icon:                icon
 		outline:             true
 		selected:            selected
 		enabled:             enabled
 		accessibility_label: if caption.len > 0 { caption } else { id }
-		theme:               ui2.component_theme(state.dark)
+		theme:               ui.component_theme(state.dark)
 	) or { panic(err) }
 }
 
-fn status_letter(file ui2.DiffFile, theme ui2.ComponentTheme) (string, u32) {
+fn status_letter(file ui.DiffFile, theme ui.ComponentTheme) (string, u32) {
 	if file.conflicts.len > 0 {
 		return 'U', theme.warning
 	}
@@ -404,13 +404,13 @@ fn status_letter(file ui2.DiffFile, theme ui2.ComponentTheme) (string, u32) {
 	return letter, color
 }
 
-fn file_list(state &App, y0 f64, height f64) []ui2.Element {
-	theme := ui2.component_theme(state.dark)
+fn file_list(state &App, y0 f64, height f64) []ui.Element {
+	theme := ui.component_theme(state.dark)
 	files := state.diff.files()
 	row_h := 30.0
-	mut out := []ui2.Element{}
-	out << ui2.label('', 'Files changed (${files.len})', ui2.rect(gap, y0, sidebar_width - gap,
-		22), ui2.TextStyle{
+	mut out := []ui.Element{}
+	out << ui.label('', 'Files changed (${files.len})', ui.rect(gap, y0, sidebar_width - gap,
+		22), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  12
 		bold:  true
@@ -426,39 +426,39 @@ fn file_list(state &App, y0 f64, height f64) []ui2.Element {
 		name := path[slash + 1..]
 		dir := if slash > 0 { path[..slash] } else { '' }
 		counts := if file.binary { 'bin' } else { '+${file.additions} −${file.deletions}' }
-		count_style := ui2.TextStyle{
+		count_style := ui.TextStyle{
 			color: theme.muted_foreground
 			size:  11
 			align: .right
 		}
-		cw := ui2.measure_text_width(counts, count_style)
-		name_style := ui2.TextStyle{
+		cw := ui.measure_text_width(counts, count_style)
+		name_style := ui.TextStyle{
 			color: theme.foreground
 			size:  13
 		}
-		nw := math.min(ui2.measure_text_width(name, name_style), sidebar_width - gap - 40 - cw - 8)
+		nw := math.min(ui.measure_text_width(name, name_style), sidebar_width - gap - 40 - cw - 8)
 		mut children := [
-			ui2.view('', ui2.rect(6, (row_h - 18) / 2, 18, 18), ui2.BoxStyle{
+			ui.view('', ui.rect(6, (row_h - 18) / 2, 18, 18), ui.BoxStyle{
 				bg:     mix(theme.background, color, 0.18)
 				radius: 4
 			}, [
-				ui2.label('', letter, ui2.rect(0, 0, 18, 18), ui2.TextStyle{
+				ui.label('', letter, ui.rect(0, 0, 18, 18), ui.TextStyle{
 					color: color
 					size:  11
 					bold:  true
 					align: .center
 				}),
 			]),
-			ui2.label('', name, ui2.rect(30, 0, nw, row_h), name_style),
-			ui2.label('', dir, ui2.rect(30 + nw + 6, 0, math.max(0.0, sidebar_width - gap - 30 -
-				nw - 6 - cw - 10), row_h), ui2.TextStyle{
+			ui.label('', name, ui.rect(30, 0, nw, row_h), name_style),
+			ui.label('', dir, ui.rect(30 + nw + 6, 0, math.max(0.0, sidebar_width - gap - 30 -
+				nw - 6 - cw - 10), row_h), ui.TextStyle{
 				color: theme.muted_foreground
 				size:  11
 			}),
-			ui2.label('', counts, ui2.rect(sidebar_width - gap - cw - 8, 0, cw, row_h), count_style),
+			ui.label('', counts, ui.rect(sidebar_width - gap - cw - 8, 0, cw, row_h), count_style),
 		]
-		out << ui2.with_action(ui2.button_view('file-${i}', ui2.rect(gap - 6, y, sidebar_width - gap +
-			6, row_h), ui2.BoxStyle{
+		out << ui.with_action(ui.button_view('file-${i}', ui.rect(gap - 6, y, sidebar_width - gap +
+			6, row_h), ui.BoxStyle{
 			bg:     theme.background
 			radius: 6
 		}, children), 'goto:${i}')
@@ -466,44 +466,44 @@ fn file_list(state &App, y0 f64, height f64) []ui2.Element {
 	return out
 }
 
-fn sidebar(state &App, height f64) []ui2.Element {
-	theme := ui2.component_theme(state.dark)
+fn sidebar(state &App, height f64) []ui.Element {
+	theme := ui.component_theme(state.dark)
 	header := state.header
-	mut out := []ui2.Element{}
+	mut out := []ui.Element{}
 	files_h := 26 + 30.0 * f64(state.diff.files().len) + 8
 	out << file_list(state, top_height, files_h)
 	mut y := top_height + files_h + 8
-	out << ui2.view('', ui2.rect(gap, y, sidebar_width - gap, 1), ui2.BoxStyle{
+	out << ui.view('', ui.rect(gap, y, sidebar_width - gap, 1), ui.BoxStyle{
 		bg: theme.border
-	}, []ui2.Element{})
+	}, []ui.Element{})
 	y += 12
-	out << ui2.label('', 'Commit message', ui2.rect(gap, y, sidebar_width - gap, 20), ui2.TextStyle{
+	out << ui.label('', 'Commit message', ui.rect(gap, y, sidebar_width - gap, 20), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  12
 		bold:  true
 	})
 	y += 24
-	body_style := ui2.TextStyle{
+	body_style := ui.TextStyle{
 		color: theme.foreground
 		size:  12
 	}
 	for paragraph in header.message.split('\n\n') {
-		for line in ui2.wrap_text_to_width(paragraph.replace('\n', ' '), body_style, sidebar_width - gap) {
+		for line in ui.wrap_text_to_width(paragraph.replace('\n', ' '), body_style, sidebar_width - gap) {
 			if y + 18 > height - 120 {
 				break
 			}
-			out << ui2.label('', line, ui2.rect(gap, y, sidebar_width - gap, 18), body_style)
+			out << ui.label('', line, ui.rect(gap, y, sidebar_width - gap, 18), body_style)
 			y += 18
 		}
 		y += 8
 	}
 	// The selection, and copying it.
 	y = math.max(y + 4, height - 112)
-	out << ui2.view('', ui2.rect(gap, y, sidebar_width - gap, 1), ui2.BoxStyle{
+	out << ui.view('', ui.rect(gap, y, sidebar_width - gap, 1), ui.BoxStyle{
 		bg: theme.border
-	}, []ui2.Element{})
+	}, []ui.Element{})
 	y += 12
-	out << ui2.label('', 'Selection', ui2.rect(gap, y, sidebar_width - gap, 20), ui2.TextStyle{
+	out << ui.label('', 'Selection', ui.rect(gap, y, sidebar_width - gap, 20), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  12
 		bold:  true
@@ -528,19 +528,19 @@ fn sidebar(state &App, height f64) []ui2.Element {
 	} else {
 		'Click a line number; Shift-click to extend.'
 	}
-	out << ui2.label('', selection, ui2.rect(gap, y, sidebar_width - gap, 20), ui2.TextStyle{
+	out << ui.label('', selection, ui.rect(gap, y, sidebar_width - gap, 20), ui.TextStyle{
 		color: theme.foreground
 		size:  12
 	})
 	y += 28
-	out << ui2.label('', 'Copy as', ui2.rect(gap, y, 60, 28), ui2.TextStyle{
+	out << ui.label('', 'Copy as', ui.rect(gap, y, 60, 28), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  12
 	})
 	copy_group := copy_config(state)
-	out << ui2.button_group(ui2.ButtonGroupConfig{
+	out << ui.button_group(ui.ButtonGroupConfig{
 		...copy_group
-		frame: ui2.rect(gap + 60, y, sidebar_width - gap - 60, 28)
+		frame: ui.rect(gap + 60, y, sidebar_width - gap - 60, 28)
 	}) or { panic(err) }
 	return out
 }
@@ -554,39 +554,39 @@ fn short_date(date string) string {
 	return date
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	state := unsafe { app }
-	theme := ui2.component_theme(state.dark)
+	theme := ui.component_theme(state.dark)
 	w, h := window_size()
 	config := diff_config(state)
-	mut children := []ui2.Element{}
+	mut children := []ui.Element{}
 	// The commit.
-	children << ui2.view('', ui2.rect(gap, 14, 36, 36), ui2.BoxStyle{
+	children << ui.view('', ui.rect(gap, 14, 36, 36), ui.BoxStyle{
 		bg:     mix(theme.background, theme.primary, 0.14)
 		radius: 18
 	}, [
-		ui2.Element{
-			...ui2.image('', 'symbol:arrow.triangle.2.circlepath', ui2.rect(9, 9, 18, 18))
-			text_style: ui2.TextStyle{
+		ui.Element{
+			...ui.image('', 'symbol:arrow.triangle.2.circlepath', ui.rect(9, 9, 18, 18))
+			text_style: ui.TextStyle{
 				color: theme.primary
 			}
 		},
 	])
 	subject := if state.header.subject.len > 0 { state.header.subject } else { 'Commit' }
-	children << ui2.label('', subject, ui2.rect(gap + 46, 12, w - 700, 22), ui2.TextStyle{
+	children << ui.label('', subject, ui.rect(gap + 46, 12, w - 700, 22), ui.TextStyle{
 		color: theme.foreground
 		size:  15
 		bold:  true
 	})
 	meta := '${state.header.author.all_before(' <')} committed ${short_date(state.header.date)} · ${state.header.commit[..math.min(8, state.header.commit.len)]}'
-	children << ui2.label('', meta, ui2.rect(gap + 46, 34, w - 700, 18), ui2.TextStyle{
+	children << ui.label('', meta, ui.rect(gap + 46, 34, w - 700, 18), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  12
 	})
 	// The toolbar.
-	children << ui2.button_group(mode_config(state)) or { panic(err) }
+	children << ui.button_group(mode_config(state)) or { panic(err) }
 	mut x := w - 476
-	children << ui2.label('', 'Context', ui2.rect(x, 16, 54, 32), ui2.TextStyle{
+	children << ui.label('', 'Context', ui.rect(x, 16, 54, 32), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  12
 		align: .right
@@ -594,8 +594,8 @@ fn build() ui2.Element {
 	x += 60
 	context := state.diff.context_lines()
 	children << tool_button('context-less', '', 'minus', x, 32, false, context > 0, state)
-	children << ui2.label('', if context < 0 { 'all' } else { context.str() }, ui2.rect(x + 32,
-		16, 30, 32), ui2.TextStyle{
+	children << ui.label('', if context < 0 { 'all' } else { context.str() }, ui.rect(x + 32,
+		16, 30, 32), ui.TextStyle{
 		color: theme.foreground
 		size:  13
 		bold:  true
@@ -612,22 +612,22 @@ fn build() ui2.Element {
 	x += 80
 	children << tool_button('theme', '', if state.dark { 'sun.max' } else { 'moon' }, x, 32,
 		false, true, state)
-	children << ui2.view('', ui2.rect(0, top_height - 6, w, 1), ui2.BoxStyle{
+	children << ui.view('', ui.rect(0, top_height - 6, w, 1), ui.BoxStyle{
 		bg: theme.border
-	}, []ui2.Element{})
+	}, []ui.Element{})
 	children << sidebar(state, h - status_height)
 	if state.parse_error.len > 0 {
-		children << ui2.label('', 'Could not read the patch: ${state.parse_error}', config.frame,
-			ui2.TextStyle{
+		children << ui.label('', 'Could not read the patch: ${state.parse_error}', config.frame,
+			ui.TextStyle{
 				color: theme.danger
 				size:  13
 				align: .center
 			})
 	} else {
-		children << ui2.diff_view(config) or { panic(err) }
+		children << ui.diff_view(config) or { panic(err) }
 	}
 	// The status bar.
-	layout := ui2.diff_view_layout(config)
+	layout := ui.diff_view_layout(config)
 	rows := state.diff.rows().len
 	open := state.diff.unresolved_conflicts()
 	conflicts := if open == 0 {
@@ -642,17 +642,17 @@ fn build() ui2.Element {
 	} else {
 		'Rows ${layout.range.start + 1}–${layout.range.end} of ${rows} built · ${conflicts} · F7 next change · Alt+↓ next hunk · Cmd+C copy'
 	}
-	children << ui2.view('', ui2.rect(0, h - status_height, w, status_height), ui2.BoxStyle{
+	children << ui.view('', ui.rect(0, h - status_height, w, status_height), ui.BoxStyle{
 		bg:           theme.muted
 		border_color: theme.border
 		border_top:   1
 	}, [
-		ui2.label('', status, ui2.rect(gap, 0, w - 2 * gap, status_height), ui2.TextStyle{
+		ui.label('', status, ui.rect(gap, 0, w - 2 * gap, status_height), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  12
 		}),
 	])
-	return ui2.screen(theme.background, children)
+	return ui.screen(theme.background, children)
 }
 
 fn mix(a u32, b u32, t f64) u32 {
@@ -668,14 +668,14 @@ fn mix(a u32, b u32, t f64) u32 {
 fn notify(text string) {
 	mut state := unsafe { app }
 	state.notice = text
-	ui2.cancel_timer(state.notice_id)
-	state.notice_id = ui2.after(2.5, fn () {
+	ui.cancel_timer(state.notice_id)
+	state.notice_id = ui.after(2.5, fn () {
 		mut s := unsafe { app }
 		s.notice = ''
 	})
 }
 
-fn copy_selection(format ui2.DiffCopyFormat) {
+fn copy_selection(format ui.DiffCopyFormat) {
 	state := unsafe { app }
 	copied := state.diff.selected_text(format)
 	if copied.len == 0 {
@@ -689,7 +689,7 @@ fn copy_selection(format ui2.DiffCopyFormat) {
 		.modified { 'the new version' }
 		.patch { 'patch text' }
 	}
-	if ui2.diff_copy_selection(state.diff, format) {
+	if ui.diff_copy_selection(state.diff, format) {
 		notify('Copied ${what} (${lines} ${if lines == 1 { 'line' } else { 'lines' }}).')
 	} else {
 		notify('This platform has no clipboard to copy to.')
@@ -698,36 +698,36 @@ fn copy_selection(format ui2.DiffCopyFormat) {
 
 // keep_position runs a change that rebuilds the rows (a mode, the context) and
 // scrolls back to the source line that was at the top.
-fn keep_position(change fn (mut s ui2.DiffState)) {
+fn keep_position(change fn (mut s ui.DiffState)) {
 	mut state := unsafe { app }
-	before := ui2.diff_top_position(diff_config(state))
+	before := ui.diff_top_position(diff_config(state))
 	change(mut state.diff)
 	if pos := before {
 		if row := state.diff.row_for_line(pos) {
-			ui2.scroll_to_offset(ui2.diff_body_id(diff_id), ui2.diff_scroll_offset_for_row(diff_config(state),
+			ui.scroll_to_offset(ui.diff_body_id(diff_id), ui.diff_scroll_offset_for_row(diff_config(state),
 				row, .start))
 		}
 	}
 }
 
-fn handle_diff_event(e ui2.DiffEvent, from_key bool) {
+fn handle_diff_event(e ui.DiffEvent, from_key bool) {
 	mut state := unsafe { app }
-	body := ui2.diff_body_id(diff_id)
+	body := ui.diff_body_id(diff_id)
 	match e.kind {
 		.copy {
 			copy_selection(e.format)
 		}
 		.scroll {
-			ui2.scroll_to_offset(body, e.offset)
+			ui.scroll_to_offset(body, e.offset)
 		}
 		.navigate {
 			state.diff.apply(e)
-			ui2.scroll_to_offset(body, e.offset)
+			ui.scroll_to_offset(body, e.offset)
 		}
 		.select {
 			state.diff.apply(e)
 			if from_key && e.row >= 0 {
-				ui2.scroll_to_offset(body, e.offset)
+				ui.scroll_to_offset(body, e.offset)
 			}
 		}
 		.conflict_resolved {
@@ -755,17 +755,17 @@ fn on_event(event string) {
 			state.dark = !state.dark
 		}
 		'context-less' {
-			keep_position(fn (mut s ui2.DiffState) {
+			keep_position(fn (mut s ui.DiffState) {
 				s.set_context_lines(s.context_lines() - 1)
 			})
 		}
 		'context-more' {
-			keep_position(fn (mut s ui2.DiffState) {
+			keep_position(fn (mut s ui.DiffState) {
 				s.set_context_lines(s.context_lines() + 1)
 			})
 		}
 		'expand' {
-			keep_position(fn (mut s ui2.DiffState) {
+			keep_position(fn (mut s ui.DiffState) {
 				if s.unchanged_expanded() {
 					s.collapse_unchanged()
 				} else {
@@ -774,7 +774,7 @@ fn on_event(event string) {
 			})
 		}
 		'prev', 'next' {
-			if e := ui2.diff_navigate(config, event == 'next', false) {
+			if e := ui.diff_navigate(config, event == 'next', false) {
 				handle_diff_event(e, false)
 			}
 		}
@@ -785,41 +785,41 @@ fn on_event(event string) {
 				if index >= 0 && index < files.len {
 					state.diff.set_file_collapsed(files[index].path(), false)
 					if row := state.diff.file_row(files[index].path()) {
-						ui2.scroll_to_offset(ui2.diff_body_id(diff_id), ui2.diff_scroll_offset_for_row(diff_config(state),
+						ui.scroll_to_offset(ui.diff_body_id(diff_id), ui.diff_scroll_offset_for_row(diff_config(state),
 							row, .start))
 					}
 				}
-			} else if mode := ui2.button_group_value_from_action(mode_config(state), event) {
-				keep_position(fn [mode] (mut s ui2.DiffState) {
+			} else if mode := ui.button_group_value_from_action(mode_config(state), event) {
+				keep_position(fn [mode] (mut s ui.DiffState) {
 					s.set_mode(if mode == 'split' {
-						ui2.DiffMode.split
+						ui.DiffMode.split
 					} else {
-						ui2.DiffMode.unified
+						ui.DiffMode.unified
 					})
 				})
-			} else if format := ui2.button_group_value_from_action(copy_config(state), event) {
+			} else if format := ui.button_group_value_from_action(copy_config(state), event) {
 				copy_selection(match format {
-					'original' { ui2.DiffCopyFormat.original }
-					'modified' { ui2.DiffCopyFormat.modified }
-					'patch' { ui2.DiffCopyFormat.patch }
-					else { ui2.DiffCopyFormat.source }
+					'original' { ui.DiffCopyFormat.original }
+					'modified' { ui.DiffCopyFormat.modified }
+					'patch' { ui.DiffCopyFormat.patch }
+					else { ui.DiffCopyFormat.source }
 				})
-			} else if e := ui2.diff_event_from_action(config, event) {
+			} else if e := ui.diff_event_from_action(config, event) {
 				handle_diff_event(e, false)
 			} else {
 				return
 			}
 		}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
-fn on_key_event(event ui2.KeyEvent) {
+fn on_key_event(event ui.KeyEvent) {
 	state := unsafe { app }
-	e := ui2.diff_event_from_key(diff_config(state), event) or { return }
-	ui2.consume_key()
+	e := ui.diff_event_from_key(diff_config(state), event) or { return }
+	ui.consume_key()
 	handle_diff_event(e, true)
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn on_scroll(id string) {
@@ -827,14 +827,14 @@ fn on_scroll(id string) {
 	// scroll can be reported while a build is going on screen, so ask for the
 	// rebuild rather than running it here. (The custom renderer rebuilds every
 	// frame.) The code columns scroll sideways on their own.
-	if id == ui2.diff_body_id(diff_id) {
-		ui2.request_refresh()
+	if id == ui.diff_body_id(diff_id) {
+		ui.request_refresh()
 	}
 }
 
 fn main() {
 	init_app()
-	ui2.on_key_event(on_key_event)
-	ui2.on_scroll(on_scroll)
-	ui2.run_window('UI2 Diff', int(default_width), int(default_height), build, on_event)
+	ui.on_key_event(on_key_event)
+	ui.on_scroll(on_scroll)
+	ui.run_window('UI Diff', int(default_width), int(default_height), build, on_event)
 }

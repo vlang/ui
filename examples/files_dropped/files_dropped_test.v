@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_files_dropped_element(element ui2.Element, id string) ?ui2.Element {
+fn find_files_dropped_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -29,8 +29,8 @@ fn test_files_dropped_collects_paths_and_plain_text() {
 fn test_files_dropped_vml_builds_keyed_scroll_rows() {
 	mut app := FilesDroppedDemo{}
 	app.receive(['/tmp/one.txt', '/tmp/two.txt'], '')
-	root := ui2.element_from_vml_model(files_dropped_vml_source, app, ui2.rect(0, 0, files_dropped_width, files_dropped_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(files_dropped_vml_source, app, ui.rect(0, 0, files_dropped_width, files_dropped_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	list := find_files_dropped_element(root, 'file_list') or { panic('missing file list') }
 	assert list.children.len == 3
 	assert list.children[0].key == '1'

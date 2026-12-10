@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const accordion_width = 620
 const accordion_height = 460
@@ -27,7 +27,7 @@ fn initial_accordion() AccordionDemo {
 	return AccordionDemo{
 		sections: [
 			AccordionSection{ id: 1, title: 'Rectangle', description: 'A responsive colored surface.', detail: 'The original page contains a simple red rectangle.', color: '#FEE2E2' },
-			AccordionSection{ id: 2, title: 'Radio', description: 'A compact exclusive-choice group.', detail: 'This port uses ui2 portable selection controls.', color: '#DCFCE7' },
+			AccordionSection{ id: 2, title: 'Radio', description: 'A compact exclusive-choice group.', detail: 'This port uses ui portable selection controls.', color: '#DCFCE7' },
 			AccordionSection{ id: 3, title: 'Slider', description: 'A compact value-control overview.', detail: 'The source accordion includes horizontal and vertical sliders.', color: '#DBEAFE' },
 			AccordionSection{ id: 4, title: 'Group', description: 'Related controls presented together.', detail: 'See the dedicated group example for editable fields.', color: '#F3E8FF' },
 			AccordionSection{ id: 5, title: 'Dropdown', description: 'Choose one item from a menu.', detail: 'See the dedicated dropdown example for live feedback.', color: '#FEF3C7' },
@@ -51,7 +51,7 @@ pub fn (mut app AccordionDemo) toggle_section(id int) {
 }
 
 fn main() {
-	ui2.run_vml[AccordionDemo](
+	ui.run_vml[AccordionDemo](
 		source: accordion_vml_source
 		model:  initial_accordion()
 		title:  'Accordion'

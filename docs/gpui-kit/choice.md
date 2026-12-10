@@ -21,18 +21,18 @@ component and variant.
   with**, so build one config from the model and use it in both places:
 
   ```v
-  fn plan_config(m &Model) ui2.RadioGroupConfig {
-      return ui2.RadioGroupConfig{
+  fn plan_config(m &Model) ui.RadioGroupConfig {
+      return ui.RadioGroupConfig{
           id:       'plan'
-          frame:    ui2.rect(20, 20, 300, 120)
+          frame:    ui.rect(20, 20, 300, 120)
           selected: m.plan
-          options:  [ui2.RadioOption{ value: 'free', label: 'Free' },
-              ui2.RadioOption{ value: 'pro', label: 'Pro' }]
+          options:  [ui.RadioOption{ value: 'free', label: 'Free' },
+              ui.RadioOption{ value: 'pro', label: 'Pro' }]
       }
   }
 
-  // build:    ui2.radio_group(plan_config(m)) or { panic(err) }
-  // on_event: if value := ui2.radio_group_value_from_action(plan_config(m), action) {
+  // build:    ui.radio_group(plan_config(m)) or { panic(err) }
+  // on_event: if value := ui.radio_group_value_from_action(plan_config(m), action) {
   //               m.plan = value
   //           }
   ```
@@ -64,22 +64,22 @@ component and variant.
 ## Radio
 
 ```v
-ui2.radio_group(
+ui.radio_group(
     id:          'payment'
-    frame:       ui2.rect(20, 20, 360, 140)
+    frame:       ui.rect(20, 20, 360, 140)
     selected:    m.payment
     orientation: .vertical // or .horizontal, which wraps onto new rows
     options:     [
-        ui2.RadioOption{ value: 'card', label: 'Credit card', description: 'Visa, Mastercard' },
-        ui2.RadioOption{ value: 'bank', label: 'Bank transfer', enabled: false },
+        ui.RadioOption{ value: 'card', label: 'Credit card', description: 'Visa, Mastercard' },
+        ui.RadioOption{ value: 'bank', label: 'Bank transfer', enabled: false },
     ]
 ) or { panic(err) }
 
-if value := ui2.radio_group_value_from_action(config, action) { m.payment = value }
-if value := ui2.radio_group_value_after_key(config, event.code) { m.payment = value }
+if value := ui.radio_group_value_from_action(config, action) { m.payment = value }
+if value := ui.radio_group_value_after_key(config, event.code) { m.payment = value }
 
-ui2.radio(id: 'terms', label: 'I accept the terms', checked: m.terms, frame: frame) or { panic(err) }
-if _ := ui2.radio_checked_from_action(terms_config, action) { m.terms = true }
+ui.radio(id: 'terms', label: 'I accept the terms', checked: m.terms, frame: frame) or { panic(err) }
+if _ := ui.radio_checked_from_action(terms_config, action) { m.terms = true }
 ```
 
 API: `RadioOption{value, label, description, enabled}`,
@@ -104,9 +104,9 @@ filled circle; this port draws the conventional inner dot.
 ## Rating
 
 ```v
-ui2.rating(id: 'stars', frame: ui2.rect(20, 20, ui2.rating_width(5, .medium), 26), value: m.stars) or { panic(err) }
-if value := ui2.rating_value_from_action(config, action) { m.stars = value }
-ui2.rating(value: 4, readonly: true, tone: .success, size: .small, frame: frame) or { panic(err) }
+ui.rating(id: 'stars', frame: ui.rect(20, 20, ui.rating_width(5, .medium), 26), value: m.stars) or { panic(err) }
+if value := ui.rating_value_from_action(config, action) { m.stars = value }
+ui.rating(value: 4, readonly: true, tone: .success, size: .small, frame: frame) or { panic(err) }
 ```
 
 API: `RatingConfig{id, frame, value, max = 5, enabled, readonly, tone = .warning,
@@ -127,7 +127,7 @@ filled color from a theme tone (upstream's default is the theme's yellow, here
 (display only, dimmed). Empty stars use the theme's border color so filled and
 empty stay distinct in both themes.
 
-Omitted: hover preview (ui2 has no hover state for composed views) and an
+Omitted: hover preview (ui has no hover state for composed views) and an
 arbitrary color (pick a `ComponentTone`). Stars are a filled `★` on Apple
 backends and the `star` symbol (a filled Material glyph) elsewhere: SF Symbols'
 `star` is an outline and the custom renderer's ★ is half size.
@@ -135,20 +135,20 @@ backends and the `star` symbol (a filled Material glyph) elsewhere: SF Symbols'
 ## Toggle and toggle group
 
 ```v
-ui2.toggle(id: 'bold', label: 'Bold', icon: 'textformat', pressed: m.bold, frame: frame) or { panic(err) }
-if pressed := ui2.toggle_pressed_from_action(bold_config, action) { m.bold = pressed }
+ui.toggle(id: 'bold', label: 'Bold', icon: 'textformat', pressed: m.bold, frame: frame) or { panic(err) }
+if pressed := ui.toggle_pressed_from_action(bold_config, action) { m.bold = pressed }
 
-ui2.toggle_group(
+ui.toggle_group(
     id:          'period'
-    frame:       ui2.rect(20, 60, 360, 32)
-    items:       [ui2.ToggleItem{ value: 'day', label: 'Day' }, ui2.ToggleItem{ value: 'week', label: 'Week' }]
+    frame:       ui.rect(20, 60, 360, 32)
+    items:       [ui.ToggleItem{ value: 'day', label: 'Day' }, ui.ToggleItem{ value: 'week', label: 'Week' }]
     selected:    m.period // []string
     multiple:    false
     allow_empty: false
     segmented:   true
     variant:     .outline
 ) or { panic(err) }
-if selection := ui2.toggle_group_selection_from_action(config, action) { m.period = selection }
+if selection := ui.toggle_group_selection_from_action(config, action) { m.period = selection }
 ```
 
 API: `ToggleVariant` (`.ghost`, the default, and `.outline`),
@@ -167,9 +167,9 @@ it is `multiple: false`), optionally refusing to release the last pressed item;
 segmented groups that join their items (outline items share one border, ghost
 items touch); packing at estimated widths or `fill`ing the frame. The decoder
 returns the new selection in item order. Toggles have role `button` with value
-`pressed`/`released`, like ui2's `toggle_button`.
+`pressed`/`released`, like ui's `toggle_button`.
 
-Why not ui2's `toggle_button` kind: it keeps a live pressed state in the backend
+Why not ui's `toggle_button` kind: it keeps a live pressed state in the backend
 and flips it before the action arrives, and backend groups enforce exclusivity
 on their own. That is right for an uncontrolled control, but here the
 application decides (a disabled item, `allow_empty: false`, a selection it
@@ -183,16 +183,16 @@ segmented groups (use a non-segmented group).
 ## Button group and button variants
 
 ```v
-ui2.button_group(
+ui.button_group(
     id:      'range'
-    frame:   ui2.rect(20, 20, 280, 32)
+    frame:   ui.rect(20, 20, 280, 32)
     variant: .primary
     outline: true
-    items:   ['day', 'week', 'month'].map(ui2.ButtonGroupItem{ value: it, label: it.capitalize(), selected: m.range == it })
+    items:   ['day', 'week', 'month'].map(ui.ButtonGroupItem{ value: it, label: it.capitalize(), selected: m.range == it })
 ) or { panic(err) }
-if value := ui2.button_group_value_from_action(config, action) { m.range = value }
+if value := ui.button_group_value_from_action(config, action) { m.range = value }
 
-ui2.styled_button(id: 'save', label: 'Save', variant: .primary, frame: frame) or { panic(err) }
+ui.styled_button(id: 'save', label: 'Save', variant: .primary, frame: frame) or { panic(err) }
 ```
 
 API: `ButtonVariant` (`.secondary`, the default, `.primary`, `.danger`,
@@ -215,12 +215,12 @@ application implements single or multiple selection (see the gallery's
 "Selected" and "Ghost" rows, or use `toggle_group`). Outline text in a light
 tone (the warning yellow) is darkened until it reads at 4.5:1.
 
-`styled_button` exists because the variants are not all expressible with ui2's
+`styled_button` exists because the variants are not all expressible with ui's
 `button`: solid colors are, but an outline button's border is square-cornered
 in the custom renderer, while this composite looks the same everywhere. Size a
 frame with `styled_button_width`.
 
-Omitted: `info` (ComponentTheme has no info color), `link` (ui2 has `link`) and
+Omitted: `info` (ComponentTheme has no info color), `link` (ui has `link`) and
 `text` variants; custom variants (use `button_variant_colors` or plain
 `button`); `compact`; loading spinners and progress icons; dropdown carets;
 hover and active colors (no hover state for composed views); tooltips (use
@@ -229,15 +229,15 @@ hover and active colors (no hover state for composed views); tooltips (use
 ## Stepper
 
 ```v
-ui2.stepper(
+ui.stepper(
     id:      'wizard'
-    frame:   ui2.rect(20, 20, 600, 72)
+    frame:   ui.rect(20, 20, 600, 72)
     current: m.step // items.len marks every step completed
-    items:   [ui2.StepperItem{ title: 'Account', description: 'Name and email' },
-        ui2.StepperItem{ title: 'Payment', icon: 'lock', enabled: false }]
+    items:   [ui.StepperItem{ title: 'Account', description: 'Name and email' },
+        ui.StepperItem{ title: 'Payment', icon: 'lock', enabled: false }]
 ) or { panic(err) }
-if step := ui2.stepper_step_from_action(config, action) { m.step = step }
-next := ui2.stepper_next_step(config) or { m.step }
+if step := ui.stepper_step_from_action(config, action) { m.step = step }
+next := ui.stepper_next_step(config) or { m.step }
 ```
 
 API: `StepperItem{title, description, icon, enabled}`, `StepperConfig{id, frame,
@@ -271,7 +271,7 @@ group is a new implementation of the documented concepts.
 
 ```sh
 v test core/component_choice_test.v
-v -d ui2_custom_rendering test core/component_choice_test.v
+v -d ui_custom_rendering test core/component_choice_test.v
 v run examples/gpui_choice/main.v
-v -d ui2_custom_rendering run examples/gpui_choice/main.v
+v -d ui_custom_rendering run examples/gpui_choice/main.v
 ```

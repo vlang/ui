@@ -1,7 +1,7 @@
-# Embedding UI2 controls
+# Embedding UI controls
 
-UI2 can mount its ordinary elements in an application's existing window. The
-application owns its element tree, actions and document renderer; UI2 owns native
+UI can mount its ordinary elements in an application's existing window. The
+application owns its element tree, actions and document renderer; UI owns native
 controls, reconciliation, editing and normalized input delivery.
 
 On macOS, pass the host NSView to `mount_embedded_browser(parent, elements,
@@ -19,7 +19,7 @@ reports an active input-method composition so a host can defer text replacement.
 For the custom renderer, `draw_embedded_elements` draws into an existing GG
 context and borrows the host's image IDs. Call it inside the host's render pass;
 prepare image textures before that pass. `embedded_elements_event` returns
-whether UI2 consumed an event so uncovered content retains its input routing.
+whether UI consumed an event so uncovered content retains its input routing.
 
 Elements also support a `VectorPath` decoration and an explicit
 `button_image_size`. Vector coordinates are local to the element; closed filled

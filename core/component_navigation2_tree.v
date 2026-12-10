@@ -7,8 +7,8 @@
 // or closes the selected folder, and revealing a node opens its ancestors.
 // Multiple selection, check boxes with tri-state folders, lazily loaded
 // children, filtering, virtualization, dragging and the rendering are new
-// UI2 code. See third_party/gpui-kit.
-module ui2
+// UI code. See third_party/gpui-kit.
+module ui
 
 import math
 

@@ -39,15 +39,15 @@ different heights, and two searchable lists, one of them with no results.
 
 ```v
 // Once, and again whenever the sizes change:
-m.layout = ui2.virtual_list_sized(heights, 0)! // or virtual_list_fixed(count, 36, 0)!
+m.layout = ui.virtual_list_sized(heights, 0)! // or virtual_list_fixed(count, 36, 0)!
 
 // build:
-ui2.virtual_list(
+ui.virtual_list(
 	id:     'people'
 	frame:  frame
 	layout: m.layout
 	offset: m.offset
-	item:   fn [m] (index int, frame ui2.Rect) ui2.Element {
+	item:   fn [m] (index int, frame ui.Rect) ui.Element {
 		return row_for(m, index, frame)
 	}
 )!
@@ -55,16 +55,16 @@ ui2.virtual_list(
 // on_scroll: rebuild only when the rows to show change.
 fn on_scroll(id string) {
 	if id == 'people' {
-		m.offset = ui2.scroll_offset(id)
+		m.offset = ui.scroll_offset(id)
 		next := m.layout.range(viewport, m.offset, 3)
 		if next.start != m.built.start || next.end != m.built.end {
-			ui2.request_refresh()
+			ui.request_refresh()
 		}
 	}
 }
 
 // Scroll to an item:
-ui2.scroll_to_offset('people', m.layout.scroll_offset_for(5000, viewport, m.offset, .center))
+ui.scroll_to_offset('people', m.layout.scroll_offset_for(5000, viewport, m.offset, .center))
 ```
 
 A Scroll element is as long as its lowest child, so `virtual_list` adds one
@@ -92,7 +92,7 @@ value is an empty list.
 `overscan` (3), `orientation`, `item`, `transparent`, `accessibility_label`,
 `theme`.
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | `v_virtual_list`, `h_virtual_list` | `virtual_list` with `orientation` |
 | Variable item sizes, gap, paddings | `virtual_list_sized`, `gap`, `padded` |
@@ -101,32 +101,32 @@ value is an empty list.
 | `offset()`, `set_offset()` | `scroll_offset` and `scroll_to_offset`, which the application calls |
 | Overdraw past the viewport | `overscan` items on both sides |
 | `track_scroll`, `VirtualListScrollHandle` | The scroll's `id` and `on_scroll`, owned by the application |
-| `with_item_to_measure_index`, `ListSizingBehavior::Infer` | Omitted: ui2 has no measuring layout pass; items fill the cross axis and the frame is given. |
+| `with_item_to_measure_index`, `ListSizingBehavior::Infer` | Omitted: ui has no measuring layout pass; items fill the cross axis and the frame is given. |
 | Scroll on both axes | Omitted: a vertical list's items are as wide as the frame. |
 | `Scrollbar` with axis options | The backend's own scroller. |
 
 ## List
 
 ```v
-fn files_config(m &Model) ui2.ListConfig {
-	return ui2.ListConfig{
+fn files_config(m &Model) ui.ListConfig {
+	return ui.ListConfig{
 		id:        'files'
-		frame:     ui2.rect(24, 196, 360, 340)
+		frame:     ui.rect(24, 196, 360, 340)
 		sections:  [
-			ui2.ListSection{
+			ui.ListSection{
 				title: 'Pinned'
 				icon:  'star'
 				items: [
-					ui2.ListItem{
+					ui.ListItem{
 						id:          'readme'
 						title:       'README.md'
 						description: 'Edited 2 hours ago'
 						icon:        'doc.text.fill'
 						trailing:    '4 KB'
-						actions:     [ui2.ListItemAction{ id: 'share', icon: 'square.and.arrow.up', label: 'Share' }]
+						actions:     [ui.ListItemAction{ id: 'share', icon: 'square.and.arrow.up', label: 'Share' }]
 					},
-					ui2.list_item('notes', 'Meeting notes'),
-					ui2.list_separator(),
+					ui.list_item('notes', 'Meeting notes'),
+					ui.list_separator(),
 				]
 			},
 		]
@@ -137,30 +137,30 @@ fn files_config(m &Model) ui2.ListConfig {
 }
 
 // build:
-ui2.list(files_config(m))!
+ui.list(files_config(m))!
 
 // on_event (Cmd/Ctrl-click toggles, Shift-click extends):
-if step := ui2.list_update(files_config(m), event, ui2.list_held_modifiers()) {
+if step := ui.list_update(files_config(m), event, ui.list_held_modifiers()) {
 	m.files = step.state
 	if step.confirmed { open(step.item) }
 	if step.action == 'share' { share(step.item) }
 }
 
 // on_key_event:
-if step := ui2.list_key(files_config(m), event) {
-	ui2.consume_key()
+if step := ui.list_key(files_config(m), event) {
+	ui.consume_key()
 	m.files = step.state
 	if step.reveal {
-		config := ui2.ListConfig{ ...files_config(m), state: step.state }
-		if offset := ui2.list_reveal_offset(config, step.state.active) {
-			ui2.scroll_to_offset(ui2.list_scroll_id('files'), offset) // after refresh()
+		config := ui.ListConfig{ ...files_config(m), state: step.state }
+		if offset := ui.list_reveal_offset(config, step.state.active) {
+			ui.scroll_to_offset(ui.list_scroll_id('files'), offset) // after refresh()
 		}
 	}
 }
 
 // on_scroll:
-if id == ui2.list_scroll_id('files') {
-	m.files_offset = ui2.scroll_offset(id)
+if id == ui.list_scroll_id('files') {
+	m.files_offset = ui.scroll_offset(id)
 }
 ```
 
@@ -214,7 +214,7 @@ Shift range starts), `hovered`. `ListStep`: `state`, `confirmed`, `secondary`,
 The keyboard skips headers, footers, separators and disabled rows, as GPUI Kit's
 row cache does.
 
-**Modifier keys and clicks.** ui2's pointer events do not carry the modifier
+**Modifier keys and clicks.** ui's pointer events do not carry the modifier
 keys, so the application passes `ListModifiers` to `list_update`:
 `list_held_modifiers()` reads the keys held during the click (`key_modifiers`),
 so Cmd/Ctrl-click toggles a row and Shift-click extends from the anchor. On a
@@ -238,7 +238,7 @@ Accessibility: the list is a `list`, each row a `listitem` (AppKit keeps the
 row's own pressable role for that name) labeled with its title and description,
 with the value `selected` when selected; the empty state is a `status`.
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | `ListDelegate` with `items_count`, `render_item` | `items` or `sections` of `ListItem` values; the application rebuilds them |
 | Sections, headers, footers; empty sections hidden | Implemented |
@@ -265,10 +265,10 @@ with the value `selected` when selected; the empty state is a `status`.
 ## Searchable list
 
 ```v
-fn pantry_config(m &Model) ui2.SearchableListConfig {
-	return ui2.SearchableListConfig{
+fn pantry_config(m &Model) ui.SearchableListConfig {
+	return ui.SearchableListConfig{
 		id:         'pantry'
-		frame:      ui2.rect(808, 196, 360, 340)
+		frame:      ui.rect(808, 196, 360, 340)
 		query:      m.query
 		sections:   pantry_sections()
 		state:      m.pantry
@@ -278,8 +278,8 @@ fn pantry_config(m &Model) ui2.SearchableListConfig {
 }
 
 // on_event:
-field := ui2.searchable_list_field_id('pantry')
-if step := ui2.searchable_list_update(pantry_config(m), event, ui2.text(field)) {
+field := ui.searchable_list_field_id('pantry')
+if step := ui.searchable_list_update(pantry_config(m), event, ui.text(field)) {
 	m.query = step.query
 	m.pantry = step.state
 	if step.confirmed { choose(step.item) }
@@ -288,15 +288,15 @@ if step := ui2.searchable_list_update(pantry_config(m), event, ui2.text(field)) 
 }
 
 // on_key_event (the field keeps focus):
-if step := ui2.searchable_list_key(pantry_config(m), event) {
-	ui2.consume_key()
+if step := ui.searchable_list_key(pantry_config(m), event) {
+	ui.consume_key()
 	// store it as above
 }
 
 // Revealing the highlight:
-list_config := ui2.searchable_list_list_config(pantry_config(m))!
-if offset := ui2.list_reveal_offset(list_config, m.pantry.active) {
-	ui2.scroll_to_offset(ui2.searchable_list_scroll_id('pantry'), offset)
+list_config := ui.searchable_list_list_config(pantry_config(m))!
+if offset := ui.list_reveal_offset(list_config, m.pantry.active) {
+	ui.scroll_to_offset(ui.searchable_list_scroll_id('pantry'), offset)
 }
 ```
 
@@ -333,7 +333,7 @@ application searches itself and passes the results), `check_icon` (on),
 than by typing: put it back into the field and focus it).
 
 **Matching.** `.substring` is GPUI Kit's match: the query, ignoring case and
-surrounding spaces, anywhere in the row's title (or, in ui2, its description).
+surrounding spaces, anywhere in the row's title (or, in ui, its description).
 `.fuzzy` takes the query as one run where it can and otherwise as its characters
 in order, so `gtc` matches "GPUI Toolkit Core". Both compare Unicode lowercase
 runes. Rows keep their order; `ListMatch.score` ranks earlier matches, matches
@@ -347,7 +347,7 @@ as substrings, since two letters in order would match most of them.
 field's submit action, which `searchable_list_update` handles, and Escape does
 not arrive, so on AppKit the clear button clears the query.
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | Search input with search icon and clear button | `input_group` with an icon addon and `clearable` |
 | `SearchableVec`, `SearchableGroup` | `items` or `sections` with `filter` |
@@ -359,7 +359,7 @@ not arrive, so on AppKit the clear button clears the query.
 | Multi-select toggling, check icon | `selection: .multiple`, `check_icon` |
 | Disabled items | `enabled: false` |
 | Empty state | Implemented, naming the query |
-| Match highlighting | Not in GPUI Kit; `ListMatch.ranges` reports the matched runes, but rows are not highlighted, since a ui2 label has one style. |
+| Match highlighting | Not in GPUI Kit; `ListMatch.ranges` reports the matched runes, but rows are not highlighted, since a ui label has one style. |
 | Footer action slot, custom trigger, `Select`/`Combobox` popups | Outside this group: put a `searchable_list` in a `popover` and a button below it. |
 
 ## Reorder container
@@ -373,12 +373,12 @@ moves.
 
 ```v
 // build:
-ui2.reorder_container(queue_config(m))!
+ui.reorder_container(queue_config(m))!
 
-fn queue_config(m &Model) ui2.ReorderConfig {
-	return ui2.ReorderConfig{
+fn queue_config(m &Model) ui.ReorderConfig {
+	return ui.ReorderConfig{
 		id:      'queue'
-		frame:   ui2.rect(24, 84, 512, 300)
+		frame:   ui.rect(24, 84, 512, 300)
 		items:   m.jobs.map(job_card) // each card has a key unique among the cards
 		state:   m.queue
 		gap:     8
@@ -388,10 +388,10 @@ fn queue_config(m &Model) ui2.ReorderConfig {
 }
 
 // on_event (presses, drags and releases on the items):
-if step := ui2.reorder_update(queue_config(m), event) {
+if step := ui.reorder_update(queue_config(m), event) {
 	m.queue = step.state
 	if step.moved {
-		m.jobs = ui2.reorder_move(m.jobs, step.from, step.to)
+		m.jobs = ui.reorder_move(m.jobs, step.from, step.to)
 	}
 	if step.clicked.len > 0 {
 		select_job(step.clicked)
@@ -399,19 +399,19 @@ if step := ui2.reorder_update(queue_config(m), event) {
 }
 
 // on_key_event (acts on the cursor item, `state.active`):
-if step := ui2.reorder_key(queue_config(m), event) {
-	ui2.consume_key()
+if step := ui.reorder_key(queue_config(m), event) {
+	ui.consume_key()
 	m.queue = step.state
-	m.jobs = ui2.reorder_move(m.jobs, step.from, step.to)
+	m.jobs = ui.reorder_move(m.jobs, step.from, step.to)
 	// After the rebuild, when step.reveal is set, scroll the item into view.
-	if offset := ui2.reorder_reveal_offset(queue_config(m), step.state.active) {
-		ui2.scroll_to_offset(ui2.reorder_scroll_id('queue'), offset)
+	if offset := ui.reorder_reveal_offset(queue_config(m), step.state.active) {
+		ui.scroll_to_offset(ui.reorder_scroll_id('queue'), offset)
 	}
 }
 
 // on_scroll:
-if id == ui2.reorder_scroll_id('queue') {
-	m.queue_offset = ui2.scroll_offset(id)
+if id == ui.reorder_scroll_id('queue') {
+	m.queue_offset = ui.scroll_offset(id)
 }
 ```
 
@@ -463,7 +463,7 @@ is a `list` and each item a `listitem`.
 
 ```sh
 v test core/component_reorder_test.v
-v -d ui2_custom_rendering test core/component_reorder_test.v
+v -d ui_custom_rendering test core/component_reorder_test.v
 v test examples/reorder_queue/
 v run examples/reorder_queue/main.v
 ```
@@ -472,9 +472,9 @@ v run examples/reorder_queue/main.v
 
 ```sh
 v test core/component_lists_test.v
-v -d ui2_custom_rendering test core/component_lists_test.v
+v -d ui_custom_rendering test core/component_lists_test.v
 v run examples/gpui_lists/main.v
-v -d ui2_custom_rendering run examples/gpui_lists/main.v
+v -d ui_custom_rendering run examples/gpui_lists/main.v
 ```
 
 The gallery opens its virtual list at row 5,000; started with the scroll set

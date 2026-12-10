@@ -4,8 +4,8 @@
 // crates/component/src/popover.rs. The side choice (the preferred side, else the
 // opposite one, else the roomier one), alignment, window clamping and keeping an
 // arrow clear of rounded corners are ported to V; the arrow built from strips and
-// the rest of this file are new UI2 code. See third_party/gpui-kit.
-module ui2
+// the rest of this file are new UI code. See third_party/gpui-kit.
+module ui
 
 import math
 
@@ -30,7 +30,7 @@ pub enum PopoverAlign {
 pub struct PopoverPlacementConfig {
 pub:
 	anchor Rect // The trigger, in window coordinates.
-	window Rect // What the surface stays inside: pass ui2.bounds().
+	window Rect // What the surface stays inside: pass ui.bounds().
 	width  f64
 	height f64
 	side   PopoverSide  = .bottom
@@ -209,7 +209,7 @@ pub fn popover_place(config PopoverPlacementConfig) !PopoverPlacement {
 
 // popover_arrow_strips stacks thin rectangles into a right-angled triangle whose
 // base lies on the surface edge at `edge`, centered on `center`, and whose tip
-// points `depth` away from the surface, toward the anchor. ui2 draws rectangles
+// points `depth` away from the surface, toward the anchor. ui draws rectangles
 // rather than paths, so the triangle is built from strips `step` thick.
 //
 // inset shrinks the triangle by a border width and extends its base that far

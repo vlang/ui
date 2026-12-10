@@ -1,4 +1,4 @@
-/* windows/tcc_compat_windows.h -- the Win32 declarations ui2's Windows helpers take
+/* windows/tcc_compat_windows.h -- the Win32 declarations ui's Windows helpers take
  * from commctrl.h, commdlg.h, shlobj.h and oleacc.h, for V's bundled tcc, whose
  * winapi header set carries none of those four (it has windows.h, windowsx.h,
  * shellapi.h, oleauto.h, oaidl.h, objbase.h and unknwn.h; the tray icon comes
@@ -8,7 +8,7 @@
  * constants are the SDK's values (taken from mingw-w64's headers, 2026-10-28);
  * only what the helpers use is declared, so a new use of one of those four
  * headers adds its names here, or tcc says "undeclared" and the build falls back
- * to another C compiler, as it did for every ui2 build before this header.
+ * to another C compiler, as it did for every ui build before this header.
  *
  * IAccessible's vtable is spelled whole, because the helpers call slots in the
  * middle of it (get_accName and the rest sit after IDispatch's four); the slots
@@ -312,7 +312,7 @@ static WINBOOL WINAPI ui2_tcc_Shell_NotifyIconW(DWORD message, PNOTIFYICONDATAW 
 /* tcc's rpcndr.h, which the COM headers above pull in, defines `small` as a type
  * (`#define small char`, unconditionally; mingw-w64's does it only under
  * RC_INVOKED, for the resource compiler), and V emits struct fields under their V
- * names: ui2's `small` fields became `double char` ("too many basic types"). The
+ * names: ui's `small` fields became `double char` ("too many basic types"). The
  * helpers never use the macro. */
 #undef small
 

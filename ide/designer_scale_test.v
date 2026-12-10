@@ -1,9 +1,9 @@
 module main
 
 import math
-import ui2
+import ui
 
-fn scale_test_find(element ui2.Element, id string) ?ui2.Element {
+fn scale_test_find(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -15,7 +15,7 @@ fn scale_test_find(element ui2.Element, id string) ?ui2.Element {
 	return none
 }
 
-fn scale_test_caption(element ui2.Element, text string) ?ui2.Element {
+fn scale_test_caption(element ui.Element, text string) ?ui.Element {
 	for child in element.children {
 		if child.kind == .label && child.text == text {
 			return child
@@ -24,7 +24,7 @@ fn scale_test_caption(element ui2.Element, text string) ?ui2.Element {
 	return none
 }
 
-fn scale_test_assert_children_fit(element ui2.Element) {
+fn scale_test_assert_children_fit(element ui.Element) {
 	for child in element.children {
 		assert child.frame.x >= 0
 		assert child.frame.y >= 0
@@ -63,7 +63,7 @@ fn test_designer_keeps_palette_contents_and_handles_when_scaled_down() {
 		for scale in [1.0, 0.75, 0.5, 0.25, 0.1, 0.01] {
 			for selected in [false, true] {
 				element := designer_component(component, selected, scale)
-				assert element.frame == ui2.rect(32 * scale, 48 * scale, width * scale,
+				assert element.frame == ui.rect(32 * scale, 48 * scale, width * scale,
 					height * scale)
 				assert element.draggable
 				assert element.box.bg == component.background
@@ -87,14 +87,14 @@ fn test_designer_keeps_palette_contents_and_handles_when_scaled_down() {
 				if selected {
 					handle := scale_test_find(element, 'resize_1')?
 					assert handle.draggable
-					assert handle.cursor == ui2.cursor_resize_nwse
+					assert handle.cursor == ui.cursor_resize_nwse
 					assert handle.frame.width == minimum(9, element.frame.width)
 					assert handle.frame.height == minimum(9, element.frame.height)
 				} else {
 					assert scale_test_find(element, 'resize_1') == none
 				}
 				scale_test_assert_children_fit(element)
-				ui2.validate_element_tree(element)!
+				ui.validate_element_tree(element)!
 			}
 		}
 	}
@@ -103,7 +103,7 @@ fn test_designer_keeps_palette_contents_and_handles_when_scaled_down() {
 fn test_designer_narrow_and_short_controls_have_bounded_content_and_selection() {
 	for kind in ['label', 'button', 'text_field', 'text_area', 'checkbox', 'dropdown', 'rectangle',
 		'image'] {
-		for size in [ui2.rect(0, 0, 32, 24), ui2.rect(0, 0, 4, 2), ui2.rect(0, 0, 0.25, 0.5)] {
+		for size in [ui.rect(0, 0, 32, 24), ui.rect(0, 0, 4, 2), ui.rect(0, 0, 0.25, 0.5)] {
 			component := DesignerComponent{
 				id:        1
 				kind:      kind
@@ -135,7 +135,7 @@ fn test_desktop_canvas_preserves_text_and_supports_pointer_resize_with_undo() {
 	app.set_adaptive_enabled(true)
 	// Exercise the actual toolbar preset at a typical IDE window size.
 	app.handle_adaptive_event('layout_desktop')
-	frame := ui2.rect(0, 0, 900, 700)
+	frame := ui.rect(0, 0, 900, 700)
 	layout := ide_layout(frame, app)
 	assert layout.scale < 0.55
 	root := build_ide(frame, app)

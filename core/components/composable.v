@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // ComponentBoxField and ComponentTextField mark explicit overrides, including
 // zero, false and values equal to the style defaults.

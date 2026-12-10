@@ -23,11 +23,11 @@
 
 // SetClipboardData fails when the clipboard was opened without an owner, and
 // this file serves custom-rendered windows too, which have no HWND it can
-// reach. A message-only window, made once, owns what ui2 copies.
+// reach. A message-only window, made once, owns what ui copies.
 static HWND ui2_win_clipboard_owner(void) {
 	static HWND owner = NULL;
 	if (owner == NULL) {
-		owner = CreateWindowExW(0, L"STATIC", L"ui2 clipboard", 0, 0, 0, 0, 0,
+		owner = CreateWindowExW(0, L"STATIC", L"ui clipboard", 0, 0, 0, 0, 0,
 			HWND_MESSAGE, NULL, GetModuleHandleW(NULL), NULL);
 	}
 	return owner;

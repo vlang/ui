@@ -1,6 +1,6 @@
 // A window with a top level menu bar.
 //
-// set_menu_bar hands ui2 a plain declaration; the backend turns it into the
+// set_menu_bar hands ui a plain declaration; the backend turns it into the
 // system menu bar on macOS, the window's own menu bar on Windows, and a bar
 // the custom renderer draws across the top of the window on Linux. Rows emit
 // through the same event handler run_window was given, so a menu row and a
@@ -10,7 +10,7 @@
 // toggling one the menu bar is installed again with the new value.
 module main
 
-import ui2
+import ui
 
 const menubar_width = 660
 const menubar_height = 470
@@ -54,50 +54,50 @@ const menubar_state = &MenubarDemo{}
 
 // menus is the whole declaration. It is a function of the model rather than a
 // constant because the two View rows show their state as a check mark.
-pub fn (app &MenubarDemo) menus() []ui2.Menu {
+pub fn (app &MenubarDemo) menus() []ui.Menu {
 	return [
-		ui2.Menu{
+		ui.Menu{
 			title: 'File'
 			items: [
-				ui2.menu_item_with_shortcut('file_new', 'New Note', 'cmd+n'),
-				ui2.menu_item_with_shortcut('file_open', 'Open…', 'cmd+o'),
-				ui2.menu_separator(),
-				ui2.menu_item_with_shortcut('file_save', 'Save', 'cmd+s'),
-				ui2.disabled(ui2.menu_item('file_revert', 'Revert')),
-				ui2.menu_separator(),
-				ui2.menu_item_with_shortcut('file_close', 'Close Window', 'cmd+w'),
+				ui.menu_item_with_shortcut('file_new', 'New Note', 'cmd+n'),
+				ui.menu_item_with_shortcut('file_open', 'Open…', 'cmd+o'),
+				ui.menu_separator(),
+				ui.menu_item_with_shortcut('file_save', 'Save', 'cmd+s'),
+				ui.disabled(ui.menu_item('file_revert', 'Revert')),
+				ui.menu_separator(),
+				ui.menu_item_with_shortcut('file_close', 'Close Window', 'cmd+w'),
 			]
 		},
-		ui2.Menu{
+		ui.Menu{
 			title: 'Edit'
 			items: [
-				ui2.menu_item_with_shortcut('edit_undo', 'Undo', 'cmd+z'),
-				ui2.menu_item_with_shortcut('edit_redo', 'Redo', 'cmd+shift+z'),
-				ui2.menu_separator(),
-				ui2.submenu('Find', [
-					ui2.menu_item_with_shortcut('find_open', 'Find…', 'cmd+f'),
-					ui2.menu_item_with_shortcut('find_next', 'Find Next', 'cmd+g'),
-					ui2.menu_item_with_shortcut('find_previous', 'Find Previous', 'cmd+shift+g'),
+				ui.menu_item_with_shortcut('edit_undo', 'Undo', 'cmd+z'),
+				ui.menu_item_with_shortcut('edit_redo', 'Redo', 'cmd+shift+z'),
+				ui.menu_separator(),
+				ui.submenu('Find', [
+					ui.menu_item_with_shortcut('find_open', 'Find…', 'cmd+f'),
+					ui.menu_item_with_shortcut('find_next', 'Find Next', 'cmd+g'),
+					ui.menu_item_with_shortcut('find_previous', 'Find Previous', 'cmd+shift+g'),
 				]),
 			]
 		},
-		ui2.Menu{
+		ui.Menu{
 			title: 'View'
 			items: [
-				ui2.menu_check_item('view_details', 'Show Details', app.show_details),
-				ui2.menu_check_item('view_wrap', 'Word Wrap', app.word_wrap),
-				ui2.menu_separator(),
-				ui2.submenu('Zoom', [
-					ui2.menu_item_with_shortcut('zoom_in', 'Zoom In', 'cmd+='),
-					ui2.menu_item_with_shortcut('zoom_out', 'Zoom Out', 'cmd+-'),
-					ui2.menu_item_with_shortcut('zoom_reset', 'Actual Size', 'cmd+0'),
+				ui.menu_check_item('view_details', 'Show Details', app.show_details),
+				ui.menu_check_item('view_wrap', 'Word Wrap', app.word_wrap),
+				ui.menu_separator(),
+				ui.submenu('Zoom', [
+					ui.menu_item_with_shortcut('zoom_in', 'Zoom In', 'cmd+='),
+					ui.menu_item_with_shortcut('zoom_out', 'Zoom Out', 'cmd+-'),
+					ui.menu_item_with_shortcut('zoom_reset', 'Actual Size', 'cmd+0'),
 				]),
 			]
 		},
-		ui2.Menu{
+		ui.Menu{
 			title: 'Help'
 			items: [
-				ui2.menu_item('help_about', 'About This Demo'),
+				ui.menu_item('help_about', 'About This Demo'),
 			]
 		},
 	]
@@ -162,11 +162,11 @@ fn on_off(value bool) string {
 	return if value { 'on' } else { 'off' }
 }
 
-fn build_menubar_screen() ui2.Element {
+fn build_menubar_screen() ui.Element {
 	state := unsafe { menubar_state }
-	return ui2.element_from_vml_model(menubar_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(menubar_vml_source, *state, ui.bounds()) or {
 		eprintln('menubar VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
@@ -176,20 +176,20 @@ fn handle_menubar_event(event string) {
 		state.reset()
 	} else if state.choose(event) && menu_bar_rows_changed(event) {
 		// The check marks live in the declaration, so re-install it.
-		ui2.set_menu_bar(state.menus())
+		ui.set_menu_bar(state.menus())
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
 	mut state := unsafe { menubar_state }
-	state.backend_note = if ui2.menu_bar_supported() {
+	state.backend_note = if ui.menu_bar_supported() {
 		'This backend has a real menu bar.'
 	} else {
 		'This backend has no menu bar; the declaration is ignored.'
 	}
 	// Declaring the menu bar before the window exists is fine: it is installed
 	// as soon as there is something to attach it to.
-	ui2.set_menu_bar(state.menus())
-	ui2.run_window('Menu Bar', menubar_width, menubar_height, build_menubar_screen, handle_menubar_event)
+	ui.set_menu_bar(state.menus())
+	ui.run_window('Menu Bar', menubar_width, menubar_height, build_menubar_screen, handle_menubar_event)
 }

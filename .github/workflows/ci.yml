@@ -40,7 +40,7 @@ jobs:
       # setup-v builds source archives when the requested tree has no checked-in
       # binary. V master currently fails that bootstrap on hosted runners, and
       # the 0.5.2 source bootstrap can pick up an incompatible vc snapshot. Use
-      # the official 0.5.2 release binaries instead; 0.5.2 is ui2's documented
+      # the official 0.5.2 release binaries instead; 0.5.2 is ui's documented
       # minimum supported V version.
       - name: Setup V
         if: runner.os != 'Windows'
@@ -71,11 +71,11 @@ jobs:
           $vdir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           & (Join-Path $vdir 'v.exe') version
 
-      # `import ui2` resolves through the checkout directory name, so the
-      # repository has to land in a directory called `ui2`.
+      # `import ui` resolves through the checkout directory name, so the
+      # repository has to land in a directory called `ui`.
       - uses: actions/checkout@v4
         with:
-          path: ui2
+          path: ui
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -86,44 +86,44 @@ jobs:
             libxfixes-dev libgl1-mesa-dev libegl-dev libasound2-dev xvfb
 
       - name: Test component catalog and primitives
-        run: v ${{ matrix.custom && '-d ui2_custom_rendering' || '' }} test ui2/component_catalog_test.v
+        run: v ${{ matrix.custom && '-d ui_custom_rendering' || '' }} test ui/component_catalog_test.v
 
       - name: Test VML menu declarations
-        run: v ${{ matrix.custom && '-d ui2_custom_rendering' || '' }} test ui2/vml_menu_test.v
+        run: v ${{ matrix.custom && '-d ui_custom_rendering' || '' }} test ui/vml_menu_test.v
 
       - name: Test embedder window API
-        run: v ${{ matrix.custom && '-d ui2_custom_rendering' || '' }} test ui2/embed_test.v
+        run: v ${{ matrix.custom && '-d ui_custom_rendering' || '' }} test ui/embed_test.v
 
       - name: Test menu bar and tray scenarios
-        run: v ${{ matrix.custom && '-d ui2_custom_rendering' || '' }} test ui2/menu_tray_test.v
+        run: v ${{ matrix.custom && '-d ui_custom_rendering' || '' }} test ui/menu_tray_test.v
 
       - name: Test immediate scrolling
         if: runner.os == 'Linux' || matrix.custom
         run: |
-          v ${{ matrix.custom && '-d ui2_custom_rendering' || '' }} test ui2/ui_scroll_immediate_test.v
-          v ${{ matrix.custom && '-d ui2_custom_rendering' || '' }} test ui2/examples/scrollview
+          v ${{ matrix.custom && '-d ui_custom_rendering' || '' }} test ui/ui_scroll_immediate_test.v
+          v ${{ matrix.custom && '-d ui_custom_rendering' || '' }} test ui/examples/scrollview
 
       - name: Test custom renderer pipeline
-        run: v ${{ matrix.custom && '-d ui2_custom_rendering' || '' }} test ui2/ui_custom_rendering_test.v
+        run: v ${{ matrix.custom && '-d ui_custom_rendering' || '' }} test ui/ui_custom_rendering_test.v
 
       - name: Test C ABI and build C example
         if: runner.os != 'Windows'
         run: |
-          v ${{ matrix.custom && '-d ui2_custom_rendering' || '' }} test ui2/c/api_test.v
-          v run ui2/c/build.vsh test ${{ matrix.custom && '-d ui2_custom_rendering' || '' }}
-          v run ui2/c/build.vsh example ${{ matrix.custom && '-d ui2_custom_rendering' || '' }}
+          v ${{ matrix.custom && '-d ui_custom_rendering' || '' }} test ui/c/api_test.v
+          v run ui/c/build.vsh test ${{ matrix.custom && '-d ui_custom_rendering' || '' }}
+          v run ui/c/build.vsh example ${{ matrix.custom && '-d ui_custom_rendering' || '' }}
 
       - name: Test immediate text clipboard shortcuts
         if: runner.os == 'Linux' || matrix.custom
-        run: v ${{ matrix.custom && '-d ui2_custom_rendering' || '' }} test ui2/ui_text_clipboard_immediate_test.v
+        run: v ${{ matrix.custom && '-d ui_custom_rendering' || '' }} test ui/ui_text_clipboard_immediate_test.v
 
       - name: Build all examples
-        run: v run ui2/examples/build_examples.vsh ${{ matrix.custom && '-d ui2_custom_rendering' || '' }}
+        run: v run ui/examples/build_examples.vsh ${{ matrix.custom && '-d ui_custom_rendering' || '' }}
 
       - name: Smoke-test custom renderer at runtime
         if: runner.os == 'Linux'
         run: |
-          v -o /tmp/ui2-users-smoke ui2/examples/users
+          v -o /tmp/ui-users-smoke ui/examples/users
           # The example opens a window and never exits on its own; a clean
           # startup (no abort/assert) that survives a few seconds is a pass.
-          xvfb-run -a timeout 15s /tmp/ui2-users-smoke || test $? -eq 124
+          xvfb-run -a timeout 15s /tmp/ui-users-smoke || test $? -eq 124

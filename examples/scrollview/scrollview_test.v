@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_scrollview_element(element ui2.Element, id string) ?ui2.Element {
+fn find_scrollview_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -23,8 +23,8 @@ fn test_scrollview_generates_one_hundred_lines() {
 }
 
 fn test_scrollview_vml_builds_two_readonly_responsive_panes() {
-	root := ui2.element_from_vml_model(scrollview_vml_source, initial_scrollview(), ui2.rect(0, 0, scrollview_width, scrollview_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(scrollview_vml_source, initial_scrollview(), ui.rect(0, 0, scrollview_width, scrollview_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 
 	info := find_scrollview_element(root, 'info') or { panic('missing information pane') }
 	text := find_scrollview_element(root, 'text') or { panic('missing generated-text pane') }

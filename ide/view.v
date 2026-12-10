@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const ide_toolbar_height = 46.0
 const ide_palette_height = 62.0
@@ -19,18 +19,18 @@ const color_primary = u32(0x2563eb)
 const color_stage = u32(0x334155)
 
 struct IdeLayout {
-	frame     ui2.Rect
-	toolbar   ui2.Rect
-	palette   ui2.Rect
-	left      ui2.Rect
-	navigator ui2.Rect
-	inspector ui2.Rect
-	center    ui2.Rect
-	tabs      ui2.Rect
-	stage     ui2.Rect
-	output    ui2.Rect
-	status    ui2.Rect
-	form      ui2.Rect
+	frame     ui.Rect
+	toolbar   ui.Rect
+	palette   ui.Rect
+	left      ui.Rect
+	navigator ui.Rect
+	inspector ui.Rect
+	center    ui.Rect
+	tabs      ui.Rect
+	stage     ui.Rect
+	output    ui.Rect
+	status    ui.Rect
+	form      ui.Rect
 	scale     f64
 }
 
@@ -38,7 +38,7 @@ fn minimum(value f64, other f64) f64 {
 	return if value < other { value } else { other }
 }
 
-fn ide_layout(frame ui2.Rect, app &IdeApp) IdeLayout {
+fn ide_layout(frame ui.Rect, app &IdeApp) IdeLayout {
 	left_width := if frame.width >= 1120 { 286.0 } else { 244.0 }
 	body_y := ide_toolbar_height + ide_palette_height
 	status_y := frame.height - ide_status_height
@@ -63,9 +63,9 @@ fn ide_layout(frame ui2.Rect, app &IdeApp) IdeLayout {
 	} else {
 		0.0
 	}
-	stage := ui2.rect(center_x, body_y, center_width, body_height - ide_tab_height - output_height)
-	tabs := ui2.rect(center_x, stage.y + stage.height, center_width, ide_tab_height)
-	output := ui2.rect(center_x, tabs.y + tabs.height, center_width, output_height)
+	stage := ui.rect(center_x, body_y, center_width, body_height - ide_tab_height - output_height)
+	tabs := ui.rect(center_x, stage.y + stage.height, center_width, ide_tab_height)
+	output := ui.rect(center_x, tabs.y + tabs.height, center_width, output_height)
 	available_width := stage.width - 54
 	adaptive_height := adaptive_toolbar_height(app)
 	available_height := stage.height - adaptive_height - 54
@@ -80,64 +80,64 @@ fn ide_layout(frame ui2.Rect, app &IdeApp) IdeLayout {
 	form_height := app.canvas_height() * scale
 	return IdeLayout{
 		frame:     frame
-		toolbar:   ui2.rect(0, 0, frame.width, ide_toolbar_height)
-		palette:   ui2.rect(0, ide_toolbar_height, frame.width, ide_palette_height)
-		left:      ui2.rect(0, body_y, left_width, body_height)
-		navigator: ui2.rect(0, body_y, left_width, navigator_height)
-		inspector: ui2.rect(0, body_y + navigator_height + 1, left_width, body_height - navigator_height - 1)
-		center:    ui2.rect(center_x, body_y, center_width, body_height)
+		toolbar:   ui.rect(0, 0, frame.width, ide_toolbar_height)
+		palette:   ui.rect(0, ide_toolbar_height, frame.width, ide_palette_height)
+		left:      ui.rect(0, body_y, left_width, body_height)
+		navigator: ui.rect(0, body_y, left_width, navigator_height)
+		inspector: ui.rect(0, body_y + navigator_height + 1, left_width, body_height - navigator_height - 1)
+		center:    ui.rect(center_x, body_y, center_width, body_height)
 		tabs:      tabs
 		stage:     stage
 		output:    output
-		status:    ui2.rect(0, status_y, frame.width, ide_status_height)
-		form:      ui2.rect(stage.x + (stage.width - form_width) / 2, stage.y + adaptive_height + (stage.height - adaptive_height - form_height) / 2, form_width, form_height)
+		status:    ui.rect(0, status_y, frame.width, ide_status_height)
+		form:      ui.rect(stage.x + (stage.width - form_width) / 2, stage.y + adaptive_height + (stage.height - adaptive_height - form_height) / 2, form_width, form_height)
 		scale:     scale
 	}
 }
 
-fn text_style(size f64, color u32, bold bool) ui2.TextStyle {
-	return ui2.TextStyle{
+fn text_style(size f64, color u32, bold bool) ui.TextStyle {
+	return ui.TextStyle{
 		size:  size
 		color: color
 		bold:  bold
 	}
 }
 
-fn panel(id string, frame ui2.Rect, background u32, children []ui2.Element) ui2.Element {
-	return ui2.view(id, frame, ui2.BoxStyle{
+fn panel(id string, frame ui.Rect, background u32, children []ui.Element) ui.Element {
+	return ui.view(id, frame, ui.BoxStyle{
 		bg: background
 	}, children)
 }
 
-fn ide_button(id string, title string, frame ui2.Rect, active bool) ui2.Element {
-	return ui2.with_tooltip(ui2.button(id, title, frame, ui2.BoxStyle{
+fn ide_button(id string, title string, frame ui.Rect, active bool) ui.Element {
+	return ui.with_tooltip(ui.button(id, title, frame, ui.BoxStyle{
 		bg:     if active { color_primary } else { 0xffffff }
 		radius: 5
 	}, text_style(11, if active { u32(0xffffff) } else { color_text }, active)), title)
 }
 
-fn palette_drag_button(id string, title string, frame ui2.Rect, active bool) ui2.Element {
-	element := ui2.draggable_view_with_cursor(id, frame, ui2.BoxStyle{
+fn palette_drag_button(id string, title string, frame ui.Rect, active bool) ui.Element {
+	element := ui.draggable_view_with_cursor(id, frame, ui.BoxStyle{
 		bg:     if active { color_primary } else { 0xffffff }
 		radius: 5
-	}, ui2.cursor_pointing_hand, [
-		ui2.label('', title, ui2.rect(4, 4, frame.width - 8, frame.height - 8), ui2.TextStyle{
+	}, ui.cursor_pointing_hand, [
+		ui.label('', title, ui.rect(4, 4, frame.width - 8, frame.height - 8), ui.TextStyle{
 			size:  11
 			color: if active { u32(0xffffff) } else { color_text }
 			bold:  active
 			align: .center
 		}),
 	])
-	return ui2.Element{
-		...ui2.with_tooltip(element, 'Drag ${title} onto the form, or click to select it')
+	return ui.Element{
+		...ui.with_tooltip(element, 'Drag ${title} onto the form, or click to select it')
 		accessibility_role:  'button'
 		accessibility_label: '${title} component tool'
 	}
 }
 
-fn toolbar_icon_button(id string, icon string, tooltip string, frame ui2.Rect, active bool) ui2.Element {
-	return ui2.Element{
-		...ui2.with_tooltip(ui2.button(id, icon, frame, ui2.BoxStyle{
+fn toolbar_icon_button(id string, icon string, tooltip string, frame ui.Rect, active bool) ui.Element {
+	return ui.Element{
+		...ui.with_tooltip(ui.button(id, icon, frame, ui.BoxStyle{
 			bg:     if active { color_primary } else { 0xffffff }
 			radius: 5
 		}, text_style(17, if active { u32(0xffffff) } else { color_text }, false)), tooltip)
@@ -156,9 +156,9 @@ fn source_code_font_family() string {
 	}
 }
 
-fn tiny_button(id string, title string, frame ui2.Rect, enabled bool) ui2.Element {
-	return ui2.Element{
-		...ui2.button(id, title, frame, ui2.BoxStyle{
+fn tiny_button(id string, title string, frame ui.Rect, enabled bool) ui.Element {
+	return ui.Element{
+		...ui.button(id, title, frame, ui.BoxStyle{
 			bg:     0xffffff
 			radius: 4
 		}, text_style(10, color_text, false))
@@ -166,34 +166,34 @@ fn tiny_button(id string, title string, frame ui2.Rect, enabled bool) ui2.Elemen
 	}
 }
 
-fn build_toolbar(layout IdeLayout, app &IdeApp) ui2.Element {
-	mut children := []ui2.Element{}
-	children << ui2.label('', 'UI2 Studio', ui2.rect(14, 11, 108, 24), text_style(17, 0xffffff, true))
-	children << toolbar_icon_button('new_form', '＋', 'New Form', ui2.rect(132, 8, 40, 30), false)
-	children << toolbar_icon_button('open_path', '📂', 'Open Form', ui2.rect(178, 8, 40, 30), false)
-	children << toolbar_icon_button('save_form', '💾', 'Save Form', ui2.rect(224, 8, 40, 30), false)
-	children << toolbar_icon_button('undo', '↶', 'Undo', ui2.rect(276, 8, 40, 30), false)
-	children << toolbar_icon_button('redo', '↷', 'Redo', ui2.rect(322, 8, 40, 30), false)
+fn build_toolbar(layout IdeLayout, app &IdeApp) ui.Element {
+	mut children := []ui.Element{}
+	children << ui.label('', 'UI Studio', ui.rect(14, 11, 108, 24), text_style(17, 0xffffff, true))
+	children << toolbar_icon_button('new_form', '＋', 'New Form', ui.rect(132, 8, 40, 30), false)
+	children << toolbar_icon_button('open_path', '📂', 'Open Form', ui.rect(178, 8, 40, 30), false)
+	children << toolbar_icon_button('save_form', '💾', 'Save Form', ui.rect(224, 8, 40, 30), false)
+	children << toolbar_icon_button('undo', '↶', 'Undo', ui.rect(276, 8, 40, 30), false)
+	children << toolbar_icon_button('redo', '↷', 'Redo', ui.rect(322, 8, 40, 30), false)
 	children << toolbar_icon_button('preview', if app.active_tab == 'preview' {
 		'■'
 	} else {
 		'▶'
-	}, if app.active_tab == 'preview' { 'Return to Design' } else { 'Run Preview' }, ui2.rect(374, 8, 44, 30), app.active_tab == 'preview')
+	}, if app.active_tab == 'preview' { 'Return to Design' } else { 'Run Preview' }, ui.rect(374, 8, 44, 30), app.active_tab == 'preview')
 	path_x := 434.0
 	path_width := if layout.frame.width - path_x - 124 > 180 {
 		layout.frame.width - path_x - 124
 	} else {
 		180.0
 	}
-	children << ui2.text_field_with_change_and_submit('project_path', 'open_path', 'path/to/form.vml', app.path_input, ui2.rect(path_x, 8, path_width, 30), ui2.BoxStyle{
+	children << ui.text_field_with_change_and_submit('project_path', 'open_path', 'path/to/form.vml', app.path_input, ui.rect(path_x, 8, path_width, 30), ui.BoxStyle{
 		bg:     0xffffff
 		radius: 5
-	}, text_style(10, color_text, false), ui2.keyboard_default)
-	children << ide_button('build_project', 'Build', ui2.rect(path_x + path_width + 8, 8, 72, 30), false)
+	}, text_style(10, color_text, false), ui.keyboard_default)
+	children << ide_button('build_project', 'Build', ui.rect(path_x + path_width + 8, 8, 72, 30), false)
 	return panel('toolbar', layout.toolbar, 0x172033, children)
 }
 
-fn build_palette(layout IdeLayout, app &IdeApp) ui2.Element {
+fn build_palette(layout IdeLayout, app &IdeApp) ui.Element {
 	items := [
 		['pointer', 'Pointer'],
 		['label', 'Label'],
@@ -219,7 +219,7 @@ fn build_palette(layout IdeLayout, app &IdeApp) ui2.Element {
 		['bottom_sheet', 'Sheet'],
 	]
 	mut children := [
-		ui2.label('', 'STANDARD', ui2.rect(14, 7, 82, 16), text_style(9, color_muted, true)),
+		ui.label('', 'STANDARD', ui.rect(14, 7, 82, 16), text_style(9, color_muted, true)),
 	]
 	mut x := 14.0
 	for item in items {
@@ -235,7 +235,7 @@ fn build_palette(layout IdeLayout, app &IdeApp) ui2.Element {
 		} else {
 			app.armed_kind == kind || app.palette_drag_kind == kind
 		}
-		frame := ui2.rect(x, 26, width, 28)
+		frame := ui.rect(x, 26, width, 28)
 		children << if kind == 'pointer' {
 			ide_button('palette_${kind}', title, frame, active)
 		} else {
@@ -243,44 +243,44 @@ fn build_palette(layout IdeLayout, app &IdeApp) ui2.Element {
 		}
 		x += width + 6
 	}
-	children << ui2.label('', if app.palette_drag_kind.len > 0 {
+	children << ui.label('', if app.palette_drag_kind.len > 0 {
 		'Drag ${component_title(app.palette_drag_kind)} onto the form'
 	} else if app.armed_kind.len > 0 {
 		'${component_title(app.armed_kind)} tool selected - click the form'
 	} else {
 		'Selection tool'
-	}, ui2.rect(x + 8, 31, layout.frame.width - x - 24, 18), text_style(10, color_muted, false))
+	}, ui.rect(x + 8, 31, layout.frame.width - x - 24, 18), text_style(10, color_muted, false))
 	return panel('palette', layout.palette, color_panel_alt, children)
 }
 
-fn build_object_tree(layout IdeLayout, app &IdeApp) ui2.Element {
+fn build_object_tree(layout IdeLayout, app &IdeApp) ui.Element {
 	width := layout.navigator.width
 	height := layout.navigator.height
-	mut children := []ui2.Element{}
-	children << ui2.label('', 'OBJECT TREE', ui2.rect(12, 9, 96, 18), text_style(10, color_muted, true))
-	children << ui2.label('', os_name(app.project_root), ui2.rect(112, 9, width - 124, 18), ui2.TextStyle{
+	mut children := []ui.Element{}
+	children << ui.label('', 'OBJECT TREE', ui.rect(12, 9, 96, 18), text_style(10, color_muted, true))
+	children << ui.label('', os_name(app.project_root), ui.rect(112, 9, width - 124, 18), ui.TextStyle{
 		size:  9
 		color: color_muted
 		align: .right
 	})
-	mut rows := []ui2.Element{}
-	rows << tiny_button('select_form', '${if app.selected_id == 0 { '> ' } else { '' }}${app.form_name}: Screen', ui2.rect(5, 2, width - 20, 28), true)
+	mut rows := []ui.Element{}
+	rows << tiny_button('select_form', '${if app.selected_id == 0 { '> ' } else { '' }}${app.form_name}: Screen', ui.rect(5, 2, width - 20, 28), true)
 	for index, component in app.components {
 		rows << tiny_button('tree_${component.id}', '${if app.selected_id == component.id {
 			'> '
 		} else {
 			'  '
-		}}${component.name}: ${component_tag(component.kind)}', ui2.rect(12, 34 + index * 31, width - 27, 27), true)
+		}}${component.name}: ${component_tag(component.kind)}', ui.rect(12, 34 + index * 31, width - 27, 27), true)
 	}
 	tree_y := 34.0
 	tree_height := height - tree_y - 72
-	children << ui2.scroll('object_tree', ui2.rect(6, tree_y, width - 12, tree_height), color_panel, rows)
-	children << panel('', ui2.rect(0, height - 70, width, 1), color_border, [])
-	children << tiny_button('project_form', '${if app.dirty { '*' } else { '' }}${display_file_name(app)}', ui2.rect(8, height - 64, (width - 22) * 0.58, 26), true)
-	children << tiny_button('generate_main', 'main.v +', ui2.rect(14 + (width - 22) * 0.58, height - 64, (width - 22) * 0.42, 26), true)
-	children << tiny_button('delete_component', 'Delete', ui2.rect(8, height - 32, 58, 25), app.selected_id > 0)
-	children << tiny_button('duplicate_component', 'Duplicate', ui2.rect(72, height - 32, 72, 25), app.selected_id > 0)
-	children << tiny_button('bring_front', 'Front', ui2.rect(150, height - 32, width - 158, 25), app.selected_id > 0)
+	children << ui.scroll('object_tree', ui.rect(6, tree_y, width - 12, tree_height), color_panel, rows)
+	children << panel('', ui.rect(0, height - 70, width, 1), color_border, [])
+	children << tiny_button('project_form', '${if app.dirty { '*' } else { '' }}${display_file_name(app)}', ui.rect(8, height - 64, (width - 22) * 0.58, 26), true)
+	children << tiny_button('generate_main', 'main.v +', ui.rect(14 + (width - 22) * 0.58, height - 64, (width - 22) * 0.42, 26), true)
+	children << tiny_button('delete_component', 'Delete', ui.rect(8, height - 32, 58, 25), app.selected_id > 0)
+	children << tiny_button('duplicate_component', 'Duplicate', ui.rect(72, height - 32, 72, 25), app.selected_id > 0)
+	children << tiny_button('bring_front', 'Front', ui.rect(150, height - 32, width - 158, 25), app.selected_id > 0)
 	return panel('object_tree_panel', layout.navigator, color_panel, children)
 }
 
@@ -297,23 +297,23 @@ fn display_file_name(app &IdeApp) string {
 	return if name.len > 0 { name } else { 'form.vml' }
 }
 
-fn inspector_field(id string, label string, value string, y f64, width f64) []ui2.Element {
+fn inspector_field(id string, label string, value string, y f64, width f64) []ui.Element {
 	return [
-		ui2.label('', label, ui2.rect(4, y + 3, 78, 16), text_style(10, color_muted, false)),
-		ui2.text_field_with_change(id, '', value, ui2.rect(86, y, width - 90, ide_inspector_field_height), ui2.BoxStyle{
+		ui.label('', label, ui.rect(4, y + 3, 78, 16), text_style(10, color_muted, false)),
+		ui.text_field_with_change(id, '', value, ui.rect(86, y, width - 90, ide_inspector_field_height), ui.BoxStyle{
 			bg:     0xffffff
 			radius: 2
-		}, text_style(10, color_text, false), ui2.keyboard_default),
+		}, text_style(10, color_text, false), ui.keyboard_default),
 	]
 }
 
-fn build_form_inspector(width f64, app &IdeApp) []ui2.Element {
-	mut children := []ui2.Element{}
+fn build_form_inspector(width f64, app &IdeApp) []ui.Element {
+	mut children := []ui.Element{}
 	children << inspector_field('form_property_name', 'Name', app.form_name, 4, width)
 	children << inspector_field('form_property_width', 'Width', int(app.form_width).str(), 4 + ide_inspector_row_height, width)
 	children << inspector_field('form_property_height', 'Height', int(app.form_height).str(), 4 + ide_inspector_row_height * 2, width)
 	children << inspector_field('form_property_background', 'Background', color_hex(app.form_background), 4 + ide_inspector_row_height * 3, width)
-	children << ui2.label('', 'Select a control or choose one from the palette, then click the form.', ui2.rect(4, 4 + ide_inspector_row_height * 4, width - 8, 40), ui2.TextStyle{
+	children << ui.label('', 'Select a control or choose one from the palette, then click the form.', ui.rect(4, 4 + ide_inspector_row_height * 4, width - 8, 40), ui.TextStyle{
 		size:  10
 		color: color_muted
 		lines: 3
@@ -321,8 +321,8 @@ fn build_form_inspector(width f64, app &IdeApp) []ui2.Element {
 	return children
 }
 
-fn build_component_inspector(width f64, component DesignerComponent) []ui2.Element {
-	mut children := []ui2.Element{}
+fn build_component_inspector(width f64, component DesignerComponent) []ui.Element {
+	mut children := []ui.Element{}
 	children << inspector_field('property_name', 'Name', component.name, 4, width)
 	children << inspector_field('property_text', if component.kind == 'image' {
 		'Source'
@@ -338,11 +338,11 @@ fn build_component_inspector(width f64, component DesignerComponent) []ui2.Eleme
 	children << inspector_field('property_font_size', 'Font size', '${component.font_size:g}', 4 + ide_inspector_row_height * 8, width)
 	mut final_row_y := 4 + ide_inspector_row_height * 9
 	if component.kind == 'checkbox' {
-		children << ui2.checkbox('property_checked', 'Checked', component.checked, ui2.rect(86, final_row_y, width - 90, ide_inspector_field_height), text_style(10, color_text, false))
+		children << ui.checkbox('property_checked', 'Checked', component.checked, ui.rect(86, final_row_y, width - 90, ide_inspector_field_height), text_style(10, color_text, false))
 		final_row_y += ide_inspector_row_height
 	}
-	children << ui2.label('', 'Type', ui2.rect(4, final_row_y + 3, 78, 16), text_style(10, color_muted, false))
-	children << ui2.label('', component_tag(component.kind), ui2.rect(86, final_row_y + 3, width - 90, 16), text_style(10, color_text, true))
+	children << ui.label('', 'Type', ui.rect(4, final_row_y + 3, 78, 16), text_style(10, color_muted, false))
+	children << ui.label('', component_tag(component.kind), ui.rect(86, final_row_y + 3, width - 90, 16), text_style(10, color_text, true))
 	return children
 }
 
@@ -354,16 +354,16 @@ fn component_event_property(component DesignerComponent) string {
 	}
 }
 
-fn build_events_inspector(width f64, app &IdeApp) []ui2.Element {
+fn build_events_inspector(width f64, app &IdeApp) []ui.Element {
 	component := app.selected_component() or {
-		return [ui2.label('', 'Screen has no direct event. Select a control to bind an action id.', ui2.rect(4, 4, width - 8, 40), ui2.TextStyle{
+		return [ui.label('', 'Screen has no direct event. Select a control to bind an action id.', ui.rect(4, 4, width - 8, 40), ui.TextStyle{
 			size:  10
 			color: color_muted
 			lines: 3
 		})]
 	}
 	mut children := inspector_field('property_event', component_event_property(component), component.event_handler, 4, width)
-	children << ui2.label('', 'The generated action id is emitted by run_window. Handle it in main.v.', ui2.rect(4, 4 + ide_inspector_row_height, width - 8, 40), ui2.TextStyle{
+	children << ui.label('', 'The generated action id is emitted by run_window. Handle it in main.v.', ui.rect(4, 4 + ide_inspector_row_height, width - 8, 40), ui.TextStyle{
 		size:  10
 		color: color_muted
 		lines: 3
@@ -371,20 +371,20 @@ fn build_events_inspector(width f64, app &IdeApp) []ui2.Element {
 	return children
 }
 
-fn build_object_inspector(layout IdeLayout, app &IdeApp) ui2.Element {
+fn build_object_inspector(layout IdeLayout, app &IdeApp) ui.Element {
 	width := layout.inspector.width
-	mut children := []ui2.Element{}
-	children << ui2.label('', 'OBJECT INSPECTOR', ui2.rect(8, 6, width - 16, 16), text_style(10, color_muted, true))
+	mut children := []ui.Element{}
+	children << ui.label('', 'OBJECT INSPECTOR', ui.rect(8, 6, width - 16, 16), text_style(10, color_muted, true))
 	selection_title := if component := app.selected_component() {
 		'${component.name}: ${component_tag(component.kind)}'
 	} else {
 		'${app.form_name}: Screen'
 	}
-	children << ui2.label('', selection_title, ui2.rect(8, 24, width - 16, 18), text_style(11, color_text, true))
+	children << ui.label('', selection_title, ui.rect(8, 24, width - 16, 18), text_style(11, color_text, true))
 	tab_width := (width - 24) / 3
-	children << ide_button('inspector_properties', 'Properties', ui2.rect(6, 46, tab_width, 24), app.inspector_tab == 'properties')
-	children << ide_button('inspector_layout', 'Layout', ui2.rect(12 + tab_width, 46, tab_width, 24), app.inspector_tab == 'layout')
-	children << ide_button('inspector_events', 'Events', ui2.rect(18 + tab_width * 2, 46, tab_width, 24), app.inspector_tab == 'events')
+	children << ide_button('inspector_properties', 'Properties', ui.rect(6, 46, tab_width, 24), app.inspector_tab == 'properties')
+	children << ide_button('inspector_layout', 'Layout', ui.rect(12 + tab_width, 46, tab_width, 24), app.inspector_tab == 'layout')
+	children << ide_button('inspector_events', 'Events', ui.rect(18 + tab_width * 2, 46, tab_width, 24), app.inspector_tab == 'events')
 	property_children := if app.inspector_tab == 'layout' {
 		build_layout_inspector(width - 12, app)
 	} else if app.inspector_tab == 'events' {
@@ -394,24 +394,24 @@ fn build_object_inspector(layout IdeLayout, app &IdeApp) ui2.Element {
 	} else {
 		build_form_inspector(width - 12, app)
 	}
-	children << ui2.scroll('property_grid', ui2.rect(4, 74, width - 8, layout.inspector.height - 78), color_panel, property_children)
+	children << ui.scroll('property_grid', ui.rect(4, 74, width - 8, layout.inspector.height - 78), color_panel, property_children)
 	return panel('object_inspector_panel', layout.inspector, color_panel, children)
 }
 
-fn build_tabs(layout IdeLayout, app &IdeApp) ui2.Element {
-	mut children := []ui2.Element{}
-	children << ide_button('tab_designer', 'Design', ui2.rect(10, 4, 78, 28), app.active_tab == 'designer')
-	children << ide_button('tab_source', 'Source', ui2.rect(94, 4, 78, 28), app.active_tab == 'source')
-	children << ide_button('tab_preview', 'Preview', ui2.rect(178, 4, 78, 28), app.active_tab == 'preview')
+fn build_tabs(layout IdeLayout, app &IdeApp) ui.Element {
+	mut children := []ui.Element{}
+	children << ide_button('tab_designer', 'Design', ui.rect(10, 4, 78, 28), app.active_tab == 'designer')
+	children << ide_button('tab_source', 'Source', ui.rect(94, 4, 78, 28), app.active_tab == 'source')
+	children << ide_button('tab_preview', 'Preview', ui.rect(178, 4, 78, 28), app.active_tab == 'preview')
 	info_width := if app.output_open { layout.tabs.width - 282 } else { layout.tabs.width - 366 }
-	children << ui2.label('', '${app.form_name}  ${int(app.canvas_width())} x ${int(app.canvas_height())}  ${int(layout.scale * 100)}%', ui2.rect(270, 9, info_width, 18), text_style(10, color_muted, false))
+	children << ui.label('', '${app.form_name}  ${int(app.canvas_width())} x ${int(app.canvas_height())}  ${int(layout.scale * 100)}%', ui.rect(270, 9, info_width, 18), text_style(10, color_muted, false))
 	if !app.output_open {
-		children << tiny_button('toggle_output', 'Messages', ui2.rect(layout.tabs.width - 80, 6, 72, 24), true)
+		children << tiny_button('toggle_output', 'Messages', ui.rect(layout.tabs.width - 80, 6, 72, 24), true)
 	}
 	return panel('document_tabs', layout.tabs, color_panel_alt, children)
 }
 
-fn palette_drag_preview(layout IdeLayout, app &IdeApp) ui2.Element {
+fn palette_drag_preview(layout IdeLayout, app &IdeApp) ui.Element {
 	component_width, component_height := component_default_size(app.palette_drag_kind)
 	width := component_width * layout.scale
 	height := component_height * layout.scale
@@ -419,12 +419,12 @@ fn palette_drag_preview(layout IdeLayout, app &IdeApp) ui2.Element {
 		&& app.palette_drag_x <= layout.form.x + layout.form.width
 		&& app.palette_drag_y >= layout.form.y
 		&& app.palette_drag_y <= layout.form.y + layout.form.height
-	return panel('palette_drag_preview', ui2.rect(app.palette_drag_x - width / 2, app.palette_drag_y - height / 2, width, height), if valid {
+	return panel('palette_drag_preview', ui.rect(app.palette_drag_x - width / 2, app.palette_drag_y - height / 2, width, height), if valid {
 		u32(0x93c5fd)
 	} else {
 		u32(0xcbd5e1)
 	}, [
-		ui2.label('', component_title(app.palette_drag_kind), ui2.rect(4, 4, width - 8, height - 8), ui2.TextStyle{
+		ui.label('', component_title(app.palette_drag_kind), ui.rect(4, 4, width - 8, height - 8), ui.TextStyle{
 			size:  10
 			color: color_text
 			bold:  true
@@ -433,20 +433,20 @@ fn palette_drag_preview(layout IdeLayout, app &IdeApp) ui2.Element {
 	])
 }
 
-fn grid_children(app &IdeApp, scale f64) []ui2.Element {
-	mut children := []ui2.Element{}
+fn grid_children(app &IdeApp, scale f64) []ui.Element {
+	mut children := []ui.Element{}
 	if !app.show_grid {
 		return children
 	}
 	spacing := designer_grid_size * scale
 	mut x := spacing
 	for x < app.canvas_width() * scale {
-		children << panel('', ui2.rect(x, 0, 1, app.canvas_height() * scale), 0xe8edf3, [])
+		children << panel('', ui.rect(x, 0, 1, app.canvas_height() * scale), 0xe8edf3, [])
 		x += spacing
 	}
 	mut y := spacing
 	for y < app.canvas_height() * scale {
-		children << panel('', ui2.rect(0, y, app.canvas_width() * scale, 1), 0xe8edf3, [])
+		children << panel('', ui.rect(0, y, app.canvas_width() * scale, 1), 0xe8edf3, [])
 		y += spacing
 	}
 	return children
@@ -454,7 +454,7 @@ fn grid_children(app &IdeApp, scale f64) []ui2.Element {
 
 // Keep selection targets in screen pixels when possible, but do not let them
 // extend beyond very small controls in a fitted adaptive canvas.
-fn selection_outline(width f64, height f64, id int) []ui2.Element {
+fn selection_outline(width f64, height f64, id int) []ui.Element {
 	line_width := minimum(2, width)
 	line_height := minimum(2, height)
 	marker_width := minimum(7, width)
@@ -462,83 +462,83 @@ fn selection_outline(width f64, height f64, id int) []ui2.Element {
 	handle_width := minimum(9, width)
 	handle_height := minimum(9, height)
 	mut children := [
-		panel('', ui2.rect(0, 0, width, line_height), color_primary, []),
-		panel('', ui2.rect(0, height - line_height, width, line_height), color_primary, []),
-		panel('', ui2.rect(0, 0, line_width, height), color_primary, []),
-		panel('', ui2.rect(width - line_width, 0, line_width, height), color_primary, []),
-		panel('', ui2.rect(0, 0, marker_width, marker_height), color_primary, []),
-		panel('', ui2.rect(width - marker_width, 0, marker_width, marker_height), color_primary, []),
-		panel('', ui2.rect(0, height - marker_height, marker_width, marker_height), color_primary, []),
+		panel('', ui.rect(0, 0, width, line_height), color_primary, []),
+		panel('', ui.rect(0, height - line_height, width, line_height), color_primary, []),
+		panel('', ui.rect(0, 0, line_width, height), color_primary, []),
+		panel('', ui.rect(width - line_width, 0, line_width, height), color_primary, []),
+		panel('', ui.rect(0, 0, marker_width, marker_height), color_primary, []),
+		panel('', ui.rect(width - marker_width, 0, marker_width, marker_height), color_primary, []),
+		panel('', ui.rect(0, height - marker_height, marker_width, marker_height), color_primary, []),
 	]
-	children << ui2.draggable_view_with_cursor('resize_${id}', ui2.rect(width - handle_width, height - handle_height, handle_width, handle_height), ui2.BoxStyle{
+	children << ui.draggable_view_with_cursor('resize_${id}', ui.rect(width - handle_width, height - handle_height, handle_width, handle_height), ui.BoxStyle{
 		bg: color_primary
-	}, ui2.cursor_resize_nwse, [])
+	}, ui.cursor_resize_nwse, [])
 	return children
 }
 
 // Adaptive stretching can leave a control smaller than its own content insets.
 // Clip its child frames instead of passing negative sizes to the renderer or
 // replacing the entire control with an empty box.
-fn designer_content_frame(frame ui2.Rect, width f64, height f64) ui2.Rect {
+fn designer_content_frame(frame ui.Rect, width f64, height f64) ui.Rect {
 	left := clamp(frame.x, 0, width)
 	top := clamp(frame.y, 0, height)
 	right := clamp(frame.x + frame.width, left, width)
 	bottom := clamp(frame.y + frame.height, top, height)
-	return ui2.rect(left, top, right - left, bottom - top)
+	return ui.rect(left, top, right - left, bottom - top)
 }
 
-fn designer_component(component DesignerComponent, selected bool, scale f64) ui2.Element {
+fn designer_component(component DesignerComponent, selected bool, scale f64) ui.Element {
 	width := component.width * scale
 	height := component.height * scale
-	mut children := []ui2.Element{}
+	mut children := []ui.Element{}
 	// Scale the font and all content insets together with the frame. A minimum
 	// screen-space font size would overflow short controls when zoomed out.
 	font_size := clamp(component.font_size, 8, 32) * scale
 	match component.kind {
 		'label' {
-			children << ui2.label('', component.text, ui2.rect(4 * scale, 2 * scale, width - 8 * scale, height - 4 * scale), text_style(font_size, component.color, false))
+			children << ui.label('', component.text, ui.rect(4 * scale, 2 * scale, width - 8 * scale, height - 4 * scale), text_style(font_size, component.color, false))
 		}
 		'button' {
-			children << ui2.label('', component.text, ui2.rect(5 * scale, (height - font_size - 3 * scale) / 2, width - 10 * scale, font_size + 5 * scale), ui2.TextStyle{
+			children << ui.label('', component.text, ui.rect(5 * scale, (height - font_size - 3 * scale) / 2, width - 10 * scale, font_size + 5 * scale), ui.TextStyle{
 				size:  font_size
 				color: component.color
 				align: .center
 			})
 		}
 		'text_field' {
-			children << ui2.label('', component.text, ui2.rect(9 * scale, (height - font_size - 3 * scale) / 2, width - 18 * scale, font_size + 5 * scale), text_style(font_size, 0x94a3b8, false))
+			children << ui.label('', component.text, ui.rect(9 * scale, (height - font_size - 3 * scale) / 2, width - 18 * scale, font_size + 5 * scale), text_style(font_size, 0x94a3b8, false))
 		}
 		'text_area' {
-			children << ui2.label('', component.text, ui2.rect(9 * scale, 7 * scale, width - 18 * scale, height - 14 * scale), ui2.TextStyle{
+			children << ui.label('', component.text, ui.rect(9 * scale, 7 * scale, width - 18 * scale, height - 14 * scale), ui.TextStyle{
 				size:  font_size
 				color: component.color
 				lines: 4
 			})
 		}
 		'checkbox' {
-			children << panel('', ui2.rect(4 * scale, (height - 16 * scale) / 2, 16 * scale, 16 * scale), 0xffffff, [])
+			children << panel('', ui.rect(4 * scale, (height - 16 * scale) / 2, 16 * scale, 16 * scale), 0xffffff, [])
 			if component.checked {
-				children << ui2.label('', 'x', ui2.rect(5 * scale, (height - 17 * scale) / 2, 15 * scale, 17 * scale), text_style(font_size, color_primary, true))
+				children << ui.label('', 'x', ui.rect(5 * scale, (height - 17 * scale) / 2, 15 * scale, 17 * scale), text_style(font_size, color_primary, true))
 			}
-			children << ui2.label('', component.text, ui2.rect(26 * scale, (height - font_size - 3 * scale) / 2, width - 30 * scale, font_size + 5 * scale), text_style(font_size, component.color, false))
+			children << ui.label('', component.text, ui.rect(26 * scale, (height - font_size - 3 * scale) / 2, width - 30 * scale, font_size + 5 * scale), text_style(font_size, component.color, false))
 		}
 		'dropdown' {
-			children << ui2.label('', component.text, ui2.rect(9 * scale, (height - font_size - 3 * scale) / 2, width - 32 * scale, font_size + 5 * scale), text_style(font_size, component.color, false))
-			children << ui2.label('', 'v', ui2.rect(width - 24 * scale, (height - font_size - 3 * scale) / 2, 18 * scale, font_size + 5 * scale), ui2.TextStyle{
+			children << ui.label('', component.text, ui.rect(9 * scale, (height - font_size - 3 * scale) / 2, width - 32 * scale, font_size + 5 * scale), text_style(font_size, component.color, false))
+			children << ui.label('', 'v', ui.rect(width - 24 * scale, (height - font_size - 3 * scale) / 2, 18 * scale, font_size + 5 * scale), ui.TextStyle{
 				size:  font_size
 				color: color_muted
 				align: .center
 			})
 		}
 		'rectangle' {
-			children << ui2.label('', component.name, ui2.rect(6 * scale, 5 * scale, width - 12 * scale, 18 * scale), text_style(9 * scale, color_muted, false))
+			children << ui.label('', component.name, ui.rect(6 * scale, 5 * scale, width - 12 * scale, 18 * scale), text_style(9 * scale, color_muted, false))
 		}
 		'image' {
-			children << ui2.label('', if component.text.len > 0 {
+			children << ui.label('', if component.text.len > 0 {
 				os_name(component.text)
 			} else {
 				'IMAGE'
-			}, ui2.rect(5 * scale, (height - 18 * scale) / 2, width - 10 * scale, 18 * scale), ui2.TextStyle{
+			}, ui.rect(5 * scale, (height - 18 * scale) / 2, width - 10 * scale, 18 * scale), ui.TextStyle{
 				size:  10 * scale
 				color: color_muted
 				align: .center
@@ -548,7 +548,7 @@ fn designer_component(component DesignerComponent, selected bool, scale f64) ui2
 		else {}
 	}
 	for index, child in children {
-		children[index] = ui2.Element{
+		children[index] = ui.Element{
 			...child
 			frame: designer_content_frame(child.frame, width, height)
 		}
@@ -557,7 +557,7 @@ fn designer_component(component DesignerComponent, selected bool, scale f64) ui2
 		children << selection_outline(width, height, component.id)
 	}
 	transparent := component.kind in ['label', 'checkbox']
-	return ui2.draggable_view_with_cursor('cmp_${component.id}', ui2.rect(component.x * scale, component.y * scale, width, height), ui2.BoxStyle{
+	return ui.draggable_view_with_cursor('cmp_${component.id}', ui.rect(component.x * scale, component.y * scale, width, height), ui.BoxStyle{
 		bg:          component.background
 		radius:      if component.kind in ['button', 'text_field', 'text_area', 'dropdown', 'rectangle'] {
 			5.0 * scale
@@ -565,13 +565,13 @@ fn designer_component(component DesignerComponent, selected bool, scale f64) ui2
 			0
 		}
 		transparent: transparent
-	}, ui2.cursor_pointing_hand, children)
+	}, ui.cursor_pointing_hand, children)
 }
 
-fn build_designer_form(layout IdeLayout, app &IdeApp) ui2.Element {
+fn build_designer_form(layout IdeLayout, app &IdeApp) ui.Element {
 	mut children := grid_children(app, layout.scale)
 	if app.components.len == 0 && layout.form.width > 80 {
-		children << ui2.label('', 'Choose a control from the palette, then click here to place it.', ui2.rect(30, 28, layout.form.width - 60, 28), ui2.TextStyle{
+		children << ui.label('', 'Choose a control from the palette, then click here to place it.', ui.rect(30, 28, layout.form.width - 60, 28), ui.TextStyle{
 			size:  12
 			color: 0x94a3b8
 			align: .center
@@ -583,52 +583,52 @@ fn build_designer_form(layout IdeLayout, app &IdeApp) ui2.Element {
 		if component.width <= 0 || component.height <= 0 { continue }
 		children << designer_component(component, component.id == app.selected_id, layout.scale)
 		if component.layout.hidden {
-			children << ui2.label('', 'Hidden', ui2.rect(component.x * layout.scale, component.y * layout.scale, 54, 16), text_style(9, color_muted, true))
+			children << ui.label('', 'Hidden', ui.rect(component.x * layout.scale, component.y * layout.scale, 54, 16), text_style(9, color_muted, true))
 		}
 	}
-	return ui2.clickable_view('form_surface', layout.form, ui2.BoxStyle{
+	return ui.clickable_view('form_surface', layout.form, ui.BoxStyle{
 		bg: app.form_background
 	}, children)
 }
 
-fn preview_component(component DesignerComponent, scale f64) ui2.Element {
-	frame := ui2.rect(component.x * scale, component.y * scale, component.width * scale, component.height * scale)
+fn preview_component(component DesignerComponent, scale f64) ui.Element {
+	frame := ui.rect(component.x * scale, component.y * scale, component.width * scale, component.height * scale)
 	style := text_style(clamp(component.font_size * scale, 8, 32), component.color, false)
-	box := ui2.BoxStyle{
+	box := ui.BoxStyle{
 		bg:          component.background
 		radius:      5 * scale
 		transparent: component.kind in ['label', 'checkbox']
 	}
 	id := 'preview_${component.id}'
 	return match component.kind {
-		'label' { ui2.label(id, component.text, frame, style) }
-		'button' { ui2.button(id, component.text, frame, box, style) }
+		'label' { ui.label(id, component.text, frame, style) }
+		'button' { ui.button(id, component.text, frame, box, style) }
 		'text_field' {
-			ui2.text_field(id, component.text, '', frame, box, style, ui2.keyboard_default)
+			ui.text_field(id, component.text, '', frame, box, style, ui.keyboard_default)
 		}
-		'text_area' { ui2.text_area(id, component.text, frame, box, style) }
-		'checkbox' { ui2.checkbox(id, component.text, component.checked, frame, style) }
+		'text_area' { ui.text_area(id, component.text, frame, box, style) }
+		'checkbox' { ui.checkbox(id, component.text, component.checked, frame, style) }
 		'dropdown' {
-			ui2.dropdown(id, component.text, ['Option 1', 'Option 2', 'Option 3'], frame, box, style)
+			ui.dropdown(id, component.text, ['Option 1', 'Option 2', 'Option 3'], frame, box, style)
 		}
-		'rectangle' { ui2.view(id, frame, box, []) }
+		'rectangle' { ui.view(id, frame, box, []) }
 		'image' {
 			if component.text.len > 0 {
-				ui2.image(id, component.text, frame)
+				ui.image(id, component.text, frame)
 			} else {
-				ui2.view(id, frame, box, [ui2.label('', 'IMAGE', ui2.rect(0, 0, frame.width, frame.height), ui2.TextStyle{
+				ui.view(id, frame, box, [ui.label('', 'IMAGE', ui.rect(0, 0, frame.width, frame.height), ui.TextStyle{
 					color: color_muted
 					size:  10
 					align: .center
 				})])
 			}
 		}
-		else { ui2.view(id, frame, box, []) }
+		else { ui.view(id, frame, box, []) }
 	}
 }
 
-fn build_preview_form(layout IdeLayout, app &IdeApp) ui2.Element {
-	mut children := []ui2.Element{}
+fn build_preview_form(layout IdeLayout, app &IdeApp) ui.Element {
+	mut children := []ui.Element{}
 	for raw in app.components {
 		component := app.component_for_canvas(raw)
 		if component.layout.hidden || component.width <= 0 || component.height <= 0 { continue }
@@ -637,18 +637,18 @@ fn build_preview_form(layout IdeLayout, app &IdeApp) ui2.Element {
 	return panel('preview_form', layout.form, app.form_background, children)
 }
 
-fn build_source_editor(layout IdeLayout, app &IdeApp) []ui2.Element {
+fn build_source_editor(layout IdeLayout, app &IdeApp) []ui.Element {
 	padding := 10.0
 	apply_width := 116.0
-	mut editor := ui2.text_area('source_editor', app.source_text, ui2.rect(layout.stage.x + padding, layout.stage.y + padding, layout.stage.width - padding * 2, layout.stage.height - 54), ui2.BoxStyle{
+	mut editor := ui.text_area('source_editor', app.source_text, ui.rect(layout.stage.x + padding, layout.stage.y + padding, layout.stage.width - padding * 2, layout.stage.height - 54), ui.BoxStyle{
 		bg:     0x0f172a
 		radius: 5
-	}, ui2.TextStyle{
+	}, ui.TextStyle{
 		color:       0xe2e8f0
 		size:        12
 		font_family: source_code_font_family()
 	})
-	editor = ui2.Element{
+	editor = ui.Element{
 		...editor
 		action_id:   'source_edit'
 		emit_change: true
@@ -656,43 +656,43 @@ fn build_source_editor(layout IdeLayout, app &IdeApp) []ui2.Element {
 	return [
 		panel('source_stage', layout.stage, 0x1e293b, []),
 		editor,
-		ide_button('apply_source', 'Apply to designer', ui2.rect(layout.stage.x + layout.stage.width - apply_width - padding, layout.stage.y + layout.stage.height - 38, apply_width, 28), false),
-		ui2.label('', 'Edit generated VML, then apply it to return to Design.', ui2.rect(layout.stage.x + padding, layout.stage.y + layout.stage.height - 34, layout.stage.width - apply_width - 32, 18), text_style(10, 0xcbd5e1, false)),
+		ide_button('apply_source', 'Apply to designer', ui.rect(layout.stage.x + layout.stage.width - apply_width - padding, layout.stage.y + layout.stage.height - 38, apply_width, 28), false),
+		ui.label('', 'Edit generated VML, then apply it to return to Design.', ui.rect(layout.stage.x + padding, layout.stage.y + layout.stage.height - 34, layout.stage.width - apply_width - 32, 18), text_style(10, 0xcbd5e1, false)),
 	]
 }
 
-fn build_output(layout IdeLayout, app &IdeApp) []ui2.Element {
+fn build_output(layout IdeLayout, app &IdeApp) []ui.Element {
 	if layout.output.height <= 0 {
-		return []ui2.Element{}
+		return []ui.Element{}
 	}
-	mut output := ui2.text_area('build_output', app.messages, ui2.rect(layout.output.x + 6, layout.output.y + 25, layout.output.width - 12, layout.output.height - 30), ui2.BoxStyle{
+	mut output := ui.text_area('build_output', app.messages, ui.rect(layout.output.x + 6, layout.output.y + 25, layout.output.width - 12, layout.output.height - 30), ui.BoxStyle{
 		bg: 0x0f172a
-	}, ui2.TextStyle{
+	}, ui.TextStyle{
 		color:       0xcbd5e1
 		size:        10
 		font_family: 'Roboto Mono'
 	})
-	output = ui2.Element{
+	output = ui.Element{
 		...output
 		readonly: true
 	}
 	return [
 		panel('output_panel', layout.output, 0x1e293b, []),
-		ui2.label('', 'MESSAGES', ui2.rect(layout.output.x + 10, layout.output.y + 5, 90, 16), text_style(9, 0x94a3b8, true)),
-		tiny_button('toggle_output', 'Hide', ui2.rect(layout.output.x + layout.output.width - 48, layout.output.y + 3, 40, 20), true),
+		ui.label('', 'MESSAGES', ui.rect(layout.output.x + 10, layout.output.y + 5, 90, 16), text_style(9, 0x94a3b8, true)),
+		tiny_button('toggle_output', 'Hide', ui.rect(layout.output.x + layout.output.width - 48, layout.output.y + 3, 40, 20), true),
 		output,
 	]
 }
 
-fn build_status(layout IdeLayout, app &IdeApp) ui2.Element {
+fn build_status(layout IdeLayout, app &IdeApp) ui.Element {
 	selected := if component := app.selected_component() { component.name } else { app.form_name }
 	mut children := [
-		ui2.label('', app.status, ui2.rect(10, 4, layout.status.width - 300, 16), text_style(10, color_text, false)),
-		ui2.label('', '${selected}   Grid ${if app.show_grid { 'on' } else { 'off' }}   Snap ${if app.snap_to_grid {
+		ui.label('', app.status, ui.rect(10, 4, layout.status.width - 300, 16), text_style(10, color_text, false)),
+		ui.label('', '${selected}   Grid ${if app.show_grid { 'on' } else { 'off' }}   Snap ${if app.snap_to_grid {
 			'on'
 		} else {
 			'off'
-		}}', ui2.rect(layout.status.width - 286, 4, 276, 16), ui2.TextStyle{
+		}}', ui.rect(layout.status.width - 286, 4, 276, 16), ui.TextStyle{
 			size:  10
 			color: color_muted
 			align: .right
@@ -701,9 +701,9 @@ fn build_status(layout IdeLayout, app &IdeApp) ui2.Element {
 	return panel('status_bar', layout.status, 0xe2e8f0, children)
 }
 
-fn build_ide(frame ui2.Rect, app &IdeApp) ui2.Element {
+fn build_ide(frame ui.Rect, app &IdeApp) ui.Element {
 	layout := ide_layout(frame, app)
-	mut children := []ui2.Element{}
+	mut children := []ui.Element{}
 	children << build_toolbar(layout, app)
 	children << build_palette(layout, app)
 	children << build_object_tree(layout, app)
@@ -724,16 +724,16 @@ fn build_ide(frame ui2.Rect, app &IdeApp) ui2.Element {
 	if app.show_debug_overlay {
 		children << build_debug_overlay(layout, app)
 	}
-	return ui2.screen(color_window, children)
+	return ui.screen(color_window, children)
 }
 
-fn build_debug_overlay(layout IdeLayout, app &IdeApp) ui2.Element {
-	mut children := []ui2.Element{}
+fn build_debug_overlay(layout IdeLayout, app &IdeApp) ui.Element {
+	mut children := []ui.Element{}
 	scale := layout.scale
 	for component in app.components {
-		frame := ui2.rect(layout.form.x + component.x * scale, layout.form.y + component.y * scale,
+		frame := ui.rect(layout.form.x + component.x * scale, layout.form.y + component.y * scale,
 			component.width * scale, component.height * scale)
-		children << ui2.view('debug_${component.id}', frame, ui2.BoxStyle{
+		children << ui.view('debug_${component.id}', frame, ui.BoxStyle{
 			transparent:   true
 			border_color:  0xef4444
 			border_left:   1
@@ -742,11 +742,11 @@ fn build_debug_overlay(layout IdeLayout, app &IdeApp) ui2.Element {
 			border_bottom: 1
 			radius:        0
 		}, [
-			ui2.label('debug_label_${component.id}', '${component.kind} #${component.id}', ui2.rect(2, 2, frame.width - 4, 14), ui2.TextStyle{
+			ui.label('debug_label_${component.id}', '${component.kind} #${component.id}', ui.rect(2, 2, frame.width - 4, 14), ui.TextStyle{
 				color: 0xef4444
 				size:  9
 			}),
 		])
 	}
-	return ui2.view('debug_overlay', layout.form, ui2.BoxStyle{ transparent: true }, children)
+	return ui.view('debug_overlay', layout.form, ui.BoxStyle{ transparent: true }, children)
 }

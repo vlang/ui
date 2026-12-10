@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -123,7 +123,7 @@ pub fn measure_layout_element(element Element, constraints LayoutConstraints, me
 			element.text
 		}
 		mut measured := LayoutSize{}
-		$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+		$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 			// Editors wrap every row, unlike labels with a declared line limit.
 			// Keep external callbacks' original TextStyle contract unchanged.
 			if element.kind == .text_area && voidptr(measure) == voidptr(measure_layout_text) {
@@ -161,7 +161,7 @@ pub fn measure_layout_element(element Element, constraints LayoutConstraints, me
 // These content insets affect only opted-in intrinsic sizes. Existing explicit
 // frames and backend drawing stay unchanged.
 fn layout_measure_control_insets(element Element) LayoutPadding {
-	$if macos && !ui2_custom_rendering ?&& !ui2_headless ? {
+	$if macos && !ui_custom_rendering ?&& !ui_headless ? {
 		if element.kind == .label {
 			// Borderless NSTextField still reserves two points at each horizontal
 			// edge. NSAttributedString measures glyphs only; include the cell's
@@ -169,7 +169,7 @@ fn layout_measure_control_insets(element Element) LayoutPadding {
 			return LayoutPadding{ left: 2, right: 2 }
 		}
 	}
-	$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+	$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 		if element.kind == .text_area {
 			// Include the gutter reserved by text_area_content_rect even when no
 			// scrollbar is visible, so measurement and drawing wrap identically.

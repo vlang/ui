@@ -2,9 +2,9 @@
 // Keep shared scroll state before ui_immediate.c.v in the module's file order.
 // Globals inside a later file's platform $if are not visible to earlier uses.
 @[has_globals]
-module ui2
+module ui
 
-$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 	struct ScrollbarGeometry {
 		track Rect
 		thumb Rect

@@ -1,12 +1,12 @@
 # Native browser windows
 
-`ui2.webview` supplies standalone macOS `WKWebView` windows without importing the
+`ui.webview` supplies standalone macOS `WKWebView` windows without importing the
 legacy `ui` module. It uses the host AppKit application and main run loop, leaving
 its application delegate intact. Call `supported()` before using it on another
 platform; `new_window` explicitly fails on platforms without an implementation.
 
 ```v
-import ui2.webview
+import ui.webview
 
 view := webview.new_window(
 	url: 'https://example.com'
@@ -47,7 +47,7 @@ so racing native readers and polling workers can safely observe the closed state
 The module's tests use blank pages and isolated data stores. They verify
 document-start injection, per-window results, navigation resets, HttpOnly cookie
 reads, store isolation, worker calls and timeouts, late native readers, and both
-programmatic and user close. From the `ui2` repository:
+programmatic and user close. From the `ui` repository:
 
 ```sh
 v test webview

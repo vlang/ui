@@ -4,7 +4,7 @@ Port of GPUI Kit's [TextView](https://github.com/longbridge/gpui-kit/blob/main/w
 page, compared with GPUI Kit `main` at `d4c56812984d5fb2640ed922fe230c3113479563`.
 The gallery is `examples/gpui_textview`; tests are in `core/component_textview_test.v`.
 
-| GPUI Kit | ui2 | Source |
+| GPUI Kit | ui | Source |
 | --- | --- | --- |
 | `markdown`, `TextView::markdown`, `MarkdownExtensions` | `text_view_markdown`, `text_view_parse_markdown`, `TextViewMarkdownOptions` | `core/component_textview_markdown.v`, `core/component_textview_inline.v` |
 | `TextView::html` | `text_view_html` | `core/component_textview_html.v` |
@@ -13,7 +13,7 @@ The gallery is `examples/gpui_textview`; tests are in `core/component_textview_t
 | `TextView` element, styles, links, code block actions, highlights, stream fade | `rich_text_view(TextViewConfig)`, `text_view_event_from_action` and friends | `core/component_textview.v` |
 
 Everything is a new V implementation. No GPUI Kit code was translated: the
-Markdown and HTML parsers, the layout engine and the fade are written for ui2.
+Markdown and HTML parsers, the layout engine and the fade are written for ui.
 
 The builder is called `rich_text_view`, not `text_view`, because `text_view` is
 a local variable name in the AppKit backend and a function of that name would
@@ -25,9 +25,9 @@ Parsing, layout and building are separate steps, so an application can parse
 a document once, lay it out once per width, and build every frame cheaply:
 
 ```v
-doc := ui2.text_view_markdown(source) // or text_view_html(source)
-lay := ui2.text_view_layout(doc, width: 520) // lay.height sizes the view
-el := ui2.rich_text_view(id: 'doc', frame: ui2.rect(20, 20, 520, lay.height), layout: lay)!
+doc := ui.text_view_markdown(source) // or text_view_html(source)
+lay := ui.text_view_layout(doc, width: 520) // lay.height sizes the view
+el := ui.rich_text_view(id: 'doc', frame: ui.rect(20, 20, 520, lay.height), layout: lay)!
 ```
 
 `rich_text_view` also takes `markdown:`, `html:` or `document:` and lays the
@@ -55,15 +55,15 @@ document, width, size, line budget, style or measurement exactness changes:
 @[heap]
 struct App {
 mut:
-	doc   ui2.TextViewDocument
-	cache ui2.TextViewCache
+	doc   ui.TextViewDocument
+	cache ui.TextViewCache
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	mut app := unsafe { state }
 	lay := app.cache.layout(app.doc, width: 520)
-	return ui2.screen(0xffffff, [
-		ui2.rich_text_view(id: 'doc', frame: ui2.rect(0, 0, 520, 600), layout: lay, scrollable: true) or {
+	return ui.screen(0xffffff, [
+		ui.rich_text_view(id: 'doc', frame: ui.rect(0, 0, 520, 600), layout: lay, scrollable: true) or {
 			panic(err)
 		},
 	])
@@ -124,8 +124,8 @@ them there.
 ### Markdown and HTML
 
 ```v
-md := ui2.rich_text_view(id: 'readme', frame: ui2.rect(0, 0, 480, 400), markdown: '# Hello\n\nThis is **Markdown**.', scrollable: true)!
-page := ui2.rich_text_view(id: 'page', frame: ui2.rect(0, 0, 480, 200), html: '<strong>Hello</strong>')!
+md := ui.rich_text_view(id: 'readme', frame: ui.rect(0, 0, 480, 400), markdown: '# Hello\n\nThis is **Markdown**.', scrollable: true)!
+page := ui.rich_text_view(id: 'page', frame: ui.rect(0, 0, 480, 200), html: '<strong>Hello</strong>')!
 ```
 
 ### Inside a colored surface
@@ -136,15 +136,15 @@ two colors, as upstream does inside a filled `Bubble`:
 
 ```v
 bg, fg := theme.colors(.primary)
-ui2.view('', bubble, ui2.BoxStyle{ bg: bg, radius: 14 }, [
-	ui2.rich_text_view(id: 'reply', frame: inner, layout: lay, colors: ui2.text_view_surface_colors(bg, fg))!,
+ui.view('', bubble, ui.BoxStyle{ bg: bg, radius: 14 }, [
+	ui.rich_text_view(id: 'reply', frame: inner, layout: lay, colors: ui.text_view_surface_colors(bg, fg))!,
 ])
 ```
 
 ### Clamp to a number of lines
 
 ```v
-lay := ui2.text_view_layout(doc, width: 480, max_lines: 3)
+lay := ui.text_view_layout(doc, width: 480, max_lines: 3)
 if lay.clamped {
 	// offer "Show more"
 }
@@ -163,10 +163,10 @@ and a predictable one around headings and code.
 The application appends to its source and records where each chunk began:
 
 ```v
-app.chunks = ui2.text_view_stream_chunks(app.chunks, app.reply.len, time.ticks())
+app.chunks = ui.text_view_stream_chunks(app.chunks, app.reply.len, time.ticks())
 app.reply += next_word
-app.doc = ui2.text_view_markdown(app.reply)
-// build: ui2.rich_text_view(..., document: app.doc, stream: app.chunks)
+app.doc = ui.text_view_markdown(app.reply)
+// build: ui.rich_text_view(..., document: app.doc, stream: app.chunks)
 ```
 
 Each chunk's text fades from the background to its color over
@@ -182,11 +182,11 @@ animation state is released once their chunk is done.
 ### Highlight ranges and scroll to a range
 
 ```v
-matches := ui2.text_view_find(doc, query)
-highlights := matches.map(ui2.TextViewHighlight{ start: it, end: it + query.len, current: it == matches[current] })
+matches := ui.text_view_find(doc, query)
+highlights := matches.map(ui.TextViewHighlight{ start: it, end: it + query.len, current: it == matches[current] })
 // rich_text_view(..., highlights: highlights)
-if offset := ui2.text_view_reveal_offset(lay, start, end, 0, viewport_height, ui2.scroll_offset(ui2.text_view_scroll_id('doc'))) {
-	ui2.scroll_to_offset(ui2.text_view_scroll_id('doc'), offset)
+if offset := ui.text_view_reveal_offset(lay, start, end, 0, viewport_height, ui.scroll_offset(ui.text_view_scroll_id('doc'))) {
+	ui.scroll_to_offset(ui.text_view_scroll_id('doc'), offset)
 }
 ```
 
@@ -211,9 +211,9 @@ its tooltip, emitting `<id>:component:link:<n>`:
 
 ```v
 fn on_event(event string) {
-	if url := ui2.text_view_link_from_action('doc', app.doc, event) {
+	if url := ui.text_view_link_from_action('doc', app.doc, event) {
 		// Route it: open a browser, navigate inside the app, ...
-		// ui2.key_modifiers() tells a Cmd-click from a plain one.
+		// ui.key_modifiers() tells a Cmd-click from a plain one.
 	}
 }
 ```
@@ -224,11 +224,11 @@ Code blocks get a header with their language and a copy button. Application
 actions are added with `code_actions`, optionally limited to languages:
 
 ```v
-actions := [ui2.TextViewCodeAction{ id: 'run', title: 'Run', symbol: 'play.fill', langs: ['v'] }]
-// rich_text_view(..., code_actions: actions, copied_blocks: copied, clipboard: ui2.clipboard_supported())
-if e := ui2.text_view_event_from_action('doc', app.doc, actions, event) {
+actions := [ui.TextViewCodeAction{ id: 'run', title: 'Run', symbol: 'play.fill', langs: ['v'] }]
+// rich_text_view(..., code_actions: actions, copied_blocks: copied, clipboard: ui.clipboard_supported())
+if e := ui.text_view_event_from_action('doc', app.doc, actions, event) {
 	match e.kind {
-		.copy_code { ui2.set_clipboard_text(e.code) } // or text_view_copy_from_action
+		.copy_code { ui.set_clipboard_text(e.code) } // or text_view_copy_from_action
 		.code_action { run(e.code) } // e.action == 'run'
 		.link { open(e.url) }
 	}
@@ -243,10 +243,10 @@ button is disabled. Long lines scroll sideways inside the block
 ### Block plugins
 
 ```v
-chart := ui2.TextViewBlockPlugin{
+chart := ui.TextViewBlockPlugin{
 	name:   'chart'
-	height: fn (b ui2.TextViewPluginBlock) f64 { return 150 }
-	render: fn (b ui2.TextViewPluginBlock, frame ui2.Rect) ui2.Element { return draw_chart(b.code, frame) }
+	height: fn (b ui.TextViewPluginBlock) f64 { return 150 }
+	render: fn (b ui.TextViewPluginBlock, frame ui.Rect) ui.Element { return draw_chart(b.code, frame) }
 }
 // ```chart fenced blocks now render through it (layout config and view config both take plugins)
 ```
@@ -290,11 +290,11 @@ dropped, entities are decoded and whitespace collapses outside `pre`.
 | Upstream | Status |
 | --- | --- |
 | Markdown and HTML rendering, stable id | Implemented |
-| Inside a colored surface | Implemented: `text_view_surface_colors` (ui2 has no inherited text color, so the application passes the surface's colors) |
+| Inside a colored surface | Implemented: `text_view_surface_colors` (ui has no inherited text color, so the application passes the surface's colors) |
 | `max_lines`, `is_clamped` | Implemented as a line count; `layout.clamped` |
 | Fade in streamed text, reduced motion | Implemented with chunks of source; `TextViewMotion`'s word-by-word stagger and custom easing are not (`fade_duration` only) |
 | Range highlights, `rendered_text`, `range_for_source` | Implemented, HTML included |
-| `reveal_range`, `on_reveal` | `range_rect` and `text_view_reveal_offset` return the place or offset; the application scrolls, as ui2 components cannot scroll by themselves. Reveal requests are not queued or carried across content changes |
+| `reveal_range`, `on_reveal` | `range_rect` and `text_view_reveal_offset` return the place or offset; the application scrolls, as ui components cannot scroll by themselves. Reveal requests are not queued or carried across content changes |
 | Link click handling | Implemented as actions; there is no default URL opening |
 | Images (`http`, `data:`, URIs, `ImageCache`) | Paths load; remote and data URLs need the application's resolver (`TextViewImageFn`), which is the `ImageCache` counterpart |
 | Markdown plugins | Block plugins for fenced code blocks of a language; the general parse hook and inline plugins are omitted (no parser AST is exposed for plugins to match) |

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 pub struct AccordionItem {
 pub:
@@ -10,7 +10,7 @@ pub:
 	icon      string // .stack: SF Symbol name drawn before the title
 }
 
-// AccordionLayout chooses between the two accordions ui2 offers. The fill layout
+// AccordionLayout chooses between the two accordions ui offers. The fill layout
 // is Kivy's: one item is always open and takes every point the other headers
 // leave. The stack layout is GPUI Kit's: items stack from the top, any of them
 // (or several, with `multiple`) may be open, and an open panel is as tall as its

@@ -6,9 +6,9 @@
 // indicator of the segmented, pill and underline variants, and the folder
 // tab's outline (rounded on top, curving out into the content at its foot)
 // follow tab.rs and tab_bar.rs. The item model, layout, overflow scrolling and
-// menu, keyboard navigation, dragging, vertical bars and rendering are new UI2
+// menu, keyboard navigation, dragging, vertical bars and rendering are new UI
 // code. See third_party/gpui-kit.
-module ui2
+module ui
 
 import encoding.hex
 import math
@@ -1027,7 +1027,7 @@ pub fn tab_bar_menu_anchor(config TabBarConfig) Rect {
 
 // tab_bar_menu draws the bar's tab menu, every tab with the selected one
 // checked, below its button. Build it after everything it may cover; pass
-// tab_bar_menu_anchor(config) (in window coordinates) and ui2.bounds().
+// tab_bar_menu_anchor(config) (in window coordinates) and ui.bounds().
 pub fn tab_bar_menu(config TabBarConfig, anchor Rect, window Rect) !Element {
 	return dropdown_menu(
 		id:        tab_bar_menu_id(config.id)

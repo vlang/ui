@@ -1,7 +1,7 @@
 module main
 
 import os
-import ui2
+import ui
 
 const rasterview_width = 560
 const rasterview_height = 500
@@ -33,7 +33,7 @@ pub fn (mut app RasterviewDemo) toggle_details() {
 }
 
 fn main() {
-	ui2.run_vml[RasterviewDemo](
+	ui.run_vml[RasterviewDemo](
 		source: rasterview_vml_source
 		model:  initial_rasterview()
 		title:  'Raster View'

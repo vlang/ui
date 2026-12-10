@@ -1,4 +1,4 @@
-// Open in UI2 Studio, enable the Layout inspector and try Phone/Tablet/Desktop.
+// Open in UI Studio, enable the Layout inspector and try Phone/Tablet/Desktop.
 Screen {
     id: AdaptiveForm
     width: 760

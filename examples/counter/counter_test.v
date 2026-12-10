@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_counter_element(element ui2.Element, id string) ?ui2.Element {
+fn find_counter_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -25,7 +25,7 @@ fn test_counter_vml_builds_valid_ui() {
 	app := CounterApp{
 		count: 7
 	}
-	root := ui2.element_from_vml_model(counter_vml_source, app, ui2.rect(0, 0, counter_width, counter_height)) or { panic(err) }
+	root := ui.element_from_vml_model(counter_vml_source, app, ui.rect(0, 0, counter_width, counter_height)) or { panic(err) }
 	assert (find_counter_element(root, 'count') or { panic('missing count') }).text == '7'
 	button := find_counter_element(root, 'increment') or { panic('missing Count button') }
 	assert button.text == 'Count'

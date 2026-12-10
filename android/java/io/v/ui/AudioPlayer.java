@@ -1,4 +1,4 @@
-package io.v.ui2;
+package io.v.ui;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -26,7 +26,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 
-// ui2's audio player (core/audio.v): one MediaPlayer, a MediaSession for the
+// ui's audio player (core/audio.v): one MediaPlayer, a MediaSession for the
 // lock screen, headset buttons and system media controls, and a media
 // notification held by AudioService, a media playback foreground service, so
 // playback carries on in the background.
@@ -47,10 +47,10 @@ public final class AudioPlayer {
 	static final int FINISHED = 7;
 	static final int FAILED = 8;
 
-	static final String ACTION_TOGGLE = "io.v.ui2.audio.TOGGLE";
-	static final String ACTION_NEXT = "io.v.ui2.audio.NEXT";
-	static final String ACTION_PREVIOUS = "io.v.ui2.audio.PREVIOUS";
-	static final String ACTION_STOP = "io.v.ui2.audio.STOP";
+	static final String ACTION_TOGGLE = "io.v.ui.audio.TOGGLE";
+	static final String ACTION_NEXT = "io.v.ui.audio.NEXT";
+	static final String ACTION_PREVIOUS = "io.v.ui.audio.PREVIOUS";
+	static final String ACTION_STOP = "io.v.ui.audio.STOP";
 	static final int NOTIFICATION_ID = 0x75693261;
 	private static final String CHANNEL = "ui2_audio";
 	private static final AudioAttributes ATTRIBUTES = new AudioAttributes.Builder()
@@ -401,7 +401,7 @@ public final class AudioPlayer {
 			return;
 		}
 		if (session == null) {
-			session = new MediaSession(context, "ui2 audio");
+			session = new MediaSession(context, "ui audio");
 			session.setCallback(new MediaSession.Callback() {
 				@Override public void onPlay() { controlPlay(true); }
 				@Override public void onPause() { controlPlay(false); }

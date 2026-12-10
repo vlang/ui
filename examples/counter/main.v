@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const counter_width = 280
 const counter_height = 120
@@ -16,7 +16,7 @@ pub fn (mut app CounterApp) increment() {
 }
 
 fn main() {
-	ui2.run_vml[CounterApp](
+	ui.run_vml[CounterApp](
 		source: counter_vml_source
 		model:  CounterApp{}
 		title:  'Counter'

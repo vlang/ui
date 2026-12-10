@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Keep longhand source lists until the controlling property/name list is known.
 // This makes list repetition independent of declaration order.

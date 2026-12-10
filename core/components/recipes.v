@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -101,7 +101,7 @@ fn component_recipe_variant(name string, box BoxStyle, text TextStyle) Component
 	}
 }
 
-// component_variant_presets are the shadcn-style variants ui2 ships ready to
+// component_variant_presets are the shadcn-style variants ui ships ready to
 // use, so an application can name them instead of spelling out colors.
 pub fn component_variant_presets() map[string]ComponentVariant {
 	return {

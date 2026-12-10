@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const scrollview_width = 720
 const scrollview_height = 430
@@ -24,7 +24,7 @@ fn initial_scrollview() ScrollviewDemo {
 }
 
 fn main() {
-	ui2.run_vml[ScrollviewDemo](
+	ui.run_vml[ScrollviewDemo](
 		source: scrollview_vml_source
 		model:  initial_scrollview()
 		title:  'Scrollview'

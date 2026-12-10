@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_users_box_element(element ui2.Element, id string) ?ui2.Element {
+fn find_users_box_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -77,17 +77,17 @@ fn test_users_box_stops_at_capacity() {
 
 fn test_users_box_vml_anchors_the_table_pane_to_the_window() {
 	app := users_box_demo()
-	frame := ui2.rect(0, 0, users_box_width, users_box_height)
-	root := ui2.element_from_vml_model(users_box_vml_source, app, frame) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	frame := ui.rect(0, 0, users_box_width, users_box_height)
+	root := ui.element_from_vml_model(users_box_vml_source, app, frame) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	form := find_users_box_element(root, 'form') or { panic('missing form') }
 	table := find_users_box_element(root, 'table') or { panic('missing table') }
 	assert form.frame.width == 232
 	assert form.frame.x + form.frame.width <= table.frame.x
 
 	// Widening the window leaves the form alone and grows only the table.
-	wide := ui2.rect(0, 0, users_box_width + 200, users_box_height)
-	grown := ui2.element_from_vml_model(users_box_vml_source, app, wide) or { panic(err) }
+	wide := ui.rect(0, 0, users_box_width + 200, users_box_height)
+	grown := ui.element_from_vml_model(users_box_vml_source, app, wide) or { panic(err) }
 	grown_form := find_users_box_element(grown, 'form') or { panic('missing form') }
 	grown_table := find_users_box_element(grown, 'table') or { panic('missing table') }
 	assert grown_form.frame.width == form.frame.width

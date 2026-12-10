@@ -1,8 +1,8 @@
-module ui2
+module ui
 
 // Runtime bridges are shared by native controls and renderer-independent
 // integrations such as the clipboard and tray images.
-$if (macos || ios) && !ui2_headless ? {
+$if (macos || ios) && !ui_headless ? {
 	import macos
 
 	#include "@VMODROOT/core/darwin_bridge.h"

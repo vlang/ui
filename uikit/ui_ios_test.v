@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_ios_button_behavior_release_preserves_the_captured_action() {
 	assert ios_button_behavior_release_action('original', 'replacement', true, true, false,

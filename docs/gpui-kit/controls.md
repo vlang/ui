@@ -1,12 +1,12 @@
 # Slider, switch and checkbox
 
-An audit of ui2's existing `slider`, `switch_control` and `checkbox` against GPUI
+An audit of ui's existing `slider`, `switch_control` and `checkbox` against GPUI
 Kit's [slider](https://github.com/longbridge/gpui-kit/blob/main/website/component/slider.md),
 [switch](https://github.com/longbridge/gpui-kit/blob/main/website/component/switch.md)
 and [checkbox](https://github.com/longbridge/gpui-kit/blob/main/website/component/checkbox.md),
 and the components that close the gaps.
 
-ui2's three controls are platform controls: AppKit draws an `NSSlider`, an
+ui's three controls are platform controls: AppKit draws an `NSSlider`, an
 `NSSwitch` and an `NSButton` checkbox whatever the theme, UIKit and Win32 their
 own, and the custom renderer a fixed design. None of them can show a label and
 description beside a switch, an indeterminate mark, a second thumb, marks or a
@@ -41,10 +41,10 @@ controls, with a light/dark toggle and keyboard focus driven by Tab.
 ## Slider
 
 ```v
-fn price_config(m &Model) ui2.StyledSliderConfig {
-    return ui2.StyledSliderConfig{
+fn price_config(m &Model) ui.StyledSliderConfig {
+    return ui.StyledSliderConfig{
         id:           'price'
-        frame:        ui2.rect(20, 40, 320, 64)
+        frame:        ui.rect(20, 40, 320, 64)
         max:          1000
         step:         10
         range:        true
@@ -52,21 +52,21 @@ fn price_config(m &Model) ui2.StyledSliderConfig {
         end:          m.high
         value_label:  .always
         value_prefix: '$'
-        marks:        [ui2.SliderMark{ value: 0, label: '$0' },
-            ui2.SliderMark{ value: 1000, label: '$1000' }]
+        marks:        [ui.SliderMark{ value: 0, label: '$0' },
+            ui.SliderMark{ value: 1000, label: '$1000' }]
         focused:      m.focus == 'price'
         active:       m.thumb
     }
 }
 
 // on_event:
-if change := ui2.styled_slider_change(price_config(m), action) {
+if change := ui.styled_slider_change(price_config(m), action) {
     m.low, m.high = change.start, change.end
     m.focus, m.thumb = 'price', change.thumb
     if change.done { save() } // GPUI Kit's SliderEvent::Release
 }
 // on_key_event:
-if change := ui2.styled_slider_change_after_key(price_config(m), event) { ... }
+if change := ui.styled_slider_change_after_key(price_config(m), event) { ... }
 ```
 
 API: `StyledSliderConfig{id, frame, origin_x, origin_y, min, max = 100, step = 1,
@@ -98,7 +98,7 @@ reported, drags that change nothing are not.
 | Single value, `min`/`max`/`step`/`default_value` | Implemented (`value`, `step` defaults to 1 as upstream; 0 is continuous). Values snap to `min + k * step` and are rounded to the step's decimals. Already present in `slider`. |
 | Range (`SliderValue::Range`, two thumbs) | Implemented: `range`, `start`, `end`; the start never passes the end. |
 | Vertical (`.vertical()`, min at the bottom) | Implemented. Already present in `slider` (`orientation`). |
-| Disabled | Implemented: dimmed track, fill and thumbs, no events. Upstream hides the thumbs of a disabled slider; ui2 keeps them dimmed so the value stays visible. `slider` gained `enabled`. |
+| Disabled | Implemented: dimmed track, fill and thumbs, no events. Upstream hides the thumbs of a disabled slider; ui keeps them dimmed so the value stays visible. `slider` gained `enabled`. |
 | Logarithmic scale (`SliderScale`) | Implemented, with upstream's formula `min * (max / min)^p`; `min` must be above zero. |
 | `reverse()` fill | Implemented (`reverse`); ignored for ranges, as upstream. |
 | Custom styling (`bg`, `text_color`) | Implemented as `color` (track fill and thumb ring) and `thumb_color`. Corner radii are always round. `slider` keeps `SliderStyle`. |
@@ -110,21 +110,21 @@ reported, drags that change nothing are not.
 | Value tooltip (task requirement, not upstream) | Implemented: `value_label: .active` shows a bubble over the active thumb while focused, `.always` over every thumb, merging a range's two bubbles when they would overlap. `decimals`, `value_prefix` and `value_suffix` format it. |
 | Sizes (task requirement; upstream sizes the slider with `Styled`) | Implemented: small 4/12, medium 6/16 (upstream's), large 8/20 track/thumb. |
 | Arbitrary `Styled` sizing (`w`, `h`, `flex_1`) | Omitted: the frame is the size. |
-| Touch drag handling | Already present: ui2's draggable views report touch drags as pointer drags. |
+| Touch drag handling | Already present: ui's draggable views report touch drags as pointer drags. |
 
 ## Switch
 
 ```v
-ui2.styled_switch(
+ui.styled_switch(
     id:          'notify'
-    frame:       ui2.rect(20, 20, 320, 44)
+    frame:       ui.rect(20, 20, 320, 44)
     checked:     m.notify
     label:       'Notifications'
     description: 'Show alerts, play sounds and badge the app icon.'
 ) or { panic(err) }
 
-if checked := ui2.styled_switch_checked_from_action(config, action) { m.notify = checked }
-if checked := ui2.styled_switch_checked_after_key(config, event) { m.notify = checked }
+if checked := ui.styled_switch_checked_from_action(config, action) { m.notify = checked }
+if checked := ui.styled_switch_checked_after_key(config, event) { m.notify = checked }
 ```
 
 API: `StyledSwitchConfig{id, frame, checked, label, description, label_side,
@@ -145,25 +145,25 @@ accessibility_label, size, theme}`; `styled_switch`,
 | `color` (checked track) | Implemented; the thumb takes the theme's light or dark end, whichever contrasts more with it. Disabled keeps the color at half strength. |
 | `tooltip` | Implemented (on the row). Already available for every element through `with_tooltip`. |
 | Focus ring, `focus_ring(false)` | Implemented as `focused` (the application decides; no ring unless set). |
-| `tab_stop`, `tab_index` | Omitted: ui2 has no portable focus order for drawn views; the application routes keys. |
+| `tab_stop`, `tab_index` | Omitted: ui has no portable focus order for drawn views; the application routes keys. |
 | Enter/Space activation | Implemented (`styled_switch_checked_after_key`). |
 | `accessibility_label` | Implemented; defaults to the label. Role `switch`, value `on`/`off`. `switch_control` gained `accessibility_label`. |
-| 150 ms thumb animation | Implemented: the thumb slides with ui2's animation runtime (`out_cubic`, 0.15 s) and reverses from where it is when toggled mid-slide; `reduce_motion` moves it at once. |
+| 150 ms thumb animation | Implemented: the thumb slides with ui's animation runtime (`out_cubic`, 0.15 s) and reverses from where it is when toggled mid-slide; `reduce_motion` moves it at once. |
 | Loading (task requirement, not upstream) | Implemented: `loading` shows a spinner in the thumb, ignores clicks and keys, and reports `on, busy`/`off, busy`. |
 | `w`/`h` styling | Omitted: the frame is the size; `styled_switch_width` gives the natural width. |
 
 ## Checkbox
 
 ```v
-ui2.styled_checkbox(
+ui.styled_checkbox(
     id:            'all'
-    frame:         ui2.rect(20, 20, 300, 24)
+    frame:         ui.rect(20, 20, 300, 24)
     label:         'Select all'
     checked:       m.all
     indeterminate: m.some
 ) or { panic(err) }
 
-if checked := ui2.styled_checkbox_checked_from_action(config, action) { m.all = checked }
+if checked := ui.styled_checkbox_checked_from_action(config, action) { m.all = checked }
 ```
 
 API: `StyledCheckboxConfig{id, frame, label, description, checked,
@@ -186,23 +186,23 @@ theme}`; `styled_checkbox`, `styled_checkbox_checked_from_action`,
 | Check mark fade animation | Omitted: the mark appears at once. |
 | Checkbox list (upstream example) | Implemented as `checkbox_group`, below. |
 
-The box and mark are drawn by ui2, not the platform: a rounded box (border under
+The box and mark are drawn by ui, not the platform: a rounded box (border under
 an inset fill, as the choice components draw rings) and the check or dash as a
 stroked vector path, so they scale with the size and look the same everywhere.
 
 ## Checkbox group
 
 ```v
-ui2.checkbox_group(
+ui.checkbox_group(
     id:         'notify'
-    frame:      ui2.rect(20, 20, 300, ui2.checkbox_group_height(config))
+    frame:      ui.rect(20, 20, 300, ui.checkbox_group_height(config))
     select_all: 'All notifications'
     selected:   m.channels
-    options:    [ui2.CheckboxOption{ value: 'mail', label: 'Email', description: 'Daily digest' },
-        ui2.CheckboxOption{ value: 'sms', label: 'Text messages', enabled: false }]
+    options:    [ui.CheckboxOption{ value: 'mail', label: 'Email', description: 'Daily digest' },
+        ui.CheckboxOption{ value: 'sms', label: 'Text messages', enabled: false }]
 ) or { panic(err) }
 
-if selection := ui2.checkbox_group_selection_from_action(config, action) { m.channels = selection }
+if selection := ui.checkbox_group_selection_from_action(config, action) { m.channels = selection }
 ```
 
 API: `CheckboxOption{value, label, description, enabled}`,
@@ -245,7 +245,7 @@ implementations are new.
 
 ```sh
 v test core/component_controls_test.v core/slider_test.v core/switch_test.v
-v -d ui2_custom_rendering test core/component_controls_test.v
+v -d ui_custom_rendering test core/component_controls_test.v
 v run examples/gpui_controls/main.v
-v -d ui2_custom_rendering run examples/gpui_controls/main.v
+v -d ui_custom_rendering run examples/gpui_controls/main.v
 ```

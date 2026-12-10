@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_stack_layout_wraps_variable_width_children() {
 	config := StackLayoutConfig{

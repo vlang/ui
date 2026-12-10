@@ -2,7 +2,7 @@
 // Includes fixed-panel sizing cases adapted from GPUI Kit's resizable tests
 // (crates/base/src/resizable/mod.rs; Longbridge, copyright 2024 - 2026); the
 // other tests are new. See third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 
@@ -737,13 +737,13 @@ fn test_dock_layout_encode_and_decode_round_trip() {
 		}
 	}
 	text := dock_layout_encode(layout)
-	assert text.starts_with('ui2-dock 1\nversion 2\nzoomed terminal\n')
+	assert text.starts_with('ui-dock 1\nversion 2\nzoomed terminal\n')
 	assert text.contains('left closed 250.5\ngroup 3 120.25 a%20file.v 100%25 line%0Abreak na%C3%AFve %3D\n')
 	back := dock_layout_decode(text) or { panic(err) }
 	assert back == dock_layout_normalized(layout)
 	assert dock_layout_decode(dock_layout_encode(DockLayout{})) or { panic(err) } == DockLayout{}
 	// Regions left out stay empty and open; blank lines and spaces are fine.
-	partial := dock_layout_decode('ui2-dock 1\n\n  center open 0 \ngroup 0 0 x\n') or {
+	partial := dock_layout_decode('ui-dock 1\n\n  center open 0 \ngroup 0 0 x\n') or {
 		panic(err)
 	}
 	assert partial.center.groups[0].panels == ['x'] && partial.left.open
@@ -752,23 +752,23 @@ fn test_dock_layout_encode_and_decode_round_trip() {
 fn test_dock_layout_decode_rejects_anything_else() {
 	for text in [
 		'',
-		'ui2-dock 2\n',
+		'ui-dock 2\n',
 		'version 1\n',
-		'ui2-dock 1\ngroup 0 0 a\n',
-		'ui2-dock 1\ncenter open\n',
-		'ui2-dock 1\ncenter ajar 0\n',
-		'ui2-dock 1\nmiddle open 0\n',
-		'ui2-dock 1\ncenter open 0\ncenter open 0\n',
-		'ui2-dock 1\ncenter open -1\n',
-		'ui2-dock 1\ncenter open nan\n',
-		'ui2-dock 1\ncenter open 0\ngroup x 0 a\n',
-		'ui2-dock 1\ncenter open 0\ngroup 0 0\n',
-		'ui2-dock 1\ncenter open 0\ngroup 0 0 a%2\n',
-		'ui2-dock 1\ncenter open 0\ngroup 0 0 a%zz\n',
-		'ui2-dock 1\nversion -1\n',
-		'ui2-dock 1\nversion 01\n',
-		'ui2-dock 1\ncenter open 0\nversion 1\n',
-		'ui2-dock 1\nzoomed\n',
+		'ui-dock 1\ngroup 0 0 a\n',
+		'ui-dock 1\ncenter open\n',
+		'ui-dock 1\ncenter ajar 0\n',
+		'ui-dock 1\nmiddle open 0\n',
+		'ui-dock 1\ncenter open 0\ncenter open 0\n',
+		'ui-dock 1\ncenter open -1\n',
+		'ui-dock 1\ncenter open nan\n',
+		'ui-dock 1\ncenter open 0\ngroup x 0 a\n',
+		'ui-dock 1\ncenter open 0\ngroup 0 0\n',
+		'ui-dock 1\ncenter open 0\ngroup 0 0 a%2\n',
+		'ui-dock 1\ncenter open 0\ngroup 0 0 a%zz\n',
+		'ui-dock 1\nversion -1\n',
+		'ui-dock 1\nversion 01\n',
+		'ui-dock 1\ncenter open 0\nversion 1\n',
+		'ui-dock 1\nzoomed\n',
 	] {
 		if _ := dock_layout_decode(text) {
 			assert false, 'accepted `${text}`'

@@ -1,9 +1,9 @@
 module main
 
 import math
-import ui2
+import ui
 
-fn find_responsive(element ui2.Element, id string) ?ui2.Element {
+fn find_responsive(element ui.Element, id string) ?ui.Element {
 	if element.id == id { return element }
 	for child in element.children {
 		if found := find_responsive(child, id) { return found }
@@ -13,10 +13,10 @@ fn find_responsive(element ui2.Element, id string) ?ui2.Element {
 
 fn test_responsive_grid_changes_column_count_and_clamps_featured_span() {
 	app := ResponsiveApp{}
-	wide := responsive_tree(app, ui2.rect(0, 0, 1000, 780))!
-	compact := responsive_tree(app, ui2.rect(0, 0, 390, 780))!
-	ui2.validate_element_tree(wide)!
-	ui2.validate_element_tree(compact)!
+	wide := responsive_tree(app, ui.rect(0, 0, 1000, 780))!
+	compact := responsive_tree(app, ui.rect(0, 0, 390, 780))!
+	ui.validate_element_tree(wide)!
+	ui.validate_element_tree(compact)!
 	wide_grid := find_responsive(wide, 'projects') or { panic('missing grid') }
 	compact_grid := find_responsive(compact, 'projects') or { panic('missing compact grid') }
 	assert wide_grid.frame.width == 952
@@ -37,9 +37,9 @@ fn test_responsive_grid_changes_column_count_and_clamps_featured_span() {
 
 fn test_responsive_build_keeps_control_identity_and_reads_updated_model() {
 	mut app := ResponsiveApp{}
-	first := responsive_tree(app, ui2.rect(0, 0, 1000.5, 780))!
+	first := responsive_tree(app, ui.rect(0, 0, 1000.5, 780))!
 	app.created = 2
-	second := responsive_tree(app, ui2.rect(0, 0, 390.25, 780))!
+	second := responsive_tree(app, ui.rect(0, 0, 390.25, 780))!
 	for id in ['search', 'create', 'create-featured', 'project-1', 'project-2'] {
 		assert (find_responsive(first, id) or { panic('missing ${id}') }).id == id
 		assert (find_responsive(second, id) or { panic('missing ${id}') }).id == id

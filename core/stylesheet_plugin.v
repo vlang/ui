@@ -1,20 +1,20 @@
 @[has_globals]
-module ui2
+module ui
 
 import os
 import hash.fnv1a
 
-// Stylesheet plugins: extend ui2's styling the way Vite plugins extend a
+// Stylesheet plugins: extend ui's styling the way Vite plugins extend a
 // build. A plugin is a plain value registered once, usually at startup:
 //
 // ```v
-// ui2.register_style_plugin(ui2.StylePlugin{
+// ui.register_style_plugin(ui.StylePlugin{
 // 	name:      'brand-tokens'
 // 	functions: ['brand']
 // 	eval_function: brand_lookup
 // })
 //
-// fn brand_lookup(name string, inner string, ctx ui2.StyleLengthCtx) !ui2.StyleFnValue {
+// fn brand_lookup(name string, inner string, ctx ui.StyleLengthCtx) !ui.StyleFnValue {
 // 	...
 // }
 // ```
@@ -261,12 +261,12 @@ pub fn style_plugin_lint(sheet Stylesheet, mut notes StylesheetLintNotes) {
 // build in debug harnesses) and re-load when it changes.
 //
 // ```v
-// mut known := ui2.stylesheet_file_stamp('theme.vss')
+// mut known := ui.stylesheet_file_stamp('theme.vss')
 // // ...later, e.g. on a Reload button:
-// changed, now := ui2.stylesheet_file_changed('theme.vss', known)
+// changed, now := ui.stylesheet_file_changed('theme.vss', known)
 // if changed {
-//     ui2.set_global_stylesheet(ui2.load_stylesheet('theme.vss') or { return })
-//     ui2.refresh()
+//     ui.set_global_stylesheet(ui.load_stylesheet('theme.vss') or { return })
+//     ui.refresh()
 //     known = now
 // }
 // ```

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_safe_side_prefers_larger_of_system_and_minimum() {
 	assert safe_side(20, 8, true) == 20

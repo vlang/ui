@@ -1,6 +1,6 @@
 # Basics: image, label, textarea, tooltip, scrollable
 
-This group audits ui2's existing basics against GPUI Kit's
+This group audits ui's existing basics against GPUI Kit's
 [Image](https://github.com/longbridge/gpui-kit/blob/main/website/component/image.md),
 [Label](https://github.com/longbridge/gpui-kit/blob/main/website/component/label.md),
 [Textarea](https://github.com/longbridge/gpui-kit/blob/main/website/component/textarea.md),
@@ -10,7 +10,7 @@ pages, and closes the gaps with components layered on top of them. The
 existing elements (`image`, `label`, `text_area`, `with_tooltip`, `scroll`,
 `scroll_with_mode`, `scroll_persistent`) are unchanged.
 
-| GPUI Kit | ui2 element (kept) | New component | Source |
+| GPUI Kit | ui element (kept) | New component | Source |
 | --- | --- | --- | --- |
 | `img()`, `ObjectFit`, `with_loading`, `with_fallback` | `image` | `image_box(ImageBoxConfig)`, `ImageFit`, `image_fit_rect`, `image_natural_size` | `core/component_basics_image.v` |
 | `Label`, `HighlightsMatch` | `label` | `styled_label(StyledLabelConfig)`, `LabelMatch`, `label_highlight_ranges` | `core/component_basics_label.v` |
@@ -24,7 +24,7 @@ component with a light/dark switch:
 
 ```sh
 v run examples/gpui_basics/main.v
-v -d ui2_custom_rendering run examples/gpui_basics/main.v
+v -d ui_custom_rendering run examples/gpui_basics/main.v
 ```
 
 The image and tooltip builders are named `image_box` and `tooltip_popup` rather
@@ -39,9 +39,9 @@ from.
 ## Image: `image_box`
 
 ```v
-ui2.image_box(
+ui.image_box(
 	id:            'cover'
-	frame:         ui2.rect(20, 20, 320, 180)
+	frame:         ui.rect(20, 20, 320, 180)
 	path:          'images/cover.png'
 	alt:           'The album cover'
 	fit:           .cover
@@ -69,7 +69,7 @@ ui2.image_box(
   renderer stretches it to the frame. `image_box` gives the backend a frame of
   exactly the image's shape, so contain, cover, scale_down and none look the
   same everywhere.
-- **Cropping.** ui2 views do not clip, so an image that reaches past the frame
+- **Cropping.** ui views do not clip, so an image that reaches past the frame
   (cover, or none on a large image) sits in an id-less Scroll element whose one
   child ends at its right edge and is no taller than what it hides: it clips,
   with nothing to scroll (the trick `data_table` uses for its header).
@@ -100,8 +100,8 @@ ui2.image_box(
 ## Label: `styled_label`
 
 ```v
-ui2.styled_label(
-	frame:     ui2.rect(20, 20, 300, 24)
+ui.styled_label(
+	frame:     ui.rect(20, 20, 300, 24)
 	text:      'Company Name'
 	secondary: '(optional)'
 	highlight: search
@@ -127,7 +127,7 @@ ui2.styled_label(
 - `styled_label_size(config)` is the widest line and the height of the lines,
   wrapped at `frame.width`, for laying the label out.
 
-A ui2 label has a single style, so the text is cut into runs (main text,
+A ui label has a single style, so the text is cut into runs (main text,
 secondary text, each match) along the lines it wraps onto, and each run is a
 label of its own, placed after the previous one with `measure_text_width`. The
 two points AppKit text fields keep on each side of their text are allowed for,
@@ -137,9 +137,9 @@ must not change the font, so highlights change the color only.
 ## Textarea: `textarea`
 
 ```v
-ui2.textarea(
+ui.textarea(
 	id:          'message'
-	frame:       ui2.rect(20, 20, 360, 0) // the height follows the text
+	frame:       ui.rect(20, 20, 360, 0) // the height follows the text
 	text:        app.message
 	min_rows:    2
 	max_rows:    6
@@ -149,7 +149,7 @@ ui2.textarea(
 )!
 
 // in the event handler, for the text area's change event `message`:
-app.message = ui2.textarea_limit(ui2.text('message'), 200)
+app.message = ui.textarea_limit(ui.text('message'), 200)
 ```
 
 - **Rows.** `rows` gives a fixed height; `max_rows` above zero turns on
@@ -172,34 +172,34 @@ app.message = ui2.textarea_limit(ui2.text('message'), 200)
   look), **`invalid`** (danger border) and `label` for assistive technology.
 - The text area is the native one (`NSTextView` on AppKit), so wrapping,
   selection, clipboard, undo and scrolling are the platform's. Its id is the
-  config's id: `ui2.text(id)`, `focus(id)` and change events work unchanged.
+  config's id: `ui.text(id)`, `focus(id)` and change events work unchanged.
 
 ## Tooltip: `tooltip_popup`, `TooltipGroup`, `tooltip_trigger`
 
 ```v
 // The state, kept by the application; the triggers share one group.
-tips ui2.TooltipGroup
+tips ui.TooltipGroup
 
 // Build: wrap each trigger, and add the tooltips last, over everything.
-ui2.tooltip_trigger('tips', 'save', -1, save_button)!
+ui.tooltip_trigger('tips', 'save', -1, save_button)!
 ...
-ui2.tooltip_popup(
+ui.tooltip_popup(
 	id:       'tip:save'
 	open:     app.tips.shows('save')
 	anchor:   save_frame // window coordinates
-	window:   ui2.bounds()
+	window:   ui.bounds()
 	text:     'Save file'
 	shortcut: 'cmd+s' // ⌘S on macOS, Ctrl+S elsewhere
 	theme:    theme
 )!
 
 // Events: feed pointer events in, run the timers the step asks for.
-if step := ui2.tooltip_step('tips', app.tips, event) {
+if step := ui.tooltip_step('tips', app.tips, event) {
 	app.tips = step.state
-	if step.cancel { ui2.cancel_timer(app.tips_timer) }
+	if step.cancel { ui.cancel_timer(app.tips_timer) }
 	if step.schedule {
 		generation := step.state.generation
-		app.tips_timer = ui2.after(step.delay, fn [generation] () {
+		app.tips_timer = ui.after(step.delay, fn [generation] () {
 			// feed app.tips.timer_fired(generation) back the same way
 		})
 	}
@@ -234,9 +234,9 @@ if step := ui2.tooltip_step('tips', app.tips, event) {
 ## Scrollable: `scrollable`, `ScrollMetrics`, `scrollbar`
 
 ```v
-ui2.scrollable(
+ui.scrollable(
 	id:        'files'
-	frame:     ui2.rect(20, 20, 240, 300)
+	frame:     ui.rect(20, 20, 240, 300)
 	axis:      .vertical_only // .horizontal_only, .both
 	stack:     .column        // .row, .none
 	padding:   6
@@ -247,9 +247,9 @@ ui2.scrollable(
 	theme:     theme
 )!
 
-// on_scroll(id): id == ui2.scrollable_scroll_id('files')
-m := ui2.scroll_metrics(ui2.scroll_offset(id), content_height, viewport_height)
-ui2.scroll_to_offset(id, m.reveal(row_y, row_h, .center))
+// on_scroll(id): id == ui.scrollable_scroll_id('files')
+m := ui.scroll_metrics(ui.scroll_offset(id), content_height, viewport_height)
+ui.scroll_to_offset(id, m.reveal(row_y, row_h, .center))
 ```
 
 - **`scrollable`** wraps `scroll_with_mode`: `axis` picks the axes, `stack`
@@ -290,7 +290,7 @@ ui2.scroll_to_offset(id, m.reveal(row_y, row_h, .center))
 | Upstream | Status |
 | --- | --- |
 | Sources: file paths | Already present (`image`); `symbol:` icons too |
-| Sources: asset keys, URLs, encoded bytes, custom loaders | Omitted: ui2 loads files; an application that downloads shows `loading` until the file is written |
+| Sources: asset keys, URLs, encoded bytes, custom loaders | Omitted: ui loads files; an application that downloads shows `loading` until the file is written |
 | `ObjectFit` contain, cover, scale_down, none | Implemented, the same on every renderer |
 | `ObjectFit::Fill` | Implemented; AppKit keeps the aspect ratio (see backend notes) |
 | `aspect_ratio` and reserving the box | Implemented through fixed frames and `image_fit_rect`/`image_natural_size` |
@@ -324,7 +324,7 @@ ui2.scroll_to_offset(id, m.reveal(row_y, row_h, .center))
 | `appearance(false)` | Covered by `bordered: false` and the theme's colors |
 | Scroll staying in the textarea, scroll bounce | Backend behavior: AppKit's text view does this natively |
 | `submit_on_enter` | Omitted: AppKit and Win32 report `text:<id>:enter` to `on_key`, but the custom renderer sends no text commands |
-| Atomic inline tokens, custom context menu, paste handler | Omitted: they need editor internals ui2 does not expose |
+| Atomic inline tokens, custom context menu, paste handler | Omitted: they need editor internals ui does not expose |
 | `insert`, `replace`, `cursor_position`, searchable | Omitted: imperative editor API beyond `set_text` and the `text_area_selection_*` functions |
 
 ### Tooltip
@@ -333,13 +333,13 @@ ui2.scroll_to_offset(id, m.reveal(row_y, row_h, .center))
 | --- | --- |
 | Text tooltips | Already present (`with_tooltip`, platform-styled); implemented themed (`tooltip_popup`) |
 | `Tooltip::element` (custom content) | Implemented: title, description, icon, or `children` |
-| `key_binding(Kbd)`, `tooltip_with_action` | Implemented as `shortcut`/`keys`; ui2 has no action registry to look bindings up in |
+| `key_binding(Kbd)`, `tooltip_with_action` | Implemented as `shortcut`/`keys`; ui has no action registry to look bindings up in |
 | Show delay, grace period, switching, per-trigger delay, `TooltipDefaults` | Implemented (`TooltipGroup`, `tooltip_trigger` delay) |
 | Press dismisses until leave; Escape | Implemented |
 | Placement with flipping | Implemented (`side`, `align`, `arrow`) |
 | Styling (`.bg`, `.text_color`) | Implemented as `tone` |
 | Showing on keyboard focus | Omitted: components cannot observe focus |
-| Enter fade/slide and switch slide animations | Omitted: ui2's opacity is a box fill's only, and an animated position is kept after the animation ends |
+| Enter fade/slide and switch slide animations | Omitted: ui's opacity is a box fill's only, and an animated position is kept after the animation ends |
 | Mobile: disabled | Same outcome: touch platforms report no hover |
 
 ### Scrollable
@@ -357,7 +357,7 @@ ui2.scroll_to_offset(id, m.reveal(row_y, row_h, .center))
 | Chat auto-scroll | Implemented (`ScrollMetrics.follow`); `message_scroller` already does it |
 | Scroll bounce, nested-scroll gesture rules | Backend behavior: AppKit bounces natively and nested scrolls hand gestures on |
 | `ScrollableMask` edge fades | Omitted: an overlay over a native scroll view would take its wheel events |
-| `sync_scrollbar_appearance` | Omitted: ui2 picks the scroller style per element |
+| `sync_scrollbar_appearance` | Omitted: ui picks the scroller style per element |
 
 ## Backend notes
 
@@ -384,5 +384,5 @@ drags, paging and hover.
 
 ```sh
 v test core/component_basics_test.v
-v -d ui2_custom_rendering test core/component_basics_test.v
+v -d ui_custom_rendering test core/component_basics_test.v
 ```

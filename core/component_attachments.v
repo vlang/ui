@@ -6,8 +6,8 @@
 // uploading), the scrim strengths and the corner controls' metrics are ported
 // to V; frame layout, file-type detection, sizes in words, the middle
 // ellipsis, the dashed border, the rounded preview mask and action decoding
-// are new UI2 implementations. See third_party/gpui-kit.
-module ui2
+// are new UI implementations. See third_party/gpui-kit.
+module ui
 
 import encoding.hex
 import math

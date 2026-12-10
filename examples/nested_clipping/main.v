@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const nested_clipping_width = 820
 const nested_clipping_height = 640
@@ -125,7 +125,7 @@ pub fn (mut app NestedClippingDemo) clip_none() {
 }
 
 fn main() {
-	ui2.run_vml[NestedClippingDemo](
+	ui.run_vml[NestedClippingDemo](
 		source: nested_clipping_vml_source
 		model:  nested_clipping_demo()
 		title:  'Nested Clipping'

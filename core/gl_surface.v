@@ -1,6 +1,6 @@
 // vfmt off
 @[has_globals]
-module ui2
+module ui
 
 // gl_surface.v is the platform-neutral side of `opengl` elements. The gg renderer
 // draws them, and native backends show them as transparent views, so applications
@@ -20,7 +20,7 @@ pub:
 
 __global g_gl_surface_renderer = GlSurfaceFn(unsafe { nil })
 __global g_gl_surface_requests = map[string]GlTextureRequest{}
-// g_frame_running is true while ui2's on_frame is building and drawing the
+// g_frame_running is true while ui's on_frame is building and drawing the
 // window. request_refresh below reads it so a producer inside the surface
 // renderer does not schedule a second frame, and menu_default reads it so a
 // menu bar set during the frame does not ask for another one. Declared here,
@@ -70,7 +70,7 @@ fn surface_texture_updated() {
 	// texture over through another channel, or native backends let the
 	// application call here between frames — needs this ask: without it, on
 	// Metal an idle window draws nothing and the update would never reach the
-	// screen. A producer inside the surface renderer runs in the frame ui2 is
+	// screen. A producer inside the surface renderer runs in the frame ui is
 	// already building, whose sync consumes the request; an ask there
 	// schedules a second frame with nothing new to show, which loops for as
 	// long as the surface is handed over every frame. The scheduler's queue is

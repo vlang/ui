@@ -1,7 +1,7 @@
 module main
 
 import os
-import ui2
+import ui
 
 const text_style_width = 900
 const text_style_height = 620
@@ -31,7 +31,7 @@ pub mut:
 	status      string
 }
 
-// text_style_font_dirs mirrors the trees ui2 itself indexes, so a family picked
+// text_style_font_dirs mirrors the trees ui itself indexes, so a family picked
 // here is one the custom renderer can also resolve to a file.
 fn text_style_font_dirs() []string {
 	home := os.home_dir()
@@ -49,7 +49,7 @@ fn text_style_font_dirs() []string {
 }
 
 // font_family_name turns a file name into the family to declare. Files that
-// name a weight or a slant are left out: ui2 reaches those through `bold` and
+// name a weight or a slant are left out: ui reaches those through `bold` and
 // `italic` on the style, so listing them separately would offer the same face
 // twice.
 fn font_family_name(base string) ?string {
@@ -180,7 +180,7 @@ pub fn (mut app TextStyleDemo) emphasis_changed() {
 }
 
 fn main() {
-	ui2.run_vml[TextStyleDemo](
+	ui.run_vml[TextStyleDemo](
 		source: text_style_vml_source
 		model:  text_style_demo()
 		title:  'Text Style'

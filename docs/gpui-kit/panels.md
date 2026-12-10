@@ -4,7 +4,7 @@ Ports of GPUI Kit's [Resizable](https://github.com/longbridge/gpui-kit/blob/main
 and [Dock](https://github.com/longbridge/gpui-kit/blob/main/website/component/dock.md)
 (with the model of [Dock — gpui-base](https://github.com/longbridge/gpui-kit/blob/main/website/base/dock.md)).
 
-| GPUI Kit | ui2 | Source |
+| GPUI Kit | ui | Source |
 | --- | --- | --- |
 | `h_resizable`, `v_resizable`, `resizable_panel`, `ResizableState`, `ResizablePanelEvent` | `resizable_panels(ResizablePanelsConfig)`, `ResizablePanel`, `ResizableState`, `resizable_panels_event`, `resizable_panels_key`, `resizable_panels_toggle`, `resizable_panels_layout` | `core/component_panels.v` |
 | `resize_handle`, `HandleEdge`, `ResizeHandleState`, `resize_handle_appearance` | `resize_handle(ResizeHandleConfig)`, `ResizeHandleEdge`, `ResizeHandlePhase`, `resize_handle_frame`, `resize_handle_indicator` | `core/component_panels.v` |
@@ -20,8 +20,8 @@ Both have a light/dark toggle.
 
 ```sh
 v run examples/gpui_panels/main.v
-v -d ui2_custom_rendering run examples/gpui_panels/main.v
-UI2_PANELS_PAGE=resizable v run examples/gpui_panels/main.v   # open on the second page
+v -d ui_custom_rendering run examples/gpui_panels/main.v
+UI_PANELS_PAGE=resizable v run examples/gpui_panels/main.v   # open on the second page
 ```
 
 ## Conventions
@@ -37,7 +37,7 @@ UI2_PANELS_PAGE=resizable v run examples/gpui_panels/main.v   # open on the seco
 - **Keys.** Components cannot capture keys. `resizable_panels_key` and
   `dock_area_key` are pure helpers for `on_key_event`: call them and consume the
   key when they return something.
-- **Frames.** Child frames are parent-local, as everywhere in ui2. Panel content
+- **Frames.** Child frames are parent-local, as everywhere in ui. Panel content
   is built for its panel-local frame, `rect(0, 0, width, height)`, through a
   build function, so content follows the panel's size; views do not clip their
   children, so keep content inside that frame (a `scroll` clips).
@@ -52,29 +52,29 @@ UI2_PANELS_PAGE=resizable v run examples/gpui_panels/main.v   # open on the seco
 ## Resizable panels
 
 ```v
-mut app_state := ui2.ResizableState{} // kept by the application
+mut app_state := ui.ResizableState{} // kept by the application
 
-fn sidebar_and_main(frame ui2.Rect, state ui2.ResizableState) ui2.ResizablePanelsConfig {
-	return ui2.ResizablePanelsConfig{
+fn sidebar_and_main(frame ui.Rect, state ui.ResizableState) ui.ResizablePanelsConfig {
+	return ui.ResizablePanelsConfig{
 		id:     'layout'
 		frame:  frame
 		axis:   .horizontal // .vertical stacks the panels
 		state:  state
 		panels: [
-			ui2.ResizablePanel{
+			ui.ResizablePanel{
 				key:         'sidebar'
 				label:       'Sidebar'
 				size:        240 // initial size; 0 shares what sized panels leave
 				min_size:    160 // default 100, as upstream
 				max_size:    400 // 0 means none
 				collapsible: true
-				build:       fn (frame ui2.Rect) ui2.Element {
-					return ui2.label('', 'Sidebar', frame, ui2.TextStyle{})
+				build:       fn (frame ui.Rect) ui.Element {
+					return ui.label('', 'Sidebar', frame, ui.TextStyle{})
 				}
 			},
-			ui2.ResizablePanel{
+			ui.ResizablePanel{
 				key:   'main'
-				build: fn (frame ui2.Rect) ui2.Element {
+				build: fn (frame ui.Rect) ui.Element {
 					return main_content(frame) // may be another resizable_panels
 				}
 			},
@@ -82,9 +82,9 @@ fn sidebar_and_main(frame ui2.Rect, state ui2.ResizableState) ui2.ResizablePanel
 	}
 }
 
-// build:   ui2.resizable_panels(sidebar_and_main(frame, app.split))!
-// events:  if step := ui2.resizable_panels_event(config, event) { app.split = step.state }
-// keys:    if step := ui2.resizable_panels_key(config, key) { ui2.consume_key(); app.split = step.state }
+// build:   ui.resizable_panels(sidebar_and_main(frame, app.split))!
+// events:  if step := ui.resizable_panels_event(config, event) { app.split = step.state }
+// keys:    if step := ui.resizable_panels_key(config, key) { ui.consume_key(); app.split = step.state }
 ```
 
 `ResizablePanel` fields: `key` (required, unique), `size`, `min_size`,
@@ -152,40 +152,40 @@ Added beyond upstream: collapsible panels, locked (`resizable: false`) panels
 and keyboard resizing; upstream documents none of them.
 
 Omitted: the indicator's eased transition (the state switches instantly; a
-handle could animate with ui2's widget animations if wanted), `insert_panel`/
+handle could animate with ui's widget animations if wanted), `insert_panel`/
 `remove_panel` on the state (edit the panel list and `sizes` together instead),
-style refinements on panels beyond `box`, and double-click on a handle (ui2 has
+style refinements on panels beyond `box`, and double-click on a handle (ui has
 no double-click event; use `resizable_panels_toggle` from a button or Enter).
 
 ## Dock area
 
 ```v
-fn dock_config(app &App) ui2.DockAreaConfig {
-	return ui2.DockAreaConfig{
+fn dock_config(app &App) ui.DockAreaConfig {
+	return ui.DockAreaConfig{
 		id:      'workspace'
-		frame:   ui2.rect(0, 40, win.width, win.height - 40)
-		layout:  app.layout // a ui2.DockLayout
-		state:   app.dock   // a ui2.DockAreaState
+		frame:   ui.rect(0, 40, win.width, win.height - 40)
+		layout:  app.layout // a ui.DockLayout
+		state:   app.dock   // a ui.DockAreaState
 		panels:  [
-			ui2.DockPanel{ id: 'files', title: 'Files', icon: 'folder' },
-			ui2.DockPanel{ id: 'main.v', title: 'main.v', icon: 'curlybraces' },
-			ui2.DockPanel{ id: 'terminal', title: 'Terminal', zoom_button: true },
+			ui.DockPanel{ id: 'files', title: 'Files', icon: 'folder' },
+			ui.DockPanel{ id: 'main.v', title: 'main.v', icon: 'curlybraces' },
+			ui.DockPanel{ id: 'terminal', title: 'Terminal', zoom_button: true },
 		]
-		content: build_panel // fn (panel string, frame ui2.Rect) ui2.Element
-		theme:   ui2.component_theme(app.dark)
+		content: build_panel // fn (panel string, frame ui.Rect) ui.Element
+		theme:   ui.component_theme(app.dark)
 	}
 }
 
-layout := ui2.DockLayout{
+layout := ui.DockLayout{
 	version: 1
-	center:  ui2.DockRegion{ groups: [ui2.DockGroup{ panels: ['main.v'] }] }
-	left:    ui2.DockRegion{ size: 240, groups: [ui2.DockGroup{ panels: ['files'] }] }
-	bottom:  ui2.DockRegion{ size: 200, groups: [ui2.DockGroup{ panels: ['terminal'] }] }
+	center:  ui.DockRegion{ groups: [ui.DockGroup{ panels: ['main.v'] }] }
+	left:    ui.DockRegion{ size: 240, groups: [ui.DockGroup{ panels: ['files'] }] }
+	bottom:  ui.DockRegion{ size: 200, groups: [ui.DockGroup{ panels: ['terminal'] }] }
 }
 
-// build:   ui2.dock_area(dock_config(app))!
-// events:  if e := ui2.dock_area_event(dock_config(app), event) { app.layout = e.layout; app.dock = e.state }
-// keys:    if e := ui2.dock_area_key(dock_config(app), key) { ui2.consume_key(); app.layout = e.layout; app.dock = e.state }
+// build:   ui.dock_area(dock_config(app))!
+// events:  if e := ui.dock_area_event(dock_config(app), event) { app.layout = e.layout; app.dock = e.state }
+// keys:    if e := ui.dock_area_key(dock_config(app), key) { ui.consume_key(); app.layout = e.layout; app.dock = e.state }
 ```
 
 ### The model
@@ -215,18 +215,18 @@ still has). The ones that can refuse return an option.
 ### Saving and restoring
 
 ```v
-text := ui2.dock_layout_encode(app.layout)         // save anywhere
-restored := ui2.dock_layout_decode(text) or { default_layout() }
+text := ui.dock_layout_encode(app.layout)         // save anywhere
+restored := ui.dock_layout_decode(text) or { default_layout() }
 if restored.version == layout_version {
-	app.layout = ui2.dock_layout_retain(restored, known_panel_ids)
+	app.layout = ui.dock_layout_retain(restored, known_panel_ids)
 }
 ```
 
-The text format is a few lines (`ui2-dock 1`, `version`, `zoomed`, then each
+The text format is a few lines (`ui-dock 1`, `version`, `zoomed`, then each
 region as `center open 0` followed by its `group <active> <size> <ids>...`, ids
 percent-escaped). `dock_layout_decode` rejects anything malformed with an error
 rather than guessing. `DockLayout` holds only strings, numbers and booleans, so
-`json2.encode(layout)` and `json2.decode[ui2.DockLayout](text)` work as well
+`json2.encode(layout)` and `json2.decode[ui.DockLayout](text)` work as well
 (missing fields take their defaults); run the result through
 `dock_layout_normalized`. `version` is the application's schema version, as
 upstream's: compare it before using a saved layout.
@@ -300,13 +300,13 @@ serializable layout with a version; restoring with unknown panels dropped.
 Omitted, with reasons:
 
 - **Drag-and-drop of tabs** between groups and docks (optional in this port):
-  ui2 has no drag-and-drop between elements, only pointer reports on one element,
+  ui has no drag-and-drop between elements, only pointer reports on one element,
   so the panel menu's Move and Split commands do this.
 - **Nested splits** inside a region (a split of splits): each region is one row
   or column of groups, which covers the side-by-side editors and stacked dock
   panels the documentation shows, and keeps the saved format and the menu simple.
 - **Renderer traits** (`DockAreaRenderer`, `TabGroupRenderer`) and `DockSkin`:
-  ui2 components are styled through `ComponentTheme`, `ComponentSize` and the
+  ui components are styled through `ComponentTheme`, `ComponentSize` and the
   config; `dock_area_layout` exposes every rectangle for an application that
   wants to draw its own chrome.
 - **Panel lifecycle hooks** (`on_added_to`, `set_active`, `on_removed`): with a
@@ -344,13 +344,13 @@ of `crates/component/src/dock/tab_panel.rs`: where the dock toggle buttons go,
 the collapsed bottom strip, title bars for single panels, zoom in the menu with
 a toolbar button to zoom out, and no close for a dock's last panel. The three
 files carry the Apache-2.0 header. The sizing, drag, collapse and keyboard rules, the layout
-model and its text format, the geometry and the drawing are new UI2 code.
+model and its text format, the geometry and the drawing are new UI code.
 
 ## Verification
 
 ```sh
 v test core/component_panels_test.v
-v -d ui2_custom_rendering test core/component_panels_test.v
+v -d ui_custom_rendering test core/component_panels_test.v
 v run examples/gpui_panels/main.v
-v -d ui2_custom_rendering run examples/gpui_panels/main.v
+v -d ui_custom_rendering run examples/gpui_panels/main.v
 ```

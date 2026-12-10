@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_text_style_element(element ui2.Element, id string) ?ui2.Element {
+fn find_text_style_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -21,11 +21,11 @@ fn test_font_family_name_keeps_families_and_drops_their_variants() {
 	// "Roman" is only a suffix when a hyphen separates it, so this family keeps its name.
 	assert font_family_name('Times New Roman')? == 'Times New Roman'
 	assert font_family_name('Palatino-Roman')? == 'Palatino'
-	// Weight and slant are style flags in ui2, not separate families.
+	// Weight and slant are style flags in ui, not separate families.
 	assert font_family_name('Roboto-Bold') == none
 	assert font_family_name('DejaVuSans-Oblique') == none
 	assert font_family_name('Inter-SemiBold') == none
-	// Variable fonts are skipped for the same reason ui2's own index skips them.
+	// Variable fonts are skipped for the same reason ui's own index skips them.
 	assert font_family_name('Roboto[wdth,wght]') == none
 	assert font_family_name('OpenSansVariableFont') == none
 }
@@ -67,9 +67,9 @@ fn test_text_style_vml_applies_the_chosen_family_to_the_preview() {
 	app.bold = true
 	app.size_choice = '24'
 	app.size_changed()
-	frame := ui2.rect(0, 0, text_style_width, text_style_height)
-	root := ui2.element_from_vml_model(text_style_vml_source, app, frame) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	frame := ui.rect(0, 0, text_style_width, text_style_height)
+	root := ui.element_from_vml_model(text_style_vml_source, app, frame) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	preview := find_text_style_element(root, 'preview_text') or { panic('missing preview') }
 	assert preview.text == app.sample
 	assert preview.text_style.font_family == app.family

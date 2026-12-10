@@ -1,5 +1,5 @@
 @[has_globals]
-module ui2
+module ui
 
 // window_input.v holds the platform-neutral state of the window input hooks. The custom
 // renderer delivers pointer moves, raw mouse buttons and wheels, and draws the menu bar

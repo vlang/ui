@@ -1,10 +1,10 @@
-module ui2
+module ui
 
 import math
 
-// styled_label is GPUI Kit's Label on top of ui2's label element: secondary
+// styled_label is GPUI Kit's Label on top of ui's label element: secondary
 // text in a muted color, highlighted matches of a search, masking for
-// sensitive values, alignment, wrapping and line height. A ui2 label has one
+// sensitive values, alignment, wrapping and line height. A ui label has one
 // style, so the text is cut into runs (the main text, the secondary text and
 // each highlighted match) along the lines it wraps onto, and every run is a
 // label of its own, set after the previous one with measure_text_width.

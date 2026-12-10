@@ -15,7 +15,7 @@ Screen {
         corner_radius: 10
 
         Label { text: "Country" x: 18 y: 14 width: card.width - 36 height: 28 color: #111827 font_size: 18 bold: true }
-        Label { text: "Exclusive choices using ui2's portable selection controls." x: 18 y: 42 width: card.width - 36 height: 20 color: #64748B font_size: 12 }
+        Label { text: "Exclusive choices using ui's portable selection controls." x: 18 y: 42 width: card.width - 36 height: 20 color: #64748B font_size: 12 }
 
         Checkbox {
             id: compact_switch

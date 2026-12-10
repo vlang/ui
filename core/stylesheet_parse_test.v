@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_stylesheet_parses_type_id_class() {
 	sheet := parse_stylesheet('Button#login.primary { background: #2563eb; color: white; }')!

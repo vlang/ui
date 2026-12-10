@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const textbox_width = 640
 const textbox_height = 430
@@ -24,7 +24,7 @@ pub fn (mut app TextboxDemo) clear() {
 }
 
 fn main() {
-	ui2.run_vml[TextboxDemo](
+	ui.run_vml[TextboxDemo](
 		source: textbox_vml_source
 		model:  TextboxDemo{}
 		title:  'Textbox Demo'

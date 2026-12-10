@@ -2,7 +2,7 @@ module main
 
 import math
 import time
-import ui2
+import ui
 
 const timer_width = 600
 const timer_height = 380
@@ -107,16 +107,16 @@ fn (mut app TimerDemo) sync_at(now i64) {
 fn refresh_timer_for_duration() {
 	for _ in 0 .. 620 {
 		time.sleep(50 * time.millisecond)
-		ui2.request_refresh()
+		ui.request_refresh()
 	}
 }
 
-fn build_timer_screen() ui2.Element {
+fn build_timer_screen() ui.Element {
 	mut state := unsafe { timer_state }
 	state.sync_at(time.ticks())
-	return ui2.element_from_vml_model(timer_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(timer_vml_source, *state, ui.bounds()) or {
 		eprintln('timer VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
@@ -135,12 +135,12 @@ fn handle_timer_event(event string) {
 				spawn refresh_timer_for_duration()
 			}
 		}
-		'duration_slider' { state.set_duration(ui2.slider_value('duration_slider')) }
+		'duration_slider' { state.set_duration(ui.slider_value('duration_slider')) }
 		else {}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
-	ui2.run_window('Timer', timer_width, timer_height, build_timer_screen, handle_timer_event)
+	ui.run_window('Timer', timer_width, timer_height, build_timer_screen, handle_timer_event)
 }

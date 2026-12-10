@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_colorbox_element(element ui2.Element, id string) ?ui2.Element {
+fn find_colorbox_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -65,9 +65,9 @@ fn test_colorbox_vml_paints_both_canvases_and_tracks_the_markers() {
 	mut app := colorbox_demo()
 	app.set_hue(180)
 	app.set_saturation_value(0.5, 0.25)
-	frame := ui2.rect(0, 0, colorbox_width, colorbox_height)
-	root := ui2.element_from_vml_model(colorbox_vml_source, app, frame) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	frame := ui.rect(0, 0, colorbox_width, colorbox_height)
+	root := ui.element_from_vml_model(colorbox_vml_source, app, frame) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	hue := find_colorbox_element(root, 'hue_strip') or { panic('missing hue strip') }
 	assert hue.draggable && hue.action_id == 'hue_strip'
 	assert hue.children.len == hue_bands + 1

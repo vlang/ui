@@ -1,13 +1,13 @@
 module main
 
-import ui2
+import ui
 
 const menus_source = $embed_file('menus.vml').to_string()
 
-fn build() ui2.Element {
-	return ui2.screen(0xffffff, [
-		ui2.label('hint', 'Choose a menu item; its action id is printed to the terminal.',
-			ui2.rect(20, 20, 460, 80), ui2.TextStyle{
+fn build() ui.Element {
+	return ui.screen(0xffffff, [
+		ui.label('hint', 'Choose a menu item; its action id is printed to the terminal.',
+			ui.rect(20, 20, 460, 80), ui.TextStyle{
 				size: 15
 			}),
 	])
@@ -18,7 +18,7 @@ fn on_event(id string) {
 }
 
 fn main() {
-	menus := ui2.menu_bar_from_vml(menus_source) or { panic(err) }
-	ui2.set_menu_bar(menus)
-	ui2.run_window('VML menus', 500, 180, build, on_event)
+	menus := ui.menu_bar_from_vml(menus_source) or { panic(err) }
+	ui.set_menu_bar(menus)
+	ui.run_window('VML menus', 500, 180, build, on_event)
 }

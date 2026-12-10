@@ -5,7 +5,7 @@ supplies a texture the surface is empty, the way native backends show it. The
 application renders into a GL texture
 from `set_gl_surface_renderer`, which runs before each frame on the UI thread with
 the GL context current, and passes the texture with `set_gl_surface_texture`.
-ui2 draws it as a quad in the UI's own pass, so menus and other overlays draw
+ui draws it as a quad in the UI's own pass, so menus and other overlays draw
 above it. A media player can use this to show video.
 
 Two things the renderer has to mind for:
@@ -20,5 +20,5 @@ Two things the renderer has to mind for:
   wrap, so the texture draws as an empty quad there.
 
 ```sh
-v -d ui2_custom_rendering run main.v
+v -d ui_custom_rendering run main.v
 ```

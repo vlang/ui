@@ -7,10 +7,10 @@ page and `AttachmentGroup`, compared with GPUI Kit `main` at
 
 ```sh
 v run examples/gpui_attachments/main.v
-v -d ui2_custom_rendering run examples/gpui_attachments/main.v
+v -d ui_custom_rendering run examples/gpui_attachments/main.v
 ```
 
-| GPUI Kit | ui2 | Source |
+| GPUI Kit | ui | Source |
 | --- | --- | --- |
 | `Attachment` with its media, content, title, description and actions slots | `attachment(AttachmentConfig)` | `core/component_attachments.v` |
 | `AttachmentStatus` | `AttachmentStatus` | `core/component_attachments.v` |
@@ -26,14 +26,14 @@ never change it, and actions are decoded in `on_event`.
 ## Attachment
 
 GPUI Kit composes an attachment from typed slots holding arbitrary elements. A
-ui2 component is a config, so the slots become fields: the file's `name`, `mime`
+ui component is a config, so the slots become fields: the file's `name`, `mime`
 and `bytes` give the icon, title and description, and the controls are switches
 and a list of actions.
 
 ```v
-el := ui2.attachment(
+el := ui.attachment(
 	id:        'report'
-	frame:     ui2.rect(16, 16, 0, 0) // zero width and height: the natural size
+	frame:     ui.rect(16, 16, 0, 0) // zero width and height: the natural size
 	name:      'quarterly-report.pdf'
 	bytes:     2_516_582 // described as `PDF · 2.4 MB`
 	status:    .uploading
@@ -113,7 +113,7 @@ call `stop_attachment_animations(id)` (a group does this for items that leave it
 
 ```v
 fn on_event(action string) {
-	if event := ui2.attachment_event_from_action(report_config(), action) {
+	if event := ui.attachment_event_from_action(report_config(), action) {
 		match event.kind {
 			.remove { app.remove(event.key) }
 			.retry { app.retry(event.key) }
@@ -137,9 +137,9 @@ on hover.
 ## Attachment group
 
 ```v
-row := ui2.attachment_group(
+row := ui.attachment_group(
 	id:            'composer'
-	frame:         ui2.rect(12, 8, 700, 82)
+	frame:         ui.rect(12, 8, 700, 82)
 	items:         app.uploads.map(it.config()) // each item's id is its key
 	status:        .uploading // for items whose status is none
 	hovered:       app.hovered_upload
@@ -168,10 +168,10 @@ group.
 
 ## Implemented and omitted
 
-| GPUI Kit feature | ui2 |
+| GPUI Kit feature | ui |
 | --- | --- |
 | Media, content (title, description), actions slots; each optional | Fields; `hide_media`, `hide_content`; the icon, title and description derive from the file |
-| `AttachmentMedia::src` with `ObjectFit::Cover` | `image_path`. ui2 cannot clip an image on the custom renderer, so it is fit (with `image_width`/`image_height`) or fills the square |
+| `AttachmentMedia::src` with `ObjectFit::Cover` | `image_path`. ui cannot clip an image on the custom renderer, so it is fit (with `image_width`/`image_height`) or fills the square |
 | `AttachmentMedia::overlay`, arbitrary children in every slot, `Styled` refinements | Omitted: a config takes data, not elements. Custom content goes beside the attachment; colors come from `ComponentTheme` |
 | `AttachmentMedia::with_size`, media aspect ratio | Omitted; the media follows the attachment's size and axis |
 | Five statuses with their surfaces, scrims, spinner, progress ring, bar and percentage | Implemented with `loading_spinner`, `progress_circle`, `linear_progress` and `shimmer_text` |
@@ -191,7 +191,7 @@ group.
 | `AttachmentGroup` horizontal scroll row | `.row`; also `.wrap` (a wrapping grid) and `.list` (not upstream) |
 | `with_edge_fade(color)` | Implemented, from the application's `scroll_offset`; the fades appear and disappear without GPUI's 200 ms transition |
 | `track_scroll(&ScrollHandle)` | The row's id is `attachment_group_scroll_id(id)`, for `scroll_to_horizontal_offset` and friends |
-| Dashed border while pending | ui2 has no dashed borders: the border has breaks painted over its straight runs and keeps whole rounded corners |
+| Dashed border while pending | ui has no dashed borders: the border has breaks painted over its straight runs and keeps whole rounded corners |
 | File-type icon and human-readable size | New: `attachment_file_kind`, `AttachmentFileKind.symbol()`, `attachment_type_text`, `attachment_size_text` (powers of 1024: `2.4 MB`), `attachment_meta_text` |
 
 ## Rendering notes
@@ -213,5 +213,5 @@ group.
 
 ```sh
 v test core/component_attachments_test.v
-v -d ui2_custom_rendering test core/component_attachments_test.v
+v -d ui_custom_rendering test core/component_attachments_test.v
 ```

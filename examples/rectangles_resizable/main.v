@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const resizable_rectangles_width = 560
 const resizable_rectangles_height = 220
@@ -31,7 +31,7 @@ fn initial_resizable_rectangles() ResizableRectanglesDemo {
 }
 
 fn main() {
-	ui2.run_vml[ResizableRectanglesDemo](
+	ui.run_vml[ResizableRectanglesDemo](
 		source: resizable_rectangles_vml_source
 		model:  initial_resizable_rectangles()
 		title:  'Resizable Rectangles'

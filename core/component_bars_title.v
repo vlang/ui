@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -404,7 +404,7 @@ pub enum TitleBarEventKind {
 	drag            // A press on the drag region: call start_window_drag().
 	toggle_maximize // A double click on the drag region, or the maximize button: toggle_maximize_window().
 	minimize        // The minimize button: minimize_window().
-	close           // The close button: ui2.quit(), perhaps after asking to save.
+	close           // The close button: ui.quit(), perhaps after asking to save.
 	command         // A command in one of the regions: `item`.
 }
 

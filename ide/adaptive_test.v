@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_adaptive_ide_element(element ui2.Element, id string) ?ui2.Element {
+fn find_adaptive_ide_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -32,7 +32,7 @@ fn test_adaptive_preview_never_changes_saved_geometry_or_undo_history() {
 	app.dirty = false
 	app.set_preview_size(390, 844)
 	shown := app.selected_component()?
-	assert component_frame(shown) == ui2.rect(254, 784, 112, 36)
+	assert component_frame(shown) == ui.rect(254, 784, 112, 36)
 	assert app.source_text == source
 	assert app.snapshot() == before
 	assert !app.dirty
@@ -113,10 +113,10 @@ fn test_adaptive_designer_and_runtime_have_matching_frames() {
 	app.set_geometry_property('property_x', '24')
 	app.set_geometry_property('property_width', '342')
 	app.set_layout_axis(true, .stretch)
-	for size in [ui2.rect(0, 0, 390, 844), ui2.rect(0, 0, 320, 568), ui2.rect(0, 0, 1280, 800)] {
+	for size in [ui.rect(0, 0, 390, 844), ui.rect(0, 0, 320, 568), ui.rect(0, 0, 1280, 800)] {
 		app.set_preview_size(size.width, size.height)
 		displayed := app.selected_component()?
-		root := ui2.element_from_vml(app.source_text, size)!
+		root := ui.element_from_vml(app.source_text, size)!
 		runtime := find_adaptive_ide_element(root, app.components[0].name)?
 		assert component_frame(displayed) == runtime.frame
 		assert displayed.layout.hidden == runtime.hidden
@@ -127,10 +127,10 @@ fn test_adaptive_hidden_variant_is_editable_but_absent_from_preview() {
 	mut app := adaptive_test_app()
 	app.select_edit_class(.compact, .any)
 	component := app.selected_component()?
-	app.set_layout_rules(ui2.AdaptiveLayout{ ...component.layout, hidden: true })
+	app.set_layout_rules(ui.AdaptiveLayout{ ...component.layout, hidden: true })
 	assert !app.components[0].layout.hidden
 	assert app.components[0].variations[0].layout.hidden
-	frame := ui2.rect(0, 0, ide_width, ide_height)
+	frame := ui.rect(0, 0, ide_width, ide_height)
 	designer := build_ide(frame, app)
 	_ := find_adaptive_ide_element(designer, 'cmp_1')?
 	app.active_tab = 'preview'
@@ -144,8 +144,8 @@ fn test_adaptive_new_inspector_and_preview_bar_have_valid_element_trees() {
 	for width in [900.0, 1400.0] {
 		for tab in ['designer', 'preview', 'source'] {
 			app.active_tab = tab
-			root := build_ide(ui2.rect(0, 0, width, 900), app)
-			ui2.validate_element_tree(root)!
+			root := build_ide(ui.rect(0, 0, width, 900), app)
+			ui.validate_element_tree(root)!
 			_ := find_adaptive_ide_element(root, 'layout_enable')?
 			if tab != 'source' {
 				_ := find_adaptive_ide_element(root, 'adaptive_toolbar')?

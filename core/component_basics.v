@@ -1,10 +1,10 @@
-module ui2
+module ui
 
 import math
 
 // Shared machinery for the basics components: image_box, styled_label,
 // textarea, tooltip_popup, scrollable and scrollbar. They layer GPUI Kit's Image,
-// Label, Textarea, Tooltip and Scrollable on top of ui2's own image, label,
+// Label, Textarea, Tooltip and Scrollable on top of ui's own image, label,
 // text_area, with_tooltip and scroll elements, which stay as they are.
 
 // basics_label_inset is how far in from its frame a label's text starts on
@@ -15,7 +15,7 @@ fn basics_label_inset() f64 {
 	if !text_measurement_exact() {
 		return 0
 	}
-	$if macos && !ui2_custom_rendering ? {
+	$if macos && !ui_custom_rendering ? {
 		return 2
 	} $else {
 		return 0

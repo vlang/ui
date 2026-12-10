@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_custom_window_element(element ui2.Element, id string) ?ui2.Element {
+fn find_custom_window_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -33,8 +33,8 @@ fn test_custom_window_vml_exposes_clear_space_and_custom_chrome() {
 		transparent_screen: true
 		screen_background:  '#010203'
 	}
-	root := ui2.element_from_vml_model(custom_window_vml_source, app, ui2.rect(0, 0, custom_window_width, custom_window_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(custom_window_vml_source, app, ui.rect(0, 0, custom_window_width, custom_window_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	assert root.box.transparent
 	drag := find_custom_window_element(root, 'window_drag') or { panic('missing drag surface') }
 	assert drag.draggable && drag.clickable

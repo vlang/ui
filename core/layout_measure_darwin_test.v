@@ -1,7 +1,7 @@
-// vtest build: macos && !ui2_custom_rendering? && !ui2_headless?
-module ui2
+// vtest build: macos && !ui_custom_rendering? && !ui_headless?
+module ui
 
-$if macos && !ui2_custom_rendering ?&& !ui2_headless ? {
+$if macos && !ui_custom_rendering ?&& !ui_headless ? {
 	import macos
 
 	fn test_layout_native_content_sized_label_fits_its_appkit_cell() {

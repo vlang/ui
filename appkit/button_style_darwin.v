@@ -1,10 +1,10 @@
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 	import macos
 	import os
 
-	const disable_embedded_button_bezel_coalescing = os.getenv('UI2_DISABLE_BUTTON_STYLE_COALESCING') != '' || os.getenv('VOX_DISABLE_BUTTON_STYLE_COALESCING') != ''
+	const disable_embedded_button_bezel_coalescing = os.getenv('UI_DISABLE_BUTTON_STYLE_COALESCING') != '' || os.getenv('VOX_DISABLE_BUTTON_STYLE_COALESCING') != ''
 
 	fn apply_embedded_button_bezel(button NativeView, flat bool) {
 		if disable_embedded_button_bezel_coalescing {

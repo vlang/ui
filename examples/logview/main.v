@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const logview_width = 640
 const logview_height = 420
@@ -31,7 +31,7 @@ pub fn (mut app LogviewDemo) clear() {
 }
 
 fn main() {
-	ui2.run_vml[LogviewDemo](
+	ui.run_vml[LogviewDemo](
 		source: logview_vml_source
 		model:  LogviewDemo{}
 		title:  'Log View'

@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_chunkview_element(element ui2.Element, id string) ?ui2.Element {
+fn find_chunkview_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -31,8 +31,8 @@ fn test_chunkview_toggles_sections_and_alignment() {
 fn test_chunkview_vml_preserves_nested_text_styles() {
 	mut app := ChunkviewDemo{}
 	app.second_open = false
-	root := ui2.element_from_vml_model(chunkview_vml_source, app, ui2.rect(0, 0, chunkview_width, chunkview_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(chunkview_vml_source, app, ui.rect(0, 0, chunkview_width, chunkview_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	first := find_chunkview_element(root, 'first_chunk') or { panic('missing first chunk') }
 	second := find_chunkview_element(root, 'second_chunk') or { panic('missing second chunk') }
 	assert !first.hidden

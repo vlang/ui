@@ -1,8 +1,8 @@
-module ui2
+module ui
 
 import math
 
-// Drawn form controls following GPUI Kit's Checkbox, Switch and Slider. ui2's
+// Drawn form controls following GPUI Kit's Checkbox, Switch and Slider. ui's
 // `checkbox`, `switch_control` and `slider` are platform controls: AppKit draws
 // an NSButton, NSSwitch and NSSlider whatever the theme, and none of them can
 // show a description, an indeterminate mark, a second thumb or marks. The

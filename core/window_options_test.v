@@ -1,7 +1,7 @@
 // Tests for the window creation options: their defaults must keep the
 // behaviour run_window has always had, so existing applications do not change
 // appearance or redraw behaviour until they opt in.
-module ui2
+module ui
 
 fn test_window_options_default_to_the_run_window_behaviour() {
 	opts := WindowOptions{}

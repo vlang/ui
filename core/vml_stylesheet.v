@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Stylesheets inside VML: co-locate style with markup instead of repeating
 // inline props on every node.

@@ -1,9 +1,9 @@
 // vfmt off
 // Keep native imports and declarations inside the backend switch. Hoisting
 // them makes AppKit's MRC bridge conflict with gg/Sokol's ARC build.
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 
 import encoding.base64
 import math
@@ -293,7 +293,7 @@ pub fn refresh_element(id string, element Element) {
 	}
 	animated := apply_widget_animations(element)
 	validate_refresh_element_identity(key, animated) or {
-		eprintln('ui2: ${err}')
+		eprintln('ui: ${err}')
 		return
 	}
 	started := time.sys_mono_now()
@@ -311,8 +311,8 @@ pub fn refresh_element(id string, element Element) {
 	schedule_screenshot_capture()
 	total_ns := finished - started
 	budget := if total_ns > u64(16_666_667) { 'OVER' } else { 'ok' }
-	if os.getenv('UI2_DEBUG_REFRESH') == '1' {
-		println('[ui2 subtree] id=${id} total=${debug_milliseconds(total_ns):.2f}ms ${budget} clear=${debug_milliseconds(cleared - started):.2f}ms render=${debug_milliseconds(rendered - cleared):.2f}ms stale=${debug_milliseconds(finished - rendered):.2f}ms nodes=${st.refresh_debug.nodes_visited} create=${st.refresh_debug.nodes_created}/${debug_milliseconds(st.refresh_debug.native_create_ns):.2f}ms update=${st.refresh_debug.nodes_updated}/${debug_milliseconds(st.refresh_debug.native_update_ns):.2f}ms labels=${debug_milliseconds(st.refresh_debug.label_update_ns):.2f}ms views=${debug_milliseconds(st.refresh_debug.view_update_ns):.2f}ms other=${debug_milliseconds(st.refresh_debug.other_update_ns):.2f}ms tooltips=${st.refresh_debug.tooltips_set}')
+	if os.getenv('UI_DEBUG_REFRESH') == '1' {
+		println('[ui subtree] id=${id} total=${debug_milliseconds(total_ns):.2f}ms ${budget} clear=${debug_milliseconds(cleared - started):.2f}ms render=${debug_milliseconds(rendered - cleared):.2f}ms stale=${debug_milliseconds(finished - rendered):.2f}ms nodes=${st.refresh_debug.nodes_visited} create=${st.refresh_debug.nodes_created}/${debug_milliseconds(st.refresh_debug.native_create_ns):.2f}ms update=${st.refresh_debug.nodes_updated}/${debug_milliseconds(st.refresh_debug.native_update_ns):.2f}ms labels=${debug_milliseconds(st.refresh_debug.label_update_ns):.2f}ms views=${debug_milliseconds(st.refresh_debug.view_update_ns):.2f}ms other=${debug_milliseconds(st.refresh_debug.other_update_ns):.2f}ms tooltips=${st.refresh_debug.tooltips_set}')
 	}
 }
 
@@ -785,7 +785,7 @@ pub fn consume_text_key() {
 }
 
 // consume_key tells the current key handler dispatch that the app handled the
-// key and ui2 should not run its default native command.
+// key and ui should not run its default native command.
 pub fn consume_key() {
 	mut st := state()
 	st.key_consumed = true
@@ -824,11 +824,11 @@ fn screenshot_path() string {
 	if office_path.trim_space() != '' {
 		return office_path
 	}
-	return os.getenv('UI2_SCREENSHOT_PATH')
+	return os.getenv('UI_SCREENSHOT_PATH')
 }
 
 fn screenshot_should_exit() bool {
-	return (os.getenv_opt('OFFICE_EXIT_AFTER_SCREENSHOT') or { '0' }) == '1' || (os.getenv_opt('UI2_EXIT_AFTER_SCREENSHOT') or {
+	return (os.getenv_opt('OFFICE_EXIT_AFTER_SCREENSHOT') or { '0' }) == '1' || (os.getenv_opt('UI_EXIT_AFTER_SCREENSHOT') or {
 		'0'
 	}) == '1'
 }
@@ -854,7 +854,7 @@ fn capture_screenshot_on_main() {
 		return
 	}
 	if !native_view_save_png(st.root_view, path) {
-		eprintln('ui2 screenshot failed: ${path}')
+		eprintln('ui screenshot failed: ${path}')
 		return
 	}
 	st.screenshot_captured = true
@@ -1131,7 +1131,7 @@ fn element_rect(r Rect) NativeRect {
 fn render_root(declared Element) {
 	root := apply_widget_animations(declared)
 	validate_element_tree(root) or {
-		eprintln('ui2: ${err}')
+		eprintln('ui: ${err}')
 		return
 	}
 	mut st := state()
@@ -2487,7 +2487,7 @@ fn native_update_label(view NativeView, frame NativeRect, text string, text_hex 
 	macos.msg_void_i64(label_view, 'setAlignment:', native_text_alignment(align))
 	native_apply_line_limit(label_view, lines)
 	// Only NSTextField carries a line budget; an NSButton has none to set. Zero
-	// is no limit, for both NSTextField and ui2.
+	// is no limit, for both NSTextField and ui.
 	macos.msg_void_i64(label_view, 'setMaximumNumberOfLines:', i64(if lines > 0 {
 		lines
 	} else {
@@ -3013,7 +3013,7 @@ fn native_update_text_field(field NativeView, frame NativeRect, placeholder stri
 	macos.msg_void_bool(field, 'setEnabled:', enabled)
 }
 
-// The superclass of a ui2 text field cell, which its overrides pass on to.
+// The superclass of a ui text field cell, which its overrides pass on to.
 fn native_text_cell_superclass(cell voidptr) voidptr {
 	return C.ui2_macos_superclass(cell)
 }
@@ -3087,7 +3087,7 @@ fn native_text_cell_edit_frame(cell voidptr, frame C.ui2_macos_rect) C.ui2_macos
 
 // native_match_appearance gives a native control the light or dark system
 // appearance its declared colors call for, so its bezel, check box, placeholder
-// and insertion point suit a light or dark ui2 theme whatever the system's own
+// and insertion point suit a light or dark ui theme whatever the system's own
 // appearance is. A filled control goes by its fill, an unfilled one by its text:
 // light text on an unfilled field would otherwise sit on a light bezel.
 fn native_match_appearance(view NativeView, box BoxStyle, text_hex u32) {

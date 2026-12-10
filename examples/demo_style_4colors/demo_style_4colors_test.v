@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_style_colors_element(element ui2.Element, id string) ?ui2.Element {
+fn find_style_colors_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -30,8 +30,8 @@ fn test_four_color_style_vml_applies_model_colors() {
 	mut app := StyleFourColorsDemo{}
 	app.palette = 'Forest'
 	app.palette_changed()
-	root := ui2.element_from_vml_model(style_colors_vml_source, app, ui2.rect(0, 0, style_colors_width, style_colors_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(style_colors_vml_source, app, ui.rect(0, 0, style_colors_width, style_colors_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	assert (find_style_colors_element(root, 'color0') or { panic('missing color 0') }).box.bg == 0xf0fdf4
 	assert (find_style_colors_element(root, 'color3') or { panic('missing color 3') }).box.bg == 0x14532d
 	palette := find_style_colors_element(root, 'palette') or { panic('missing palette dropdown') }

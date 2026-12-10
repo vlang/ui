@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // iOS and macOS: audio_apple.h drives AVAudioPlayer and the MediaPlayer
 // framework's remote commands and Now Playing info through the Objective-C

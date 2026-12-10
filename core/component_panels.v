@@ -6,14 +6,14 @@
 // dragging, its 3-point thickness and the 4-point grab padding), and the
 // container-resize rule that keeps a fixed panel's size while the other panels
 // share the difference in proportion to their sizes. The controlled state, the
-// drag and keyboard rules, collapsing and the rendering are new UI2 code. See
+// drag and keyboard rules, collapsing and the rendering are new UI code. See
 // third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 
 // Resizable panels: a row or a column of panels separated by handles the user
-// drags. Like every ui2 component they are controlled. The application keeps a
+// drags. Like every ui component they are controlled. The application keeps a
 // ResizableState per group, passes it in, and turns what the group emits back
 // into a new state with resizable_panels_event and resizable_panels_key.
 

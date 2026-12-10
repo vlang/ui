@@ -1,7 +1,7 @@
-module ui2
+module ui
 
 // Android: the C bridge in audio_android.h calls the static methods of
-// io.v.ui2.AudioPlayer (android/java), which the application ships and
+// io.v.ui.AudioPlayer (android/java), which the application ships and
 // initializes from its activity.
 #flag -I @VMODROOT/core
 #include "audio_android.h"

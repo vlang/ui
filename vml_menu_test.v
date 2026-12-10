@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_menu_bar_from_vml_matches_native_declarations() {
 	menus := menu_bar_from_vml('

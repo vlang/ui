@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn tab_test_tabs(count int) []TabbedPanelTab {
 	mut tabs := []TabbedPanelTab{cap: count}

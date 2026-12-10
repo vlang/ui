@@ -1,6 +1,6 @@
 # Styling with stylesheets (vss)
 
-One stylesheet language for every ui2 backend, familiar to QSS and CSS
+One stylesheet language for every ui backend, familiar to QSS and CSS
 users and stricter than both: type, `#id` and `.class` selectors,
 `:hover`/`:disabled`-style states, `@media` and `@container` queries,
 variables, and light/dark blocks. The sheet fills in what the V builders
@@ -8,7 +8,7 @@ leave at defaults; anything set inline in V always wins. Parse errors carry
 `line:col` positions; nothing fails silently at runtime.
 
 ```v
-import ui2
+import ui
 
 const sheet = '
 @accent: #2563eb;
@@ -22,8 +22,8 @@ Label.title { font-size: 22px; font-weight: bold; }
 '
 
 fn main() {
-	ui2.set_global_stylesheet(ui2.parse_stylesheet(sheet) or { panic(err) })
-	ui2.run_window('Styled', 480, 320, build, handle)
+	ui.set_global_stylesheet(ui.parse_stylesheet(sheet) or { panic(err) })
+	ui.run_window('Styled', 480, 320, build, handle)
 }
 ```
 
@@ -207,7 +207,7 @@ earlier gradient.
 **Lengths** are logical pixels by default: a bare number or a `px` suffix.
 Viewport units resolve against the window — `vw`/`vh`/`vmin`/`vmax` and
 their `sv-`/`lv-`/`dv-` small/large/dynamic variants, which coincide because
-ui2 windows have no collapsing browser chrome. Container units resolve
+ui windows have no collapsing browser chrome. Container units resolve
 against the query container (`cqw`/`cqh`/`cqmin`/`cqmax`); outside any
 `@container` they use the parent frame, else the window. Percentages,
 font-relative and dpi units are rejected: they need a layout or font
@@ -319,10 +319,10 @@ the full scan to pin this.
 ## Scoping
 
 ```v
-ui2.set_global_stylesheet(sheet) // whole window
-ui2.with_stylesheet(ui2.view('card', frame, box, children), card_sheet)
-ui2.with_classes(el, 'primary', 'large') // adds to el's classes: .primary.large matches
-ui2.Element{ ...el ignore_stylesheet: true } // opt out (children still cascade)
+ui.set_global_stylesheet(sheet) // whole window
+ui.with_stylesheet(ui.view('card', frame, box, children), card_sheet)
+ui.with_classes(el, 'primary', 'large') // adds to el's classes: .primary.large matches
+ui.Element{ ...el ignore_stylesheet: true } // opt out (children still cascade)
 ```
 
 `with_stylesheet` scopes a parsed sheet to that element's subtree. A scope
@@ -401,8 +401,8 @@ neutral; a concrete design applies everywhere — including on your dev
 machine, which is also how you preview another platform's look:
 
 ```v
-sheet := ui2.with_platform_design(my_sheet, .auto)!
-ui2.set_global_stylesheet(sheet)
+sheet := ui.with_platform_design(my_sheet, .auto)!
+ui.set_global_stylesheet(sheet)
 ```
 
 Presets append after the base rules, so they win equal-specificity ties
@@ -508,10 +508,10 @@ match it with the `selected` classes above instead.
 ## Authoring from V
 
 ```v
-rule := ui2.style_rule('Button.primary:hover', {'background': '@primary'})!
-guarded := ui2.style_rule_guarded('Label', {'color': 'white'},
+rule := ui.style_rule('Button.primary:hover', {'background': '@primary'})!
+guarded := ui.style_rule_guarded('Label', {'color': 'white'},
 	'(platform: tvos)', 'card (min-width: 400px)')!
-sheet := ui2.stylesheet_from_rules([rule, guarded], {'@primary': '#2563eb'})
+sheet := ui.stylesheet_from_rules([rule, guarded], {'@primary': '#2563eb'})
 ```
 
 String/`.vss` files (via `parse_stylesheet` / `load_stylesheet`) and the
@@ -543,7 +543,7 @@ module loading, so there are no remote or lazily-loaded plugins. Register
 before parsing (unknown names fail fast without a plugin that claims them):
 
 ```v
-ui2.register_style_plugin(ui2.StylePlugin{
+ui.register_style_plugin(ui.StylePlugin{
 	name:           'demo-kit'
 	functions:      ['theme']
 	eval_function:  theme_lookup
@@ -592,7 +592,7 @@ error, unmatched pseudos/queries never match.
 ## Lint
 
 ```v
-notes := ui2.stylesheet_lint_source(src)!
+notes := ui.stylesheet_lint_source(src)!
 assert !notes.has_errors()
 ```
 
@@ -612,8 +612,8 @@ variables per interaction:
 ```v
 mut vars := state.base_sheet.variables.clone()
 vars['@accent'] = pairs[state.accent][0]
-ui2.set_global_stylesheet(ui2.Stylesheet{ ...state.base_sheet, variables: vars })
-ui2.refresh()
+ui.set_global_stylesheet(ui.Stylesheet{ ...state.base_sheet, variables: vars })
+ui.refresh()
 ```
 
 Mode switches only flip the dark flag (`set_stylesheet_dark` /
@@ -622,7 +622,7 @@ Mode switches only flip the dark flag (`set_stylesheet_dark` /
 ## Layout vs style
 
 Sheets own box fills, text, borders, shadows, opacity. Frames, positions
-and stacking stay in V: derive them from `ui2.bounds()` in the build
+and stacking stay in V: derive them from `ui.bounds()` in the build
 function (as `examples/stylesheet_responsive` does), and let media and
 container queries style each layout. `padding`/`margin`/`gap` parse and
 warn until layout reads them.
@@ -657,7 +657,7 @@ warn until layout reads them.
 
 ## Animations
 
-VSS drives ui2's animation runtime declaratively. Two mechanisms.
+VSS drives ui's animation runtime declaratively. Two mechanisms.
 
 ### Transitions
 
@@ -667,7 +667,7 @@ Button:hover { background: #1d4ed8; opacity: 0.9; }
 ```
 
 When a property's resolved value changes between builds and a transition
-covers it, ui2 tweens from the previous value to the new one. `all` covers
+covers it, ui tweens from the previous value to the new one. `all` covers
 every animatable property. Atomic forms `transition-property`,
 `transition-duration`, `transition-timing-function`, `transition-delay` align
 by comma index, matching CSS. Timing functions: `linear`, `ease`,

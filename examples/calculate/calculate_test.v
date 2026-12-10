@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_calculate_element(element ui2.Element, id string) ?ui2.Element {
+fn find_calculate_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -32,8 +32,8 @@ fn test_calculate_model_reports_errors_and_recovers() {
 }
 
 fn test_calculate_vml_has_submit_and_native_actions() {
-	root := ui2.element_from_vml_model(calculate_vml_source, CalculateDemo{}, ui2.rect(0, 0, calculate_width, calculate_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(calculate_vml_source, CalculateDemo{}, ui.rect(0, 0, calculate_width, calculate_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	field := find_calculate_element(root, 'expression') or { panic('missing expression field') }
 	result := find_calculate_element(root, 'result') or { panic('missing result') }
 	assert field.submit_id.len > 0

@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 // Dictation after GPUI Kit's speech module. A scripted recognizer "speaks" a
 // message word by word, arriving through the session's `after` ticks with
@@ -24,30 +24,30 @@ const demo_transcript = 'Thanks for the notes from Tuesday. I moved the review t
 @[heap]
 struct Gallery {
 mut:
-	session        &ui2.SpeechSession            = unsafe { nil }
-	scripted       &ui2.ScriptedSpeechRecognizer = unsafe { nil }
-	system         &ui2.SystemSpeechRecognizer   = unsafe { nil }
+	session        &ui.SpeechSession            = unsafe { nil }
+	scripted       &ui.ScriptedSpeechRecognizer = unsafe { nil }
+	system         &ui.SystemSpeechRecognizer   = unsafe { nil }
 	use_system     bool
 	ask_permission bool
 	at_caret       bool = true
 	dark           bool
 	message        string = 'Hi Sam,\n\n'
-	insertion      ui2.SpeechInsertion
+	insertion      ui.SpeechInsertion
 	events         []string
 }
 
 const gallery = &Gallery{}
 
-fn heading(content string, x f64, y f64, width f64, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.label('', content, ui2.rect(x, y, width, 22), ui2.TextStyle{
+fn heading(content string, x f64, y f64, width f64, theme ui.ComponentTheme) ui.Element {
+	return ui.label('', content, ui.rect(x, y, width, 22), ui.TextStyle{
 		color: theme.foreground
 		size:  15
 		bold:  true
 	})
 }
 
-fn note(content string, frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.label('', content, frame, ui2.TextStyle{
+fn note(content string, frame ui.Rect, theme ui.ComponentTheme) ui.Element {
+	return ui.label('', content, frame, ui.TextStyle{
 		color:  theme.muted_foreground
 		size:   12
 		lines:  0
@@ -55,12 +55,12 @@ fn note(content string, frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
 	})
 }
 
-fn demo_button(id string, title string, x f64, y f64, width f64, enabled bool, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.Element{
-		...ui2.button(id, title, ui2.rect(x, y, width, 30), ui2.BoxStyle{
+fn demo_button(id string, title string, x f64, y f64, width f64, enabled bool, theme ui.ComponentTheme) ui.Element {
+	return ui.Element{
+		...ui.button(id, title, ui.rect(x, y, width, 30), ui.BoxStyle{
 			bg:     theme.muted
 			radius: 6
-		}, ui2.TextStyle{
+		}, ui.TextStyle{
 			color: if enabled { theme.foreground } else { theme.muted_foreground }
 			size:  13
 			align: .center
@@ -69,8 +69,8 @@ fn demo_button(id string, title string, x f64, y f64, width f64, enabled bool, t
 	}
 }
 
-fn script_steps(ask_permission bool) []ui2.SpeechScriptStep {
-	return ui2.speech_script(demo_transcript,
+fn script_steps(ask_permission bool) []ui.SpeechScriptStep {
+	return ui.speech_script(demo_transcript,
 		permission_delay: if ask_permission {
 			1.4
 		} else {
@@ -79,10 +79,10 @@ fn script_steps(ask_permission bool) []ui2.SpeechScriptStep {
 	)
 }
 
-fn mic_config(app &Gallery, theme ui2.ComponentTheme) ui2.SpeechButtonConfig {
-	return ui2.SpeechButtonConfig{
+fn mic_config(app &Gallery, theme ui.ComponentTheme) ui.SpeechButtonConfig {
+	return ui.SpeechButtonConfig{
 		id:     'mic'
-		frame:  ui2.rect(left_width - 52, 156, 40, 40)
+		frame:  ui.rect(left_width - 52, 156, 40, 40)
 		speech: app.session.snapshot()
 		round:  true
 		filled: true
@@ -91,10 +91,10 @@ fn mic_config(app &Gallery, theme ui2.ComponentTheme) ui2.SpeechButtonConfig {
 	}
 }
 
-fn indicator_config(app &Gallery, theme ui2.ComponentTheme) ui2.SpeechIndicatorConfig {
-	return ui2.SpeechIndicatorConfig{
+fn indicator_config(app &Gallery, theme ui.ComponentTheme) ui.SpeechIndicatorConfig {
+	return ui.SpeechIndicatorConfig{
 		id:     'dictation'
-		frame:  ui2.rect(12, 162, 340, 28)
+		frame:  ui.rect(12, 162, 340, 28)
 		speech: app.session.snapshot()
 		theme:  theme
 	}
@@ -122,29 +122,29 @@ fn sample_levels(count int) []f64 {
 	return levels[..count]
 }
 
-fn composer(app &Gallery, theme ui2.ComponentTheme) ui2.Element {
-	mut children := []ui2.Element{}
-	children << ui2.text_input(
+fn composer(app &Gallery, theme ui.ComponentTheme) ui.Element {
+	mut children := []ui.Element{}
+	children << ui.text_input(
 		id:         'message'
 		action_id:  'message-changed'
-		frame:      ui2.rect(12, 12, left_width - 24, 132)
+		frame:      ui.rect(12, 12, left_width - 24, 132)
 		text:       app.message
 		hint_text:  'Write a message, or dictate one'
-		box:        ui2.BoxStyle{
+		box:        ui.BoxStyle{
 			bg: theme.background
 		}
-		text_style: ui2.TextStyle{
+		text_style: ui.TextStyle{
 			color: theme.foreground
 			size:  14
 		}
 	) or { panic(err) }
-	children << ui2.view('', ui2.rect(0, 152, left_width, 1), ui2.BoxStyle{
+	children << ui.view('', ui.rect(0, 152, left_width, 1), ui.BoxStyle{
 		bg: theme.border
-	}, []ui2.Element{})
-	children << ui2.speech_indicator(indicator_config(app, theme)) or { panic(err) }
-	children << ui2.speech_button(mic_config(app, theme)) or { panic(err) }
-	return ui2.view('composer', ui2.rect(left_x, composer_y, left_width, composer_height),
-		ui2.BoxStyle{
+	}, []ui.Element{})
+	children << ui.speech_indicator(indicator_config(app, theme)) or { panic(err) }
+	children << ui.speech_button(mic_config(app, theme)) or { panic(err) }
+	return ui.view('composer', ui.rect(left_x, composer_y, left_width, composer_height),
+		ui.BoxStyle{
 			bg:            theme.background
 			radius:        10
 			border_color:  theme.border
@@ -156,12 +156,12 @@ fn composer(app &Gallery, theme ui2.ComponentTheme) ui2.Element {
 }
 
 struct StateRow {
-	status ui2.SpeechStatus
+	status ui.SpeechStatus
 	title  string
 	hint   string
 }
 
-fn state_rows(mut children []ui2.Element, theme ui2.ComponentTheme) {
+fn state_rows(mut children []ui.Element, theme ui.ComponentTheme) {
 	rows := [
 		StateRow{.idle, 'Idle', 'Press to start dictating'},
 		StateRow{.requesting_permission, 'Requesting permission', 'Waiting for the system prompt'},
@@ -173,27 +173,27 @@ fn state_rows(mut children []ui2.Element, theme ui2.ComponentTheme) {
 	]
 	mut y := 122.0
 	for row in rows {
-		children << ui2.speech_button(
+		children << ui.speech_button(
 			id:     'state-${row.status}'
-			frame:  ui2.rect(right_x, y, 32, 32)
-			speech: ui2.SpeechSnapshot{
+			frame:  ui.rect(right_x, y, 32, 32)
+			speech: ui.SpeechSnapshot{
 				status:       row.status
 				error:        'Microphone access is off.'
 				availability: if row.status == .unavailable {
-					ui2.speech_unavailable('Sign in to dictate.')
+					ui.speech_unavailable('Sign in to dictate.')
 				} else {
-					ui2.speech_available()
+					ui.speech_available()
 				}
 			}
 			theme:  theme
 		) or { panic(err) }
-		children << ui2.label('', row.title, ui2.rect(right_x + 44, y - 1, 200, 18), ui2.TextStyle{
+		children << ui.label('', row.title, ui.rect(right_x + 44, y - 1, 200, 18), ui.TextStyle{
 			color: theme.foreground
 			size:  13
 			bold:  true
 		})
-		children << ui2.label('', row.hint, ui2.rect(right_x + 44, y + 16, right_width - 44, 16),
-			ui2.TextStyle{
+		children << ui.label('', row.hint, ui.rect(right_x + 44, y + 16, right_width - 44, 16),
+			ui.TextStyle{
 				color: theme.muted_foreground
 				size:  12
 			})
@@ -201,41 +201,41 @@ fn state_rows(mut children []ui2.Element, theme ui2.ComponentTheme) {
 	}
 }
 
-fn waveform_rows(mut children []ui2.Element, theme ui2.ComponentTheme) {
+fn waveform_rows(mut children []ui.Element, theme ui.ComponentTheme) {
 	levels := sample_levels(64)
 	mut y := 418.0
 	for height in [12.0, 24] {
-		children << ui2.label('', '${int(height)} pt high', ui2.rect(right_x, y + (height - 16) / 2,
-			120, 16), ui2.TextStyle{
+		children << ui.label('', '${int(height)} pt high', ui.rect(right_x, y + (height - 16) / 2,
+			120, 16), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  12
 		})
-		children << ui2.speech_waveform(
-			frame:  ui2.rect(right_x + 96, y, right_width - 96, height)
+		children << ui.speech_waveform(
+			frame:  ui.rect(right_x + 96, y, right_width - 96, height)
 			levels: levels
 			theme:  theme
 		) or { panic(err) }
 		y += height + 12
 	}
-	children << ui2.label('', 'stopped', ui2.rect(right_x, y, 120, 16), ui2.TextStyle{
+	children << ui.label('', 'stopped', ui.rect(right_x, y, 120, 16), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  12
 	})
-	children << ui2.speech_waveform(
-		frame:  ui2.rect(right_x + 96, y, right_width - 96, 16)
+	children << ui.speech_waveform(
+		frame:  ui.rect(right_x + 96, y, right_width - 96, 16)
 		levels: levels
 		active: false
 		theme:  theme
 	) or { panic(err) }
 }
 
-fn system_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTheme) {
+fn system_section(mut children []ui.Element, app &Gallery, theme ui.ComponentTheme) {
 	availability := app.system.availability()
 	mut y := 508.0
 	children << heading('System recognizer', right_x, y, right_width, theme)
 	y += 30
-	children << ui2.label('', ui2.system_speech_recognizer_name(), ui2.rect(right_x, y, right_width,
-		18), ui2.TextStyle{
+	children << ui.label('', ui.system_speech_recognizer_name(), ui.rect(right_x, y, right_width,
+		18), ui.TextStyle{
 		color: theme.foreground
 		size:  13
 		bold:  true
@@ -248,19 +248,19 @@ fn system_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentT
 	} else {
 		'Not on this platform', theme.muted_foreground
 	}
-	children << ui2.view('', ui2.rect(right_x, y + 5, 8, 8), ui2.BoxStyle{
+	children << ui.view('', ui.rect(right_x, y + 5, 8, 8), ui.BoxStyle{
 		bg:     tone
 		radius: 4
-	}, []ui2.Element{})
-	children << ui2.label('', state_text, ui2.rect(right_x + 14, y, 200, 18), ui2.TextStyle{
+	}, []ui.Element{})
+	children << ui.label('', state_text, ui.rect(right_x + 14, y, 200, 18), ui.TextStyle{
 		color: theme.foreground
 		size:  13
 	})
 	y += 26
 	can_switch := availability.available || app.use_system
-	children << ui2.Element{
-		...ui2.checkbox('use-system', 'Dictate with the system recognizer', app.use_system,
-			ui2.rect(right_x, y, right_width, 22), ui2.TextStyle{
+	children << ui.Element{
+		...ui.checkbox('use-system', 'Dictate with the system recognizer', app.use_system,
+			ui.rect(right_x, y, right_width, 22), ui.TextStyle{
 				color: if can_switch { theme.foreground } else { theme.muted_foreground }
 				size:  13
 			})
@@ -272,45 +272,45 @@ fn system_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentT
 	} else {
 		availability.reason
 	}
-	children << note(reason, ui2.rect(right_x, y, right_width, window_height - y - 16), theme)
+	children << note(reason, ui.rect(right_x, y, right_width, window_height - y - 16), theme)
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	app := unsafe { gallery }
-	theme := ui2.component_theme(app.dark)
-	mut children := []ui2.Element{}
-	children << ui2.label('', 'Speech', ui2.rect(left_x, 16, 300, 30), ui2.TextStyle{
+	theme := ui.component_theme(app.dark)
+	mut children := []ui.Element{}
+	children << ui.label('', 'Speech', ui.rect(left_x, 16, 300, 30), ui.TextStyle{
 		color: theme.foreground
 		size:  22
 		bold:  true
 	})
-	children << ui2.link(
+	children << ui.link(
 		id:    'theme'
 		text:  'Toggle light / dark'
-		frame: ui2.rect(window_width - 24 - 140, 22, 140, 22)
+		frame: ui.rect(window_width - 24 - 140, 22, 140, 22)
 		theme: theme
 	) or { panic(err) }
 	children << note('A scripted recognizer dictates into the message: press the microphone, watch the words arrive, press again to insert them. Esc cancels.',
-		ui2.rect(left_x, 52, left_width, 34), theme)
+		ui.rect(left_x, 52, left_width, 34), theme)
 
 	children << heading('Dictate into a message', left_x, 92, left_width, theme)
 	children << composer(app, theme)
 	transcript := app.session.transcript()
 	preview_y := composer_y + composer_height + 14
-	children << ui2.label('', 'Live transcript', ui2.rect(left_x, preview_y, 200, 16),
-		ui2.TextStyle{
+	children << ui.label('', 'Live transcript', ui.rect(left_x, preview_y, 200, 16),
+		ui.TextStyle{
 			color: theme.muted_foreground
 			size:  12
 			bold:  true
 		})
 	active := app.session.status().is_active()
-	children << ui2.label('', if active && transcript.len > 0 {
+	children << ui.label('', if active && transcript.len > 0 {
 		transcript
 	} else if active {
 		'Listening for the first words…'
 	} else {
 		'Words show here while you speak; they go into the message when you stop.'
-	}, ui2.rect(left_x, preview_y + 20, left_width, 38), ui2.TextStyle{
+	}, ui.rect(left_x, preview_y + 20, left_width, 38), ui.TextStyle{
 		color:  if active { theme.foreground } else { theme.muted_foreground }
 		size:   13
 		italic: !active
@@ -332,23 +332,23 @@ fn build() ui2.Element {
 	], theme)
 	children << demo_button('cancel', 'Cancel', left_x + 168, controls_y, 76, status.is_active(),
 		theme)
-	children << ui2.checkbox('at-caret', 'Insert at the caret', app.at_caret, ui2.rect(left_x + 262,
-		controls_y + 4, 140, 22), ui2.TextStyle{
+	children << ui.checkbox('at-caret', 'Insert at the caret', app.at_caret, ui.rect(left_x + 262,
+		controls_y + 4, 140, 22), ui.TextStyle{
 		color: theme.foreground
 		size:  13
 	})
-	children << ui2.checkbox('ask', 'Ask for permission', app.ask_permission, ui2.rect(left_x + 404,
-		controls_y + 4, 140, 22), ui2.TextStyle{
+	children << ui.checkbox('ask', 'Ask for permission', app.ask_permission, ui.rect(left_x + 404,
+		controls_y + 4, 140, 22), ui.TextStyle{
 		color: theme.foreground
 		size:  13
 	})
 
 	events_y := controls_y + 48
 	children << heading('Events', left_x, events_y, left_width, theme)
-	mut log := []ui2.Element{}
+	mut log := []ui.Element{}
 	for index, line in app.events {
-		log << ui2.label('', line, ui2.rect(12, 8 + f64(index) * 20, left_width - 24, 18),
-			ui2.TextStyle{
+		log << ui.label('', line, ui.rect(12, 8 + f64(index) * 20, left_width - 24, 18),
+			ui.TextStyle{
 				color:       theme.foreground
 				size:        12
 				font_family: 'monospace'
@@ -356,10 +356,10 @@ fn build() ui2.Element {
 	}
 	if app.events.len == 0 {
 		log << note('Session events appear here: started, partial, final, cancelled, error.',
-			ui2.rect(12, 8, left_width - 24, 18), theme)
+			ui.rect(12, 8, left_width - 24, 18), theme)
 	}
-	children << ui2.view('events', ui2.rect(left_x, events_y + 30, left_width, window_height - events_y - 54),
-		ui2.BoxStyle{
+	children << ui.view('events', ui.rect(left_x, events_y + 30, left_width, window_height - events_y - 54),
+		ui.BoxStyle{
 			bg:     theme.muted
 			radius: 8
 		}, log)
@@ -369,7 +369,7 @@ fn build() ui2.Element {
 	children << heading('Waveform', right_x, 390, right_width, theme)
 	waveform_rows(mut children, theme)
 	system_section(mut children, app, theme)
-	return ui2.screen(theme.background, children)
+	return ui.screen(theme.background, children)
 }
 
 fn log_event(mut app Gallery, line string) {
@@ -391,14 +391,14 @@ fn utf16_length(content string) int {
 
 // current_insertion is where dictation goes now: at the caret (or over the
 // selection) of the message, or at its end.
-fn current_insertion(app &Gallery) ui2.SpeechInsertion {
+fn current_insertion(app &Gallery) ui.SpeechInsertion {
 	if app.at_caret {
-		return ui2.speech_insertion(app.message, ui2.text_area_caret('message'), ui2.text_area_selection_length('message'))
+		return ui.speech_insertion(app.message, ui.text_area_caret('message'), ui.text_area_selection_length('message'))
 	}
-	return ui2.speech_insertion_at_end(app.message)
+	return ui.speech_insertion_at_end(app.message)
 }
 
-fn on_speech(event ui2.SpeechEvent) {
+fn on_speech(event ui.SpeechEvent) {
 	mut app := unsafe { gallery }
 	match event.kind {
 		.started {
@@ -418,8 +418,8 @@ fn on_speech(event ui2.SpeechEvent) {
 			app.message = insertion.text_with(event.text)
 			caret := insertion.caret_with(event.text)
 			log_event(mut app, '#${event.session} final    “${event.text}”')
-			ui2.after(0.05, fn [caret] () {
-				ui2.text_area_set_caret('message', caret)
+			ui.after(0.05, fn [caret] () {
+				ui.text_area_set_caret('message', caret)
 			})
 		}
 		.cancelled {
@@ -437,15 +437,15 @@ fn on_speech(event ui2.SpeechEvent) {
 
 fn on_event(event string) {
 	mut app := unsafe { gallery }
-	theme := ui2.component_theme(app.dark)
-	if command := ui2.speech_command_from_action(mic_config(app, theme), event) {
+	theme := ui.component_theme(app.dark)
+	if command := ui.speech_command_from_action(mic_config(app, theme), event) {
 		app.session.run(command)
-	} else if command := ui2.speech_indicator_command(indicator_config(app, theme), event) {
+	} else if command := ui.speech_indicator_command(indicator_config(app, theme), event) {
 		app.session.run(command)
 	} else {
 		match event {
 			'message-changed' {
-				app.message = ui2.text('message')
+				app.message = ui.text('message')
 				return
 			}
 			'start' {
@@ -467,9 +467,9 @@ fn on_event(event string) {
 			'use-system' {
 				want := !app.use_system
 				recognizer := if want {
-					ui2.SpeechRecognizer(app.system)
+					ui.SpeechRecognizer(app.system)
 				} else {
-					ui2.SpeechRecognizer(app.scripted)
+					ui.SpeechRecognizer(app.scripted)
 				}
 				if (!want || app.system.availability().available) && app.session.set_recognizer(recognizer) {
 					app.use_system = want
@@ -483,28 +483,28 @@ fn on_event(event string) {
 			}
 		}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
-fn on_key(event ui2.KeyEvent) {
+fn on_key(event ui.KeyEvent) {
 	mut app := unsafe { gallery }
-	if command := ui2.speech_command_from_key(app.session.status(), event) {
+	if command := ui.speech_command_from_key(app.session.status(), event) {
 		app.session.run(command)
-		ui2.consume_key()
-		ui2.refresh()
+		ui.consume_key()
+		ui.refresh()
 	}
 }
 
 fn main() {
 	mut app := unsafe { gallery }
-	app.scripted = ui2.scripted_speech_recognizer(steps: script_steps(false))
-	app.system = ui2.system_speech_recognizer(ui2.SystemSpeechRecognizerConfig{})
-	app.session = ui2.new_speech_session(app.scripted, on_event: on_speech)
-	ui2.on_key_event(on_key)
+	app.scripted = ui.scripted_speech_recognizer(steps: script_steps(false))
+	app.system = ui.system_speech_recognizer(ui.SystemSpeechRecognizerConfig{})
+	app.session = ui.new_speech_session(app.scripted, on_event: on_speech)
+	ui.on_key_event(on_key)
 	// The caret starts at the end of the message, where dictation then goes.
-	ui2.after(0.05, fn () {
+	ui.after(0.05, fn () {
 		app := unsafe { gallery }
-		ui2.text_area_set_caret('message', utf16_length(app.message))
+		ui.text_area_set_caret('message', utf16_length(app.message))
 	})
-	ui2.run_window('GPUI Kit speech', window_width, window_height, build, on_event)
+	ui.run_window('GPUI Kit speech', window_width, window_height, build, on_event)
 }

@@ -1,9 +1,9 @@
-module ui2
+module ui
 
 import math
 import time
 
-// TextView after GPUI Kit's TextView: Markdown or HTML rendered with ui2's own
+// TextView after GPUI Kit's TextView: Markdown or HTML rendered with ui's own
 // elements. Parsing (component_textview_markdown.v, component_textview_html.v)
 // and layout (component_textview_layout.v) are pure; this file builds the
 // elements, decodes the actions links and code block buttons emit, and runs

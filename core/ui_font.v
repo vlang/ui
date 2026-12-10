@@ -1,4 +1,4 @@
-// ui2 declares text sizes in points, the unit both native backends take. The
+// ui declares text sizes in points, the unit both native backends take. The
 // custom renderer draws through fontstash, which sizes a glyph by the font's
 // ascender-to-descender height instead of by its em square, so the very same
 // declared size comes out a different height for every font file. That is why
@@ -6,7 +6,7 @@
 // distribution to distribution: `fc-match` hands gg whatever sans face sorts
 // first. Resolving the point size against the metrics of the font actually
 // being drawn, and picking that font on purpose, makes the two match.
-module ui2
+module ui
 
 import os
 
@@ -340,7 +340,7 @@ fn font_bundle_dirs() []string {
 }
 
 // font_bundle_file returns the path of a font file shipped with the application
-// or with ui2 itself, or '' when none of the bundle directories has it.
+// or with ui itself, or '' when none of the bundle directories has it.
 fn font_bundle_file(file_name string) string {
 	for dir in font_bundle_dirs() {
 		path := os.join_path(dir, file_name)
@@ -403,7 +403,7 @@ fn font_preferences() []string {
 }
 
 // font_mono_preferences ranks the monospace faces to fall back to when an
-// element asks for one the machine does not have. `ui2` ships Roboto Mono, so
+// element asks for one the machine does not have. `ui` ships Roboto Mono, so
 // the first entry is always there unless the application replaced the bundle.
 fn font_mono_preferences() []string {
 	return ['Roboto Mono', 'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', 'Noto Sans Mono',
@@ -416,7 +416,7 @@ fn font_mono_preferences() []string {
 // letters a paragraph is set in. A text face only draws the scripts it was cut
 // for: the bundled Roboto stops at 927 code points, so the triangles, arrows
 // and check marks an interface labels its rows with land on glyph 0, the empty
-// box. `ui2` ships Noto Sans Symbols 2 and Noto Emoji for that reason, which
+// box. `ui` ships Noto Sans Symbols 2 and Noto Emoji for that reason, which
 // holds up for the misc-symbols and dingbat ranges; the arrows live in the wide
 // fallback faces font_symbol_paths appends from the machine (Noto Sans Symbols
 // and DejaVu Sans both carry U+2190). The rest of this list are the symbol
@@ -487,11 +487,11 @@ const font_symbol_path_limit = 5
 // Sans Symbols 2 holds the misc-symbols ranges but not the arrows at U+2190,
 // which sit in Noto Sans Symbols and DejaVu Sans, so stopping at the first
 // face the machine has would leave those arrows blank.
-// `UI2_FONT_SYMBOLS` names a file to put ahead of every other face.
+// `UI_FONT_SYMBOLS` names a file to put ahead of every other face.
 fn font_symbol_paths() []string {
 	families := font_symbol_fallback_families()
 	mut paths := []string{}
-	env_symbols := os.getenv('UI2_FONT_SYMBOLS')
+	env_symbols := os.getenv('UI_FONT_SYMBOLS')
 	if env_symbols.len > 0 && os.is_file(env_symbols) {
 		paths << env_symbols
 	}
@@ -598,13 +598,13 @@ fn font_mono_path(index map[string]string, family string, bold bool, italic bool
 }
 
 // font_paths reports the regular and bold files the custom renderer draws with.
-// `UI2_FONT` overrides everything, for a one-off comparison; after that a font
+// `UI_FONT` overrides everything, for a one-off comparison; after that a font
 // shipped beside the binary wins over the ones the system has installed. An
 // empty result leaves gg to fall back to `fc-match` as before.
 fn font_paths() (string, string) {
-	env_regular := os.getenv('UI2_FONT')
+	env_regular := os.getenv('UI_FONT')
 	if env_regular.len > 0 && os.is_file(env_regular) {
-		env_bold := os.getenv('UI2_FONT_BOLD')
+		env_bold := os.getenv('UI_FONT_BOLD')
 		return env_regular, if os.is_file(env_bold) { env_bold } else { '' }
 	}
 	bundled, bundled_bold := font_pick(font_bundle_dirs())

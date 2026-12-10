@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_parse_audio_metadata_reads_the_bridge_line() {
 	meta := parse_audio_metadata('184000\t1\tSong \tArtist') or { panic('no metadata') }

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // `symbol:<name>` images name SF Symbols, which AppKit and UIKit draw natively.
 // Every other renderer draws the same name as a glyph from the bundled Material

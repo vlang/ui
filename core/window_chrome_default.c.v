@@ -1,6 +1,6 @@
 // Linux (whose window sokol makes, with decorations from the window manager),
 // Android and iOS keep their frame: there is no title bar to replace.
-module ui2
+module ui
 
 fn native_window_chrome_supported() bool {
 	return false

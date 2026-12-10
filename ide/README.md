@@ -1,10 +1,10 @@
-# UI2 Studio
+# UI Studio
 
-<img width="1200" alt="UI2 Studio running with native macOS controls" src="../docs/images/ide-macos.png" />
+<img width="1200" alt="UI Studio running with native macOS controls" src="../docs/images/ide-macos.png" />
 
 
 `ide/` is a Delphi/Lazarus-style visual form designer implemented entirely in
-V and UI2. It edits flat `Screen` documents that UI2 renders on macOS, Windows,
+V and UI. It edits flat `Screen` documents that UI renders on macOS, Windows,
 Linux, the BSDs, iOS, and Android, with fixed coordinates or opt-in adaptive
 layouts.
 

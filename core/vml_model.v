@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -1584,12 +1584,12 @@ fn (mut controller VmlController[T]) build() Element {
 	frame := bounds()
 	resolved, events := v_evaluate_template(controller.template, controller.model, rect(0, 0,
 		frame.width, frame.height)) or {
-		eprintln('ui2 VML evaluation failed: ${err}')
+		eprintln('ui VML evaluation failed: ${err}')
 		return screen(0xffffff, [])
 	}
 	controller.events = events.clone()
 	return element_from_vnode(resolved, rect(0, 0, frame.width, frame.height)) or {
-		eprintln('ui2 VML element conversion failed: ${err}')
+		eprintln('ui VML element conversion failed: ${err}')
 		screen(0xffffff, [])
 	}
 }
@@ -1603,7 +1603,7 @@ fn (mut controller VmlController[T]) handle(event_id string) {
 				current := v_lookup({
 					'app': v_value_from(controller.model)
 				}, binding.target, 0) or {
-					eprintln('ui2 VML binding failed: ${err}')
+					eprintln('ui VML binding failed: ${err}')
 					return
 				}
 				v_bool(!current.truthy())
@@ -1621,7 +1621,7 @@ fn (mut controller VmlController[T]) handle(event_id string) {
 		}
 
 		vml_set_field[T](mut controller.model, field_name, value) or {
-			eprintln('ui2 VML binding failed: ${err}')
+			eprintln('ui VML binding failed: ${err}')
 			return
 		}
 		if binding.property == 'pressed' && value.truthy() {
@@ -1630,7 +1630,7 @@ fn (mut controller VmlController[T]) handle(event_id string) {
 					continue
 				}
 				vml_set_field[T](mut controller.model, peer.target.all_after('app.'), v_bool(false)) or {
-					eprintln('ui2 VML group binding failed: ${err}')
+					eprintln('ui VML group binding failed: ${err}')
 					return
 				}
 			}
@@ -1638,13 +1638,13 @@ fn (mut controller VmlController[T]) handle(event_id string) {
 	}
 	if invocation := event.invocation {
 		vml_dispatch[T](mut controller.model, invocation) or {
-			eprintln('ui2 VML action failed: ${err}')
+			eprintln('ui VML action failed: ${err}')
 			return
 		}
 	}
 	if assignment := event.assignment {
 		vml_apply_assignment[T](mut controller.model, assignment) or {
-			eprintln('ui2 VML assignment failed: ${err}')
+			eprintln('ui VML assignment failed: ${err}')
 			return
 		}
 	}

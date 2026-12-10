@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import os
 
@@ -189,7 +189,7 @@ pub fn (mut picker FilePicker) accept() ![]string {
 	}
 }
 
-// handle consumes picker event ids. Pass ui2.text(event_id_for_path/filename)
+// handle consumes picker event ids. Pass ui.text(event_id_for_path/filename)
 // as value for input submissions. The returned paths are ready when done is
 // true; an empty array means Cancel. Unrelated ids return handled=false.
 pub fn (mut picker FilePicker) handle(event string, value string) FilePickerResult {
@@ -262,7 +262,7 @@ pub fn (picker &FilePicker) filename_id() string {
 }
 
 // render builds a modal picker inside the supplied screen bounds. The picker
-// works with the custom renderer and with native ui2 controls.
+// works with the custom renderer and with native ui controls.
 pub fn (picker &FilePicker) render(frame Rect) Element {
 	mut width := frame.width - 32
 	if width > 720 { width = 720 }

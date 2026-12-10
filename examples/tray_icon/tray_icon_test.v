@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_tray_element(element ui2.Element, id string) ?ui2.Element {
+fn find_tray_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -17,24 +17,24 @@ fn find_tray_element(element ui2.Element, id string) ?ui2.Element {
 fn test_tray_declaration_is_valid_and_reaches_every_status() {
 	cfg := TrayDemo{}.tray_config()
 	mut ids := map[string]bool{}
-	ui2.validate_menu_items(cfg.menu, 'tray', mut ids) or { panic(err) }
+	ui.validate_menu_items(cfg.menu, 'tray', mut ids) or { panic(err) }
 	assert cfg.tooltip.contains('Available')
-	assert ui2.menu_item_ids(cfg.menu) == ['tray_status', 'status_available', 'status_busy',
+	assert ui.menu_item_ids(cfg.menu) == ['tray_status', 'status_available', 'status_busy',
 		'status_away', 'tray_notifications', 'tray_hide', 'tray_quit']
 }
 
 fn test_tray_check_rows_follow_the_model() {
 	mut app := TrayDemo{}
-	available := ui2.find_menu_item(app.tray_config().menu, 'status_available') or {
+	available := ui.find_menu_item(app.tray_config().menu, 'status_available') or {
 		panic('missing Available')
 	}
 	assert available.checked
 	assert app.choose('status_busy')
 	assert app.status == 'Busy'
-	assert !(ui2.find_menu_item(app.tray_config().menu, 'status_available') or {
+	assert !(ui.find_menu_item(app.tray_config().menu, 'status_available') or {
 		panic('missing Available')
 	}).checked
-	assert (ui2.find_menu_item(app.tray_config().menu, 'status_busy') or {
+	assert (ui.find_menu_item(app.tray_config().menu, 'status_busy') or {
 		panic('missing Busy')
 	}).checked
 	assert tray_rows_changed('status_busy')
@@ -77,11 +77,11 @@ fn test_tray_status_from_id_only_matches_status_rows() {
 }
 
 fn test_tray_vml_offers_the_same_rows_where_there_is_no_status_area() {
-	root := ui2.element_from_vml_model(tray_icon_vml_source, TrayDemo{
+	root := ui.element_from_vml_model(tray_icon_vml_source, TrayDemo{
 		supported: false
 		docked:    false
-	}, ui2.rect(0, 0, tray_icon_width, tray_icon_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	}, ui.rect(0, 0, tray_icon_width, tray_icon_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	// The fallback buttons carry the very ids the tray menu rows emit.
 	for id, action in {
 		'fallback_status':        'tray_status'
@@ -100,9 +100,9 @@ fn test_tray_vml_offers_the_same_rows_where_there_is_no_status_area() {
 }
 
 fn test_tray_vml_hides_the_fallback_rows_where_the_status_area_is_real() {
-	root := ui2.element_from_vml_model(tray_icon_vml_source, TrayDemo{
+	root := ui.element_from_vml_model(tray_icon_vml_source, TrayDemo{
 		supported: true
-	}, ui2.rect(0, 0, tray_icon_width, tray_icon_height)) or { panic(err) }
+	}, ui.rect(0, 0, tray_icon_width, tray_icon_height)) or { panic(err) }
 	assert (find_tray_element(root, 'fallback_status') or { panic('missing fallback') }).hidden
 	assert (find_tray_element(root, 'status_state') or { panic('missing status chip') }).text == 'Available'
 	assert (find_tray_element(root, 'tray_hide') or { panic('missing hide button') }).enabled

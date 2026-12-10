@@ -3,10 +3,10 @@
 Ports of the PieChart, RadarChart, CandlestickChart and SankeyChart of GPUI Kit's
 [Chart](https://github.com/longbridge/gpui-kit/blob/main/website/component/chart.md)
 component. Line, bar and area charts, scales and axes are a separate group
-(`core/component_plot*.v`); the older box-drawn `ui2.chart` (`core/chart.v`) is
+(`core/component_plot*.v`); the older box-drawn `ui.chart` (`core/chart.v`) is
 unchanged.
 
-| GPUI Kit | ui2 | Source |
+| GPUI Kit | ui | Source |
 | --- | --- | --- |
 | `PieChart` (pie and donut) | `pie_chart(PieChartConfig)`, `PieSlice`, `pie_chart_hover_from_event` | `core/component_charts_special_pie.v` |
 | `RadarChart` | `radar_chart(RadarChartConfig)`, `RadarAxis`, `RadarSeries`, `radar_chart_hover_from_event` | `core/component_charts_special_radar.v` |
@@ -23,7 +23,7 @@ the appear:
 
 ```sh
 v run examples/gpui_charts/main.v
-v -d ui2_custom_rendering run examples/gpui_charts/main.v
+v -d ui_custom_rendering run examples/gpui_charts/main.v
 ```
 
 ## Conventions
@@ -53,7 +53,7 @@ v -d ui2_custom_rendering run examples/gpui_charts/main.v
   (GPUI Kit's chart text size) or 14 points. Text is measured with
   `measure_text_width`, so labels, legends, axis columns and tooltips are as wide
   as the running backend draws them.
-- **Hover.** ui2 hit-tests views by their frames, and hover reports only enter
+- **Hover.** ui hit-tests views by their frames, and hover reports only enter
   and leave, so each chart lays transparent hover targets over its data, drawn
   last: strips that follow a slice or a polygon (`special_chart_hit_strips`),
   bands for candles, strips along each ribbon (`sankey_link_hit_rects`) and
@@ -80,13 +80,13 @@ v -d ui2_custom_rendering run examples/gpui_charts/main.v
 ## Pie chart
 
 ```v
-pie := ui2.pie_chart(
+pie := ui.pie_chart(
 	id:             'browsers'
-	frame:          ui2.rect(16, 16, 400, 280)
+	frame:          ui.rect(16, 16, 400, 280)
 	slices:         [
-		ui2.PieSlice{ label: 'Chrome', value: 275 },
-		ui2.PieSlice{ label: 'Safari', value: 200 },
-		ui2.PieSlice{ label: 'Firefox', value: 187 },
+		ui.PieSlice{ label: 'Chrome', value: 275 },
+		ui.PieSlice{ label: 'Safari', value: 200 },
+		ui.PieSlice{ label: 'Firefox', value: 187 },
 	]
 	inner_ratio:    0.62 // a doughnut
 	pad_angle:      0.025
@@ -99,9 +99,9 @@ pie := ui2.pie_chart(
 )!
 
 // in on_event:
-if next := ui2.pie_chart_hover_from_event(pie_config, event) {
+if next := ui.pie_chart_hover_from_event(pie_config, event) {
 	app.hovered = next
-	ui2.refresh()
+	ui.refresh()
 }
 ```
 
@@ -128,17 +128,17 @@ The tooltip row is the slice's label and `value_text`, or its value and share
 ## Radar chart
 
 ```v
-radar := ui2.radar_chart(
+radar := ui.radar_chart(
 	id:           'skills'
-	frame:        ui2.rect(16, 16, 380, 280)
-	axes:         ['Design', 'Frontend', 'Backend', 'Testing'].map(ui2.RadarAxis{ label: it })
+	frame:        ui.rect(16, 16, 380, 280)
+	axes:         ['Design', 'Frontend', 'Backend', 'Testing'].map(ui.RadarAxis{ label: it })
 	series:       [
-		ui2.RadarSeries{ name: 'Alice', values: [82.0, 94, 58, 70] },
-		ui2.RadarSeries{ name: 'Bob', values: [52.0, 68, 92, 78] },
+		ui.RadarSeries{ name: 'Alice', values: [82.0, 94, 58, 70] },
+		ui.RadarSeries{ name: 'Bob', values: [52.0, 68, 92, 78] },
 	]
 	max_value:    100
 	level_labels: true
-	hover:        app.radar // ui2.RadarChartHover{axis, series}
+	hover:        app.radar // ui.RadarChartHover{axis, series}
 	theme:        theme
 )!
 ```
@@ -158,10 +158,10 @@ radar := ui2.radar_chart(
 ## Candlestick chart
 
 ```v
-chart := ui2.candlestick_chart(
+chart := ui.candlestick_chart(
 	id:              'acme'
-	frame:           ui2.rect(16, 16, 680, 400)
-	candles:         app.candles // []ui2.Candle{label, open, high, low, close, volume}
+	frame:           ui.rect(16, 16, 680, 400)
+	candles:         app.candles // []ui.Candle{label, open, high, low, close, volume}
 	volume:          true
 	moving_averages: [5, 20]
 	hovered:         app.candle
@@ -187,19 +187,19 @@ positions (`candlestick_center`) and the price scale (`price_y`).
 ## Sankey chart
 
 ```v
-flow := ui2.sankey_chart(
+flow := ui.sankey_chart(
 	id:     'energy'
-	frame:  ui2.rect(16, 16, 480, 400)
-	nodes:  ['Coal', 'Gas', 'Electricity', 'Homes', 'Losses'].map(ui2.SankeyNode{ label: it })
+	frame:  ui.rect(16, 16, 480, 400)
+	nodes:  ['Coal', 'Gas', 'Electricity', 'Homes', 'Losses'].map(ui.SankeyNode{ label: it })
 	links:  [
-		ui2.SankeyLink{ source: 'Coal', target: 'Electricity', value: 60 },
-		ui2.SankeyLink{ source: 'Gas', target: 'Electricity', value: 110 },
-		ui2.SankeyLink{ source: 'Gas', target: 'Homes', value: 140 },
-		ui2.SankeyLink{ source: 'Electricity', target: 'Homes', value: 100 },
-		ui2.SankeyLink{ source: 'Electricity', target: 'Losses', value: 70 },
+		ui.SankeyLink{ source: 'Coal', target: 'Electricity', value: 60 },
+		ui.SankeyLink{ source: 'Gas', target: 'Electricity', value: 110 },
+		ui.SankeyLink{ source: 'Gas', target: 'Homes', value: 140 },
+		ui.SankeyLink{ source: 'Electricity', target: 'Homes', value: 100 },
+		ui.SankeyLink{ source: 'Electricity', target: 'Losses', value: 70 },
 	]
 	unit:   'TWh'
-	hover:  app.flow // ui2.SankeyChartHover{node, link}
+	hover:  app.flow // ui.SankeyChartHover{node, link}
 	theme:  theme
 )!
 ```
@@ -263,12 +263,12 @@ Omitted, with the reason:
 
 - **Closures** (`value`, `label`, `color`, `tooltip_title`, `tooltip_value`,
   `tooltip_value_color`, `inner_radius_fn`, `outer_radius_fn`, sankey `labels`).
-  ui2 configs are data: each datum carries its label, color and `value_text`, and
+  ui configs are data: each datum carries its label, color and `value_text`, and
   the application formats values before building.
 - **Element labels and `tooltip_content`** (custom elements around a radar or in
   a tooltip). A chart lays out text it measures; arbitrary elements would need a
-  layout pass ui2 does not have. Rows and titles cover the documented cases.
-- **A tooltip following the pointer.** ui2 hover reports only where the pointer
+  layout pass ui does not have. Rows and titles cover the documented cases.
+- **A tooltip following the pointer.** ui hover reports only where the pointer
   entered, so the tooltip is anchored to the datum and flips away from the
   chart's edges.
 - **Springs.** The hover glides are eased tweens on the animation system, which
@@ -309,5 +309,5 @@ easeOutQuart appear) and the behaviors follow its documentation and constants.
 
 ```sh
 v test core/component_charts_special_test.v
-v -d ui2_custom_rendering test core/component_charts_special_test.v
+v -d ui_custom_rendering test core/component_charts_special_test.v
 ```

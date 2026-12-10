@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const nested_scrollview_width = 620
 const nested_scrollview_height = 400
@@ -34,7 +34,7 @@ fn initial_nested_scrollview() NestedScrollviewDemo {
 }
 
 fn main() {
-	ui2.run_vml[NestedScrollviewDemo](
+	ui.run_vml[NestedScrollviewDemo](
 		source: nested_scrollview_vml_source
 		model:  initial_nested_scrollview()
 		title:  'Nested Scrollviews'

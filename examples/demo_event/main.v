@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const demo_event_width = 680
 const demo_event_height = 500
@@ -57,27 +57,27 @@ fn (mut app DemoEvent) record_key(key string) {
 	app.append_history(app.last_event)
 }
 
-fn build_demo_event_screen() ui2.Element {
+fn build_demo_event_screen() ui.Element {
 	state := unsafe { demo_event_state }
-	return ui2.element_from_vml_model(demo_event_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(demo_event_vml_source, *state, ui.bounds()) or {
 		eprintln('event-demo VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
 fn handle_demo_event(event string) {
 	mut state := unsafe { demo_event_state }
 	state.record_event(event)
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn handle_demo_key(key string) {
 	mut state := unsafe { demo_event_state }
 	state.record_key(key)
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
-	ui2.on_key(handle_demo_key)
-	ui2.run_window('Event Inspector', demo_event_width, demo_event_height, build_demo_event_screen, handle_demo_event)
+	ui.on_key(handle_demo_key)
+	ui.run_window('Event Inspector', demo_event_width, demo_event_height, build_demo_event_screen, handle_demo_event)
 }

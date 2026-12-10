@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // A Markdown parser for TextView: CommonMark's block structure (paragraphs,
 // ATX and setext headings, block quotes with lazy continuation, bullet and

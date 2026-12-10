@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_pc_specs_element(element ui2.Element, id string) ?ui2.Element {
+fn find_pc_specs_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -55,10 +55,10 @@ fn test_pc_specs_vml_builds_table_rows() {
 	app := PcSpecsDemo{
 		rows: collect_rows()
 	}
-	root := ui2.element_from_vml_model(pc_specs_vml_source, app, ui2.rect(0, 0, pc_specs_width, pc_specs_height)) or {
+	root := ui.element_from_vml_model(pc_specs_vml_source, app, ui.rect(0, 0, pc_specs_width, pc_specs_height)) or {
 		panic(err)
 	}
-	ui2.validate_element_tree(root) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	table := find_pc_specs_element(root, 'table') or { panic('missing table') }
 	// one header row plus one keyed row per spec entry
 	assert table.children.len == 1 + app.rows.len

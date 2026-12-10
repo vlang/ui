@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Includes number-input stepping cases adapted from GPUI Kit (Longbridge,
 // copyright 2024 - 2026); the other tests are new. See third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 

@@ -1,5 +1,5 @@
 // Rendering of the sidebar (see component_sidebar.v) and its collapse toggle.
-module ui2
+module ui
 
 import math
 

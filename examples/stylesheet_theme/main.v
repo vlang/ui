@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 // A variable-driven theme studio: accents times modes, all from one sheet.
 // The sheet declares every color as a variable; the app only swaps variable
@@ -83,13 +83,13 @@ mut:
 	notify     bool
 	count      int
 	status     string = 'Pick an accent and a mode.'
-	base_sheet ui2.Stylesheet
+	base_sheet ui.Stylesheet
 }
 
 const theme_state = &ThemeDemo{}
 
-fn hoverable(el ui2.Element) ui2.Element {
-	return ui2.Element{
+fn hoverable(el ui.Element) ui.Element {
+	return ui.Element{
 		...el
 		hoverable: true
 	}
@@ -100,7 +100,7 @@ fn theme_apply_sheet(state &ThemeDemo) {
 	mut vars := state.base_sheet.variables.clone()
 	vars['@accent'] = pair[0]
 	vars['@accent-hover'] = pair[1]
-	ui2.set_global_stylesheet(ui2.Stylesheet{
+	ui.set_global_stylesheet(ui.Stylesheet{
 		...state.base_sheet
 		variables: vars
 	})
@@ -109,25 +109,25 @@ fn theme_apply_sheet(state &ThemeDemo) {
 fn theme_apply_mode(state &ThemeDemo) {
 	match state.mode {
 		'Light' {
-			ui2.set_stylesheet_dark(false)
+			ui.set_stylesheet_dark(false)
 		}
 		'Dark' {
-			ui2.set_stylesheet_dark(true)
+			ui.set_stylesheet_dark(true)
 		}
 		else {
-			ui2.set_stylesheet_follow_system(true)
+			ui.set_stylesheet_follow_system(true)
 		}
 	}
 }
 
-fn build_theme_screen() ui2.Element {
+fn build_theme_screen() ui.Element {
 	state := unsafe { theme_state }
-	screen_bg := if ui2.stylesheet_dark_mode() { u32(0x10151f) } else { u32(0xf4f6f8) }
+	screen_bg := if ui.stylesheet_dark_mode() { u32(0x10151f) } else { u32(0xf4f6f8) }
 	mut children := [
-		ui2.with_classes(ui2.label('title', 'Theme Studio', ui2.rect(24, 16, 500, 28),
-			ui2.TextStyle{}), 'title'),
-		ui2.with_classes(ui2.label('sub', 'Accents times modes from one variable sheet',
-			ui2.rect(24, 46, 500, 18), ui2.TextStyle{}), 'sub'),
+		ui.with_classes(ui.label('title', 'Theme Studio', ui.rect(24, 16, 500, 28),
+			ui.TextStyle{}), 'title'),
+		ui.with_classes(ui.label('sub', 'Accents times modes from one variable sheet',
+			ui.rect(24, 46, 500, 18), ui.TextStyle{}), 'sub'),
 	]
 	mut x := 24.0
 	for name in ['Blue', 'Teal', 'Rose', 'Amber'] {
@@ -135,8 +135,8 @@ fn build_theme_screen() ui2.Element {
 		if state.accent == name {
 			classes << 'picked'
 		}
-		children << hoverable(ui2.with_classes(ui2.button('acc_${name}', name, ui2.rect(x,
-			84, 130, 36), ui2.BoxStyle{}, ui2.TextStyle{}), ...classes))
+		children << hoverable(ui.with_classes(ui.button('acc_${name}', name, ui.rect(x,
+			84, 130, 36), ui.BoxStyle{}, ui.TextStyle{}), ...classes))
 		x += 142.0
 	}
 	for index, name in ['Light', 'Dark', 'System'] {
@@ -144,32 +144,32 @@ fn build_theme_screen() ui2.Element {
 		if state.mode == name {
 			classes << 'picked'
 		}
-		children << hoverable(ui2.with_classes(ui2.button('mode_${name}', name,
-			ui2.rect(24.0 + f64(index) * 142.0, 132, 130, 36), ui2.BoxStyle{},
-			ui2.TextStyle{}), ...classes))
+		children << hoverable(ui.with_classes(ui.button('mode_${name}', name,
+			ui.rect(24.0 + f64(index) * 142.0, 132, 130, 36), ui.BoxStyle{},
+			ui.TextStyle{}), ...classes))
 	}
-	children << ui2.view('hero', ui2.rect(24, 182, 592, 90), ui2.BoxStyle{}, [
-		ui2.label('hero_t', '${state.accent} / ${state.mode}', ui2.rect(16, 14, 400,
-			26), ui2.TextStyle{ color: 0xffffff, size: 16, bold: true }),
-		ui2.label('hero_n', 'The hero gradient follows @accent through the sheet.',
-			ui2.rect(16, 44, 560, 20), ui2.TextStyle{ color: 0xe0e7ff, size: 13 }),
+	children << ui.view('hero', ui.rect(24, 182, 592, 90), ui.BoxStyle{}, [
+		ui.label('hero_t', '${state.accent} / ${state.mode}', ui.rect(16, 14, 400,
+			26), ui.TextStyle{ color: 0xffffff, size: 16, bold: true }),
+		ui.label('hero_n', 'The hero gradient follows @accent through the sheet.',
+			ui.rect(16, 44, 560, 20), ui.TextStyle{ color: 0xe0e7ff, size: 13 }),
 	])
-	children << ui2.view('preview', ui2.rect(24, 284, 592, 150), ui2.BoxStyle{}, [
-		ui2.with_classes(ui2.label('p_t', 'Preview', ui2.rect(16, 12, 400, 24),
-			ui2.TextStyle{}), 'preview-title'),
-		hoverable(ui2.button('inc', 'Count: ${state.count}', ui2.rect(16, 44, 180, 36),
-			ui2.BoxStyle{}, ui2.TextStyle{})),
-		ui2.Element{
-			...ui2.button('never', 'Disabled', ui2.rect(208, 44, 140, 36), ui2.BoxStyle{},
-				ui2.TextStyle{})
+	children << ui.view('preview', ui.rect(24, 284, 592, 150), ui.BoxStyle{}, [
+		ui.with_classes(ui.label('p_t', 'Preview', ui.rect(16, 12, 400, 24),
+			ui.TextStyle{}), 'preview-title'),
+		hoverable(ui.button('inc', 'Count: ${state.count}', ui.rect(16, 44, 180, 36),
+			ui.BoxStyle{}, ui.TextStyle{})),
+		ui.Element{
+			...ui.button('never', 'Disabled', ui.rect(208, 44, 140, 36), ui.BoxStyle{},
+				ui.TextStyle{})
 			enabled: false
 		},
-		ui2.checkbox('notify', 'Accent checkbox', state.notify, ui2.rect(16, 92, 300,
-			24), ui2.TextStyle{}),
+		ui.checkbox('notify', 'Accent checkbox', state.notify, ui.rect(16, 92, 300,
+			24), ui.TextStyle{}),
 	])
-	children << ui2.with_classes(ui2.label('status', state.status, ui2.rect(24, 446, 592,
-		22), ui2.TextStyle{}), 'check-note')
-	return ui2.screen(screen_bg, children)
+	children << ui.with_classes(ui.label('status', state.status, ui.rect(24, 446, 592,
+		22), ui.TextStyle{}), 'check-note')
+	return ui.screen(screen_bg, children)
 }
 
 fn handle_theme_event(event string) {
@@ -198,13 +198,13 @@ fn handle_theme_event(event string) {
 			}
 		}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
-	base := ui2.parse_stylesheet(theme_sheet) or { panic(err) }
+	base := ui.parse_stylesheet(theme_sheet) or { panic(err) }
 	mut state := unsafe { theme_state }
 	state.base_sheet = base
 	theme_apply_sheet(state)
-	ui2.run_window('Theme Studio', 640, 500, build_theme_screen, handle_theme_event)
+	ui.run_window('Theme Studio', 640, 500, build_theme_screen, handle_theme_event)
 }

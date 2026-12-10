@@ -1,5 +1,5 @@
 @[has_globals]
-module ui2
+module ui
 
 // MeasureTextFn reports how wide a label must be to show `text` on one line in
 // `style`, as the backend that draws it lays the text out.

@@ -1,8 +1,8 @@
-module ui2
+module ui
 
 // Predefined per-platform designs for the stylesheet engine.
 //
-// Two looks ship with ui2: `glass` (frosted surfaces for macOS and iOS) and
+// Two looks ship with ui: `glass` (frosted surfaces for macOS and iOS) and
 // `material` (Material-3-like solid surfaces with elevation for Android).
 // Pick one explicitly to use it on every platform, or use `auto` to gate
 // each look behind `@media (platform: ...)` so the running OS decides and
@@ -10,10 +10,10 @@ module ui2
 //
 // ```v
 // // Same frosted cards on all five backends:
-// sheet := ui2.with_platform_design(my_sheet, .glass)!
+// sheet := ui.with_platform_design(my_sheet, .glass)!
 //
 // // macOS/iOS get glass, Android gets material, the rest stay neutral:
-// ui2.set_global_stylesheet(ui2.with_platform_design(my_sheet, .auto)!)
+// ui.set_global_stylesheet(ui.with_platform_design(my_sheet, .auto)!)
 // ```
 //
 // Presets only use properties the cascade applies (background, color,

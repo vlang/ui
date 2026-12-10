@@ -15,10 +15,10 @@ feedback survey with a conditional follow-up, a limited multi-select, "other"
 answers, a validated free-text question, progress, a summary after submit, a
 one-page layout, the same questionnaire in a dialog, and a light/dark toggle.
 
-## How it maps onto ui2
+## How it maps onto ui
 
 Upstream's `QuestionnaireState` is an entity that owns answers, focus and a
-confirm timer and emits `QuestionnaireEvent`s to subscribers. ui2 components
+confirm timer and emits `QuestionnaireEvent`s to subscribers. ui components
 are controlled, so here:
 
 - the **schema** is a plain `[]QuestionnaireItem` the application rebuilds every
@@ -33,37 +33,37 @@ are controlled, so here:
   drawn (another step's choices, hidden actions), disabled choices and no-ops.
 
 ```v
-fn feedback_config(app &App) ui2.QuestionnaireConfig {
-	return ui2.QuestionnaireConfig{
+fn feedback_config(app &App) ui.QuestionnaireConfig {
+	return ui.QuestionnaireConfig{
 		id:        'feedback'
-		frame:     ui2.rect(24, 24, 560, 520)
+		frame:     ui.rect(24, 24, 560, 520)
 		items:     feedback_items()
-		state:     app.qs // from ui2.questionnaire_initial_state(feedback_items())!
+		state:     app.qs // from ui.questionnaire_initial_state(feedback_items())!
 		shortcuts: .numbers
-		theme:     ui2.component_theme(app.dark)
+		theme:     ui.component_theme(app.dark)
 	}
 }
 
 // build:
-ui2.questionnaire(feedback_config(app)) or { panic(err) }
+ui.questionnaire(feedback_config(app)) or { panic(err) }
 
 // on_event:
 cfg := feedback_config(app)
-if _ := ui2.questionnaire_input_item(cfg, action) {
-	if update := ui2.questionnaire_update_from_text(cfg, action, ui2.text(action)) {
+if _ := ui.questionnaire_input_item(cfg, action) {
+	if update := ui.questionnaire_update_from_text(cfg, action, ui.text(action)) {
 		app.apply(update)
 	}
-} else if update := ui2.questionnaire_update_from_action(cfg, action) {
+} else if update := ui.questionnaire_update_from_action(cfg, action) {
 	app.apply(update)
 }
 
 // on_key_event:
-if update := ui2.questionnaire_update_from_key(cfg, event, ui2.focused_id()) {
-	ui2.consume_key()
+if update := ui.questionnaire_update_from_key(cfg, event, ui.focused_id()) {
+	ui.consume_key()
 	app.apply(update)
 }
 
-fn (mut app App) apply(update ui2.QuestionnaireUpdate) {
+fn (mut app App) apply(update ui.QuestionnaireUpdate) {
 	app.qs = update.state
 	for event in update.events {
 		// .current_item_changed, .answer_changed, .invalid, .completed, .submit
@@ -72,10 +72,10 @@ fn (mut app App) apply(update ui2.QuestionnaireUpdate) {
 		// send answers.items (name, status, answer) to the server
 	}
 	if update.confirm_later {
-		ui2.cancel_timer(app.timer)
-		app.timer = ui2.after(ui2.questionnaire_confirm_delay, fn () {
+		ui.cancel_timer(app.timer)
+		app.timer = ui.after(ui.questionnaire_confirm_delay, fn () {
 			mut a := unsafe { the_app }
-			if next := ui2.questionnaire_confirm_pending(feedback_config(a)) {
+			if next := ui.questionnaire_confirm_pending(feedback_config(a)) {
 				a.apply(next)
 			}
 		})
@@ -83,7 +83,7 @@ fn (mut app App) apply(update ui2.QuestionnaireUpdate) {
 	if update.focus.len > 0 {
 		// focus once the rebuilt tree is on screen
 		id := update.focus
-		ui2.after(0.05, fn [id] () { ui2.focus(id) })
+		ui.after(0.05, fn [id] () { ui.focus(id) })
 	}
 }
 ```
@@ -92,28 +92,28 @@ fn (mut app App) apply(update ui2.QuestionnaireUpdate) {
 
 ```v
 items := [
-	ui2.QuestionnaireItem{
+	ui.QuestionnaireItem{
 		name:     'satisfaction'
 		title:    'How satisfied are you?'
 		required: true
-		choices:  [ui2.QuestionnaireChoice{ value: 'happy', label: 'Happy' },
-			ui2.QuestionnaireChoice{ value: 'meh', label: 'Meh', description: 'Could be better.' }]
+		choices:  [ui.QuestionnaireChoice{ value: 'happy', label: 'Happy' },
+			ui.QuestionnaireChoice{ value: 'meh', label: 'Meh', description: 'Could be better.' }]
 	},
-	ui2.QuestionnaireItem{
+	ui.QuestionnaireItem{
 		name:        'problems'
 		title:       'What got in the way?'
 		multiple:    true
 		max_choices: 2 // min_choices too
-		visible_if:  ui2.questionnaire_when_chosen('satisfaction', ['meh'])
-		choices:     [ui2.QuestionnaireChoice{ label: 'Slow sync' }, ui2.QuestionnaireChoice{ label: 'Price' }]
-		input:       ui2.QuestionnaireInput{ label: 'Something else', placeholder: 'Something else…' }
+		visible_if:  ui.questionnaire_when_chosen('satisfaction', ['meh'])
+		choices:     [ui.QuestionnaireChoice{ label: 'Slow sync' }, ui.QuestionnaireChoice{ label: 'Price' }]
+		input:       ui.QuestionnaireInput{ label: 'Something else', placeholder: 'Something else…' }
 	},
-	ui2.QuestionnaireItem{
+	ui.QuestionnaireItem{
 		name:      'improve'
 		title:     'What should we improve?'
 		required:  true
-		input:     ui2.QuestionnaireInput{ label: 'Improvement', multiline: true, lines: 4 }
-		validator: fn (c ui2.QuestionnaireValidationContext) ! {
+		input:     ui.QuestionnaireInput{ label: 'Improvement', multiline: true, lines: 4 }
+		validator: fn (c ui.QuestionnaireValidationContext) ! {
 			if c.answer.freeform.len < 20 { return error('At least 20 characters, please.') }
 		}
 	},
@@ -219,7 +219,7 @@ person works on becomes current, and Submit records unanswered optional items as
 skipped. When the items are taller than the room between the progress line and
 the actions they scroll; `questionnaire_scroll_id` and
 `questionnaire_item_rect` let the application scroll an item into view with
-`ui2.scroll_to_rect` (the example does after a failed Submit on a page).
+`ui.scroll_to_rect` (the example does after a failed Submit on a page).
 
 Commands: `questionnaire_previous`, `questionnaire_next`, `questionnaire_skip`,
 `questionnaire_submit`, `questionnaire_confirm` (Next or Submit),
@@ -237,7 +237,7 @@ the frame suits every step.
 
 ## Keyboard
 
-`questionnaire_update_from_key(config, event, ui2.focused_id())`:
+`questionnaire_update_from_key(config, event, ui.focused_id())`:
 
 | Key | Effect |
 | --- | --- |
@@ -262,17 +262,17 @@ size it with `questionnaire_natural_height`, and put its actions in the dialog
 footer next to the application's Cancel:
 
 ```v
-questions := ui2.QuestionnaireConfig{ ...cfg, frame: ui2.rect(0, 0, width, height), show_actions: false }
-mut buttons := [ui2.DialogButton{ id: 'cancel', text: 'Cancel', role: .cancel }]
-buttons << ui2.questionnaire_dialog_buttons(questions)
-dialog := ui2.DialogConfig{
+questions := ui.QuestionnaireConfig{ ...cfg, frame: ui.rect(0, 0, width, height), show_actions: false }
+mut buttons := [ui.DialogButton{ id: 'cancel', text: 'Cancel', role: .cancel }]
+buttons << ui.questionnaire_dialog_buttons(questions)
+dialog := ui.DialogConfig{
 	...
-	children:       [ui2.questionnaire(questions)!]
+	children:       [ui.questionnaire(questions)!]
 	content_height: questions.frame.height
 	buttons:        buttons
 }
-// events: ui2.dialog_event_from_action(dialog, action) -> dismisses(), or
-//         ui2.questionnaire_update_from_dialog(questions, event)
+// events: ui.dialog_event_from_action(dialog, action) -> dismisses(), or
+//         ui.questionnaire_update_from_dialog(questions, event)
 ```
 
 Next and Submit are confirm buttons, so the dialog's Enter runs them. Close the
@@ -313,10 +313,10 @@ Omitted, with reasons:
 
 - **Compound parts and style seams** (`QuestionnaireTitle`, `render_indicator`,
   `indicator_style`, custom choice children, `QuestionnaireChoiceDescription`).
-  ui2 builds elements from config values; the builder draws the default
+  ui builds elements from config values; the builder draws the default
   composition. A custom skin can be drawn by the application from the readers
   and emit the same action ids, which the decoders accept.
-- **Focus handles.** ui2 has no focus API for views, so only the freeform field
+- **Focus handles.** ui has no focus API for views, so only the freeform field
   is focused (`QuestionnaireUpdate.focus`); keyboard movement among choices is a
   drawn highlight. Up from an empty focused field back to the choices is not
   available, since a component cannot take focus away from a native field.
@@ -325,6 +325,6 @@ Omitted, with reasons:
 - **`Size::XSmall` and custom sizes.** `ComponentSize` has three presets.
 - **Hover styling of cards.** It would need hover state round-tripped through
   the application for every card; the pointer cursor marks them instead.
-- **A placeholder in multiline inputs.** ui2's text area has none.
+- **A placeholder in multiline inputs.** ui's text area has none.
 - **`aria-invalid`.** Not exposed upstream either; the error alert and colors
   carry the invalid state.

@@ -1,5 +1,5 @@
 @[has_globals]
-module ui2
+module ui
 
 // P2 window wiring: one process-wide global sheet plus the per-frame glue.
 //

@@ -1,8 +1,8 @@
-module ui2
+module ui
 
 import math
 
-// tooltip_popup is GPUI Kit's managed Tooltip next to ui2's with_tooltip, which
+// tooltip_popup is GPUI Kit's managed Tooltip next to ui's with_tooltip, which
 // keeps the platform's own hover text. tooltip_popup draws a themed surface the
 // application places like a popover: text that wraps, a keyboard shortcut,
 // a title and description with an icon, or any elements, on any side of its
@@ -282,7 +282,7 @@ pub:
 	id     string
 	open   bool
 	anchor Rect // The trigger, in window coordinates.
-	window Rect // Pass ui2.bounds().
+	window Rect // Pass ui.bounds().
 	// text is the tooltip's message; it wraps at max_width.
 	text string
 	// shortcut is a key binding shown after the text the way the platform writes

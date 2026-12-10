@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_clipping_element(element ui2.Element, id string) ?ui2.Element {
+fn find_clipping_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -45,9 +45,9 @@ fn test_nested_clipping_toggles_single_boxes_and_whole_quadrants() {
 fn test_nested_clipping_vml_swaps_a_scroll_viewport_for_the_spilling_bars() {
 	mut app := nested_clipping_demo()
 	app.toggle_box(1)
-	frame := ui2.rect(0, 0, nested_clipping_width, nested_clipping_height)
-	root := ui2.element_from_vml_model(nested_clipping_vml_source, app, frame) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	frame := ui.rect(0, 0, nested_clipping_width, nested_clipping_height)
+	root := ui.element_from_vml_model(nested_clipping_vml_source, app, frame) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	stage := find_clipping_element(root, 'stage') or { panic('missing stage') }
 	assert stage.children.len == 16
 	first := stage.children[0]

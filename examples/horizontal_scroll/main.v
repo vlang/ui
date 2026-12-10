@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const columns_window_width = 720
 const columns_window_height = 440
@@ -64,15 +64,15 @@ fn (mut browser ColumnBrowser) open(column int, row int) {
 	browser.selected << row
 }
 
-fn column_rows(browser &ColumnBrowser, column int) []ui2.Element {
+fn column_rows(browser &ColumnBrowser, column int) []ui.Element {
 	parent := if column == 0 { 0 } else { browser.selected[column - 1] }
-	mut rows := []ui2.Element{}
+	mut rows := []ui.Element{}
 	for row, name in folder_names(column, parent) {
 		chosen := column < browser.selected.len && browser.selected[column] == row
-		rows << ui2.button('open:${column}:${row}', name, ui2.rect(0, row * columns_row_height,
-			columns_column_width - 1, columns_row_height), ui2.BoxStyle{
+		rows << ui.button('open:${column}:${row}', name, ui.rect(0, row * columns_row_height,
+			columns_column_width - 1, columns_row_height), ui.BoxStyle{
 			bg: if chosen { u32(0x2563eb) } else { u32(0xffffff) }
-		}, ui2.TextStyle{
+		}, ui.TextStyle{
 			color: if chosen { u32(0xffffff) } else { u32(0x1e293b) }
 			size:  13
 			align: .center
@@ -81,53 +81,53 @@ fn column_rows(browser &ColumnBrowser, column int) []ui2.Element {
 	return rows
 }
 
-fn browser_screen(browser &ColumnBrowser, bounds ui2.Rect) ui2.Element {
+fn browser_screen(browser &ColumnBrowser, bounds ui.Rect) ui.Element {
 	pane_height := bounds.height - columns_toolbar_height
-	mut columns := []ui2.Element{}
+	mut columns := []ui.Element{}
 	for column in 0 .. browser.column_count() {
 		x := f64(column * columns_column_width)
 		// Each column scrolls its own rows; the strip they sit in scrolls sideways.
-		columns << ui2.scroll('column_${column}', ui2.rect(x, 0, columns_column_width - 1,
+		columns << ui.scroll('column_${column}', ui.rect(x, 0, columns_column_width - 1,
 			pane_height), 0xffffff, column_rows(browser, column))
-		columns << ui2.view('', ui2.rect(x + columns_column_width - 1, 0, 1, pane_height),
-			ui2.BoxStyle{
+		columns << ui.view('', ui.rect(x + columns_column_width - 1, 0, 1, pane_height),
+			ui.BoxStyle{
 				bg: 0xe2e8f0
 			}, [])
 	}
-	button_box := ui2.BoxStyle{
+	button_box := ui.BoxStyle{
 		bg:     0xe2e8f0
 		radius: 6
 	}
-	button_text := ui2.TextStyle{
+	button_text := ui.TextStyle{
 		color: 0x1e293b
 		size:  13
 		align: .center
 	}
-	return ui2.screen(0xf8fafc, [
-		ui2.button('first', 'First', ui2.rect(12, 10, 64, 28), button_box, button_text),
-		ui2.button('last', 'Last', ui2.rect(84, 10, 64, 28), button_box, button_text),
-		ui2.label('path', browser.path(), ui2.rect(164, 0, bounds.width - 176, columns_toolbar_height),
-			ui2.TextStyle{
+	return ui.screen(0xf8fafc, [
+		ui.button('first', 'First', ui.rect(12, 10, 64, 28), button_box, button_text),
+		ui.button('last', 'Last', ui.rect(84, 10, 64, 28), button_box, button_text),
+		ui.label('path', browser.path(), ui.rect(164, 0, bounds.width - 176, columns_toolbar_height),
+			ui.TextStyle{
 				color: 0x475569
 				size:  13
 			}),
-		ui2.scroll_with_mode('columns', ui2.rect(0, columns_toolbar_height, bounds.width,
+		ui.scroll_with_mode('columns', ui.rect(0, columns_toolbar_height, bounds.width,
 			pane_height), 0xffffff, .horizontal_only, columns),
 	])
 }
 
-fn build_browser() ui2.Element {
-	return browser_screen(column_browser, ui2.bounds())
+fn build_browser() ui.Element {
+	return browser_screen(column_browser, ui.bounds())
 }
 
 fn handle_browser_event(event string) {
 	mut browser := unsafe { column_browser }
 	match event {
 		'first' {
-			ui2.scroll_to_horizontal_offset('columns', 0)
+			ui.scroll_to_horizontal_offset('columns', 0)
 		}
 		'last' {
-			ui2.scroll_to_horizontal_offset('columns', browser.content_width())
+			ui.scroll_to_horizontal_offset('columns', browser.content_width())
 		}
 		else {
 			if !event.starts_with('open:') {
@@ -137,15 +137,15 @@ fn handle_browser_event(event string) {
 			browser.open(parts[1].int(), parts[2].int())
 			// The column just opened lies past the old end of the strip, so ask for
 			// the far end once the tree has it.
-			ui2.refresh()
-			ui2.scroll_to_horizontal_offset('columns', browser.content_width())
+			ui.refresh()
+			ui.scroll_to_horizontal_offset('columns', browser.content_width())
 		}
 	}
 }
 
 fn main() {
 	// Asked before the window exists: the strip opens on its deepest column.
-	ui2.scroll_to_horizontal_offset('columns', column_browser.content_width())
-	ui2.run_window('Horizontal Scroll', columns_window_width, columns_window_height, build_browser,
+	ui.scroll_to_horizontal_offset('columns', column_browser.content_width())
+	ui.run_window('Horizontal Scroll', columns_window_width, columns_window_height, build_browser,
 		handle_browser_event)
 }

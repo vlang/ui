@@ -2,9 +2,9 @@
 // The window's menu bar and the notification area icon. Both are built from
 // the declaration in one go rather than reconciled: a menu is small, and
 // rebuilding it is what keeps the declared rows and the HMENU in step.
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 
 fn C.ui2_win_menubar_create() voidptr
 

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Reading diffs: unified and Git patches (several files, renames and copies,
 // modes, binary markers, `\ No newline at end of file`, quoted paths, the

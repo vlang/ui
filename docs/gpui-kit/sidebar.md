@@ -40,48 +40,48 @@ the footer, the items' ⋯ buttons and a rail flyout, and a light/dark toggle.
 ## Sidebar
 
 ```v
-fn nav_config(m &Model) ui2.SidebarConfig {
-	win := ui2.bounds()
-	collapsed := ui2.sidebar_auto_collapsed(win.width, ui2.sidebar_breakpoint, m.collapsed)
-	return ui2.SidebarConfig{
+fn nav_config(m &Model) ui.SidebarConfig {
+	win := ui.bounds()
+	collapsed := ui.sidebar_auto_collapsed(win.width, ui.sidebar_breakpoint, m.collapsed)
+	return ui.SidebarConfig{
 		id:        'nav'
-		frame:     ui2.rect(0, 0, ui2.sidebar_width(260, collapsed, .icon, .medium), win.height)
+		frame:     ui.rect(0, 0, ui.sidebar_width(260, collapsed, .icon, .medium), win.height)
 		collapsed: collapsed
-		header:    ui2.SidebarHeader{
+		header:    ui.SidebarHeader{
 			title:    'Acme Inc'
 			subtitle: 'Enterprise'
 			icon:     'bolt'  // a symbol on a primary-colored tile
 			menu:     true    // a button: emits sidebar_header_action('nav')
 		}
 		groups:    [
-			ui2.SidebarGroup{
+			ui.SidebarGroup{
 				label: 'Platform'
 				items: [
-					ui2.SidebarItem{ id: 'dashboard', label: 'Dashboard', icon: 'house' },
-					ui2.SidebarItem{ id: 'inbox', label: 'Inbox', icon: 'tray', badge: '12' },
-					ui2.SidebarItem{
+					ui.SidebarItem{ id: 'dashboard', label: 'Dashboard', icon: 'house' },
+					ui.SidebarItem{ id: 'inbox', label: 'Inbox', icon: 'tray', badge: '12' },
+					ui.SidebarItem{
 						id:       'projects'
 						label:    'Projects'
 						icon:     'folder'
 						more:     true // a ⋯ button for the item's actions
 						children: [
-							ui2.SidebarItem{ id: 'web', label: 'Web App' },
-							ui2.SidebarItem{ id: 'mobile', label: 'Mobile App' },
+							ui.SidebarItem{ id: 'web', label: 'Web App' },
+							ui.SidebarItem{ id: 'mobile', label: 'Mobile App' },
 						]
 					},
-					ui2.SidebarItem{ id: 'analytics', label: 'Analytics', icon: 'chart.bar', dot: true, badge_tone: .danger },
-					ui2.SidebarItem{ id: 'team', label: 'Team', icon: 'person.2', suffix: '1,234' },
-					ui2.SidebarItem{ id: 'archive', label: 'Archive', icon: 'tray', enabled: false },
+					ui.SidebarItem{ id: 'analytics', label: 'Analytics', icon: 'chart.bar', dot: true, badge_tone: .danger },
+					ui.SidebarItem{ id: 'team', label: 'Team', icon: 'person.2', suffix: '1,234' },
+					ui.SidebarItem{ id: 'archive', label: 'Archive', icon: 'tray', enabled: false },
 				]
 			},
-			ui2.SidebarGroup{
+			ui.SidebarGroup{
 				id:          'settings' // collapsible groups need an id
 				label:       'Settings'
 				collapsible: true
 				items:       [...]
 			},
 		]
-		footer:    ui2.SidebarFooter{
+		footer:    ui.SidebarFooter{
 			title:    'Ada Lovelace'
 			subtitle: 'ada@acme.dev'
 			avatar:   'Ada Lovelace'
@@ -89,15 +89,15 @@ fn nav_config(m &Model) ui2.SidebarConfig {
 		}
 		state:     m.nav
 		offset:    m.nav_offset
-		theme:     ui2.component_theme(m.dark)
+		theme:     ui.component_theme(m.dark)
 	}
 }
 
 // build:
-ui2.sidebar(nav_config(m))!
+ui.sidebar(nav_config(m))!
 
 // on_event:
-if step := ui2.sidebar_update(nav_config(m), event) {
+if step := ui.sidebar_update(nav_config(m), event) {
 	m.nav = step.state
 	match step.event {
 		.activate { navigate(step.item.id) }
@@ -117,8 +117,8 @@ if step := ui2.sidebar_update(nav_config(m), event) {
 }
 
 // on_scroll: anchors and sidebar_reveal_offset need the groups' scroll position.
-if id == ui2.sidebar_scroll_id('nav') {
-	m.nav_offset = ui2.scroll_offset(id)
+if id == ui.sidebar_scroll_id('nav') {
+	m.nav_offset = ui.scroll_offset(id)
 }
 ```
 
@@ -235,16 +235,16 @@ expands every item above it. It rejects unknown and disabled items.
 ### Keyboard
 
 ```v
-fn on_key(event ui2.KeyEvent) {
-	if step := ui2.sidebar_key(nav_config(m), event) {
-		ui2.consume_key()
+fn on_key(event ui.KeyEvent) {
+	if step := ui.sidebar_key(nav_config(m), event) {
+		ui.consume_key()
 		apply(step) // as for sidebar_update
-		ui2.refresh()
+		ui.refresh()
 		if step.reveal {
 			// After the refresh, so the scroll has its new range.
-			if offset := ui2.sidebar_reveal_offset(nav_config(m), m.nav.focused) {
+			if offset := ui.sidebar_reveal_offset(nav_config(m), m.nav.focused) {
 				m.nav_offset = offset
-				ui2.scroll_to_offset(ui2.sidebar_scroll_id('nav'), offset)
+				ui.scroll_to_offset(ui.sidebar_scroll_id('nav'), offset)
 			}
 		}
 	}
@@ -268,27 +268,27 @@ onto an item also activates it.
 ### Menus, context menus and flyouts
 
 Upstream items take a right-click `context_menu`, and the header and footer a
-`dropdown_menu`. In ui2 a press on a composite element cannot tell the mouse
+`dropdown_menu`. In ui a press on a composite element cannot tell the mouse
 buttons apart, and the custom renderer has no right-click menus at all, so the
 portable form is a button that opens a `dropdown_menu`:
 
 ```v
 // The ⋯ button of an item with `more: true`:
-ui2.dropdown_menu(
+ui.dropdown_menu(
 	id:     'item-menu'
 	state:  m.item_menu
 	items:  item_menu_items()
-	anchor: ui2.sidebar_more_anchor(nav_config(m), m.item_menu_of) or { ui2.rect(0, 0, 0, 0) }
-	window: ui2.bounds()
+	anchor: ui.sidebar_more_anchor(nav_config(m), m.item_menu_of) or { ui.rect(0, 0, 0, 0) }
+	window: ui.bounds()
 	side:   .right
 )!
 // The header: a menu under it, or beside it in the rail.
-ui2.dropdown_menu(
+ui.dropdown_menu(
 	id:     'org-menu'
 	state:  m.org_menu
 	items:  org_items(m)
-	anchor: ui2.sidebar_header_anchor(nav_config(m)) or { ui2.rect(0, 0, 0, 0) }
-	window: ui2.bounds()
+	anchor: ui.sidebar_header_anchor(nav_config(m)) or { ui.rect(0, 0, 0, 0) }
+	window: ui.bounds()
 	side:   if collapsed { .right } else { .bottom }
 )!
 ```
@@ -304,15 +304,15 @@ reports `.flyout`; show them in a menu beside it and pass the choice to
 `sidebar_select`:
 
 ```v
-ui2.dropdown_menu(
+ui.dropdown_menu(
 	id:     'flyout'
 	state:  m.flyout
-	items:  ui2.sidebar_flyout_items(nav_config(m), m.flyout_of) // the current one checked
-	anchor: ui2.sidebar_item_anchor(nav_config(m), m.flyout_of) or { ui2.rect(0, 0, 0, 0) }
-	window: ui2.bounds()
+	items:  ui.sidebar_flyout_items(nav_config(m), m.flyout_of) // the current one checked
+	anchor: ui.sidebar_item_anchor(nav_config(m), m.flyout_of) or { ui.rect(0, 0, 0, 0) }
+	window: ui.bounds()
 	side:   .right
 )!
-// on a choice: m.nav = ui2.sidebar_select(nav_config(m), step.item.id) or { m.nav }
+// on a choice: m.nav = ui.sidebar_select(nav_config(m), step.item.id) or { m.nav }
 ```
 
 `sidebar_item_anchor`, `sidebar_more_anchor`, `sidebar_header_anchor` and
@@ -323,13 +323,13 @@ account for the frame's origin and the groups' scroll `offset`.
 
 ```v
 // In the title bar or a toolbar:
-ui2.sidebar_toggle_button(
+ui.sidebar_toggle_button(
 	id:         'nav-toggle'
 	sidebar_id: 'nav'
-	frame:      ui2.rect(12, 10, 32, 32)
+	frame:      ui.rect(12, 10, 32, 32)
 	collapsed:  collapsed
 	side:       .left
-	hovered:    ui2.sidebar_toggle_hovered(m.nav, 'nav')
+	hovered:    ui.sidebar_toggle_hovered(m.nav, 'nav')
 )!
 ```
 
@@ -401,9 +401,9 @@ sidebar" or "Expand sidebar" and carries the state as its value.
 
 ```sh
 v test core/component_sidebar_test.v
-v -d ui2_custom_rendering test core/component_sidebar_test.v
+v -d ui_custom_rendering test core/component_sidebar_test.v
 v run examples/gpui_sidebar/main.v
-v -d ui2_custom_rendering run examples/gpui_sidebar/main.v
+v -d ui_custom_rendering run examples/gpui_sidebar/main.v
 ```
 
 The tests cover validation (ids, labels, symbols, groups, header and footer,

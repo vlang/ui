@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 import math
 
 fn clone_designer_components(components []DesignerComponent) []DesignerComponent {
@@ -39,8 +39,8 @@ fn (mut app IdeApp) require_geometry_editable() bool {
 	return true
 }
 
-fn component_frame(component DesignerComponent) ui2.Rect {
-	return ui2.rect(component.x, component.y, component.width, component.height)
+fn component_frame(component DesignerComponent) ui.Rect {
+	return ui.rect(component.x, component.y, component.width, component.height)
 }
 
 fn (app &IdeApp) component_for_canvas(component DesignerComponent) DesignerComponent {
@@ -54,11 +54,11 @@ fn (app &IdeApp) component_for_canvas(component DesignerComponent) DesignerCompo
 	mut index := -1
 	if app.active_tab != 'preview' && app.editing_variation() {
 		// An abstract class is edited independently of more-specific variants.
-		index = ui2.adaptive_variation_index(component.variations, app.edit_width_class,
+		index = ui.adaptive_variation_index(component.variations, app.edit_width_class,
 			app.edit_height_class)
 	} else if app.active_tab == 'preview' || app.preview_width > 0 || app.preview_height > 0 {
-		index = ui2.adaptive_variation_index(component.variations, ui2.adaptive_size_class(app.canvas_width(),
-			app.breakpoint_width), ui2.adaptive_size_class(app.canvas_height(),
+		index = ui.adaptive_variation_index(component.variations, ui.adaptive_size_class(app.canvas_width(),
+			app.breakpoint_width), ui.adaptive_size_class(app.canvas_height(),
 			app.breakpoint_height))
 	}
 	if index >= 0 {
@@ -68,7 +68,7 @@ fn (app &IdeApp) component_for_canvas(component DesignerComponent) DesignerCompo
 		rh = variation.reference_height
 		rules = variation.layout
 	}
-	frame := ui2.adaptive_layout_frame(design, rw, rh, ui2.rect(0, 0, app.canvas_width(),
+	frame := ui.adaptive_layout_frame(design, rw, rh, ui.rect(0, 0, app.canvas_width(),
 		app.canvas_height()), rules)
 	return DesignerComponent{
 		...component
@@ -93,7 +93,7 @@ fn (app &IdeApp) exact_variation_index(component DesignerComponent) int {
 fn (mut app IdeApp) store_geometry(index int, edited DesignerComponent) {
 	if app.editing_variation() {
 		mut variations := app.components[index].variations.clone()
-		variation := ui2.AdaptiveLayoutVariation{
+		variation := ui.AdaptiveLayoutVariation{
 			width_class:      app.edit_width_class
 			height_class:     app.edit_height_class
 			frame:            component_frame(edited)
@@ -116,12 +116,12 @@ fn (mut app IdeApp) store_geometry(index int, edited DesignerComponent) {
 	}
 }
 
-fn (mut app IdeApp) set_layout_rules(rules ui2.AdaptiveLayout) bool {
+fn (mut app IdeApp) set_layout_rules(rules ui.AdaptiveLayout) bool {
 	index := app.find_component_index(app.selected_id)
 	if index < 0 || !app.adaptive || !app.require_geometry_editable() {
 		return false
 	}
-	ui2.validate_adaptive_layout(rules) or {
+	ui.validate_adaptive_layout(rules) or {
 		app.status = err.msg()
 		return false
 	}
@@ -164,7 +164,7 @@ fn (mut app IdeApp) set_layout_number(field string, raw string) bool {
 	return app.set_layout_rules(rules)
 }
 
-fn (mut app IdeApp) set_layout_axis(horizontal bool, axis ui2.AdaptiveAxis) {
+fn (mut app IdeApp) set_layout_axis(horizontal bool, axis ui.AdaptiveAxis) {
 	component := app.selected_component() or { return }
 	mut rules := component.layout
 	if horizontal {
@@ -237,14 +237,14 @@ fn (mut app IdeApp) set_preview_size(width f64, height f64) {
 	app.status = 'Preview ${int(app.preview_width)} x ${int(app.preview_height)}. Saved design is unchanged.'
 }
 
-fn class_preview_length(current f64, selector ui2.AdaptiveSizeClass, breakpoint f64) f64 {
-	if selector == .any || ui2.adaptive_size_class(current, breakpoint) == selector {
+fn class_preview_length(current f64, selector ui.AdaptiveSizeClass, breakpoint f64) f64 {
+	if selector == .any || ui.adaptive_size_class(current, breakpoint) == selector {
 		return current
 	}
 	return if selector == .compact { breakpoint * 0.65 } else { breakpoint * 1.4 }
 }
 
-fn (mut app IdeApp) select_edit_class(width_class ui2.AdaptiveSizeClass, height_class ui2.AdaptiveSizeClass) {
+fn (mut app IdeApp) select_edit_class(width_class ui.AdaptiveSizeClass, height_class ui.AdaptiveSizeClass) {
 	if !app.adaptive {
 		return
 	}
@@ -262,7 +262,7 @@ fn (mut app IdeApp) select_edit_class(width_class ui2.AdaptiveSizeClass, height_
 	app.status = 'Editing ${app.edit_class_label()}. Geometry, rules and visibility vary; text and events are shared.'
 }
 
-fn next_size_class(value ui2.AdaptiveSizeClass) ui2.AdaptiveSizeClass {
+fn next_size_class(value ui.AdaptiveSizeClass) ui.AdaptiveSizeClass {
 	return match value {
 		.any { .compact }
 		.compact { .regular }
@@ -294,7 +294,7 @@ fn (mut app IdeApp) set_breakpoint(field string, raw string) bool {
 	return true
 }
 
-fn adaptive_rule_properties(layout ui2.AdaptiveLayout, include_defaults bool) []string {
+fn adaptive_rule_properties(layout ui.AdaptiveLayout, include_defaults bool) []string {
 	mut properties := []string{}
 	if include_defaults || layout.horizontal != .start {
 		properties << 'layout_x: ${layout.horizontal}'
@@ -318,7 +318,7 @@ fn adaptive_rule_properties(layout ui2.AdaptiveLayout, include_defaults bool) []
 	return properties
 }
 
-fn adaptive_variation_vml(variation ui2.AdaptiveLayoutVariation) string {
+fn adaptive_variation_vml(variation ui.AdaptiveLayoutVariation) string {
 	mut properties := [
 		'width_class: ${variation.width_class}',
 		'height_class: ${variation.height_class}',
@@ -390,8 +390,8 @@ fn (mut app IdeApp) set_geometry_property(field string, raw string) bool {
 fn (mut app IdeApp) resize_design_canvas(width f64, height f64) {
 	if app.adaptive {
 		for index, component in app.components {
-			frame := ui2.adaptive_layout_frame(component_frame(component), app.form_width,
-				app.form_height, ui2.rect(0, 0, width, height), component.layout)
+			frame := ui.adaptive_layout_frame(component_frame(component), app.form_width,
+				app.form_height, ui.rect(0, 0, width, height), component.layout)
 			app.components[index].x = frame.x
 			app.components[index].y = frame.y
 			app.components[index].width = frame.width
@@ -450,7 +450,7 @@ fn (mut app IdeApp) handle_adaptive_event(event string) bool {
 		}
 		'layout_hidden' {
 			if component := app.selected_component() {
-				app.set_layout_rules(ui2.AdaptiveLayout{
+				app.set_layout_rules(ui.AdaptiveLayout{
 					...component.layout
 					hidden: !component.layout.hidden
 				})
@@ -470,15 +470,15 @@ fn (mut app IdeApp) handle_adaptive_event(event string) bool {
 			app.output_open = true
 		}
 		'layout_preview_size' {
-			width := parse_f64_property(ui2.text('layout_preview_width')) or { return true }
-			height := parse_f64_property(ui2.text('layout_preview_height')) or { return true }
+			width := parse_f64_property(ui.text('layout_preview_width')) or { return true }
+			height := parse_f64_property(ui.text('layout_preview_height')) or { return true }
 			app.set_preview_size(width, height)
 		}
 		'layout_min_width', 'layout_max_width', 'layout_min_height', 'layout_max_height' {
-			app.set_layout_number(event, ui2.text(event))
+			app.set_layout_number(event, ui.text(event))
 		}
 		'layout_breakpoint_width', 'layout_breakpoint_height' {
-			app.set_breakpoint(event, ui2.text(event))
+			app.set_breakpoint(event, ui.text(event))
 		}
 		'inspector_layout' {
 			app.inspector_tab = 'layout'
@@ -486,10 +486,10 @@ fn (mut app IdeApp) handle_adaptive_event(event string) bool {
 		else {
 			if event.starts_with('layout_x_') || event.starts_with('layout_y_') {
 				axis := match event.all_after_last('_') {
-					'start' { ui2.AdaptiveAxis.start }
-					'end' { ui2.AdaptiveAxis.end }
-					'center' { ui2.AdaptiveAxis.center }
-					'stretch' { ui2.AdaptiveAxis.stretch }
+					'start' { ui.AdaptiveAxis.start }
+					'end' { ui.AdaptiveAxis.end }
+					'center' { ui.AdaptiveAxis.center }
+					'stretch' { ui.AdaptiveAxis.stretch }
 					else { return false }
 				}
 

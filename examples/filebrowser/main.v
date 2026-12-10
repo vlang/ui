@@ -1,7 +1,7 @@
 module main
 
 import os
-import ui2
+import ui
 
 const filebrowser_width = 760
 const filebrowser_height = 520
@@ -98,7 +98,7 @@ pub fn (mut app FileBrowserDemo) cancel_selection() {
 }
 
 fn main() {
-	ui2.run_vml[FileBrowserDemo](
+	ui.run_vml[FileBrowserDemo](
 		source: filebrowser_vml_source
 		model:  file_browser_at(os.getwd())
 		title:  'File Browser'

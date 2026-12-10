@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 const compiled_vml_event_prefix = '__ui2_compiled_vml:'
 const compiled_vml_app_path_argument = 'app-path'
@@ -222,7 +222,7 @@ fn compiled_vml_controller_handle[T](event_id string) {
 	runtime := compiled_vml_runtime()
 	mut controller := unsafe { &CompiledVmlController[T](runtime.controller) }
 	handled := handle_compiled_vml_event[T](mut controller.model, event_id) or {
-		eprintln('ui2 compiled VML event failed: ${err}')
+		eprintln('ui compiled VML event failed: ${err}')
 		return
 	}
 	if handled {

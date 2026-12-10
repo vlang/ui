@@ -4,8 +4,8 @@
 // from flows, alternating relaxation passes with middle-out collision
 // resolution, and links ordered by the position of their other end. This is a
 // new V implementation; the per-end ribbon widths of the square-root value
-// scale are ui2's.
-module ui2
+// scale are ui's.
+module ui
 
 import math
 

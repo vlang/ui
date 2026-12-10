@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const group_width = 380
 const group_height = 350
@@ -27,7 +27,7 @@ pub fn (mut app GroupDemo) submit() {
 }
 
 fn main() {
-	ui2.run_vml[GroupDemo](
+	ui.run_vml[GroupDemo](
 		source: group_vml_source
 		model:  GroupDemo{}
 		title:  'Group Demo'

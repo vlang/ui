@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_linux_immediate_backend_defaults() {
 	assert bounds() == Rect{

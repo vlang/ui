@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn page_test_children(count int) []Element {
 	mut children := []Element{cap: count}

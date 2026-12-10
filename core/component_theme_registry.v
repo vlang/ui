@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Theme registry: named theme sets, each with light and dark variants, as GPUI
 // Kit's ThemeRegistry keeps them. Every variant carries the ComponentTheme the
@@ -307,7 +307,7 @@ fn (set ComponentThemeSet) check_variant(name string, dark bool) ! {
 pub fn component_theme_default_set() ComponentThemeSet {
 	return ComponentThemeSet{
 		name:     'Default'
-		author:   'ui2'
+		author:   'ui'
 		variants: [
 			ComponentThemeVariant{
 				...component_theme_variant_of('Default Light', component_theme(false))
@@ -333,7 +333,7 @@ mut:
 }
 
 // component_theme_registry returns a registry with the Default set and the
-// sets bundled with ui2 (see component_theme_builtin_sets). Build it once, not
+// sets bundled with ui (see component_theme_builtin_sets). Build it once, not
 // on every rebuild: the bundled sets are parsed from their theme files.
 pub fn component_theme_registry() ComponentThemeRegistry {
 	return ComponentThemeRegistry{

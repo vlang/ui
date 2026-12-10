@@ -1,6 +1,6 @@
-module ui2
+module ui
 
-$if ui2_custom_rendering ? {
+$if ui_custom_rendering ? {
 	import sokol.sapp
 
 	#include <windows.h>
@@ -10,7 +10,7 @@ $if ui2_custom_rendering ? {
 	fn C.ReleaseCapture() i32
 	fn C.SendMessageW(voidptr, u32, u32, int) int
 
-	// Window hosting operations; UI2's shared V elements own chrome behavior.
+	// Window hosting operations; UI's shared V elements own chrome behavior.
 	pub fn embedded_host_action(action string) {
 		if action == 'close' {
 			sapp.request_quit()

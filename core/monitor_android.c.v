@@ -5,7 +5,7 @@
 // for Android too, and monitor_nix's body is spelled out for the X11
 // desktops, so without an os-specific file of its own the rate reader would
 // not exist at all on Android.
-module ui2
+module ui
 
 fn native_monitor_refresh_rate() f64 {
 	return 0

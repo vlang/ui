@@ -1,9 +1,9 @@
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 	import os
 
-	const disable_embedded_native_visual_reuse = os.getenv('UI2_DISABLE_NATIVE_VISUAL_REUSE') != '' || os.getenv('VOX_DISABLE_NATIVE_VISUAL_REUSE') != ''
+	const disable_embedded_native_visual_reuse = os.getenv('UI_DISABLE_NATIVE_VISUAL_REUSE') != '' || os.getenv('VOX_DISABLE_NATIVE_VISUAL_REUSE') != ''
 
 	// Only the display-only native update inputs belong here. Reconciliation
 	// still delivers actions, common/accessibility state, menus, decorations and

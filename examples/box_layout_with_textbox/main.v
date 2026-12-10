@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const box_textbox_width = 560
 const box_textbox_height = 400
@@ -29,7 +29,7 @@ pub fn (mut app BoxLayoutTextboxDemo) show_message() {
 }
 
 fn main() {
-	ui2.run_vml[BoxLayoutTextboxDemo](
+	ui.run_vml[BoxLayoutTextboxDemo](
 		source: box_textbox_vml_source
 		model:  initial_box_layout_textbox()
 		title:  'Box Layout with Textbox'

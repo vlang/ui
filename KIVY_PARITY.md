@@ -1,11 +1,11 @@
 # Kivy compatibility
 
-UI2 is gradually adopting useful concepts and widgets from
+UI is gradually adopting useful concepts and widgets from
 [Kivy](https://kivy.org/doc/stable/api-kivy.uix.html). The goal is consistent
-behavior in UI2's V and VML APIs on every backend, not Python/KV source
+behavior in UI's V and VML APIs on every backend, not Python/KV source
 compatibility or a copy of Kivy's default theme.
 
-The screenshots below are generated from the runnable examples with UI2's
+The screenshots below are generated from the runnable examples with UI's
 custom renderer.
 
 ## ProgressBar
@@ -29,9 +29,9 @@ ProgressBar {
 The equivalent V API is `progress_bar(ProgressBarConfig{...})`:
 
 ```v
-bar := ui2.progress_bar(
+bar := ui.progress_bar(
 	id: 'download'
-	frame: ui2.rect(20, 20, 240, 12)
+	frame: ui.rect(20, 20, 240, 12)
 	value: downloaded
 	max: total
 	background: 0xe2e8f0
@@ -103,7 +103,7 @@ it with `set_switch_active(id, active)`. VML's `active` property defaults to
 ![Spinner example](docs/images/widgets/spinner.png)
 
 `Spinner` selects one string from a compact dropdown list. It uses the same
-native and custom popup behavior as UI2's `Dropdown`, while exposing `text`,
+native and custom popup behavior as UI's `Dropdown`, while exposing `text`,
 `text_autoupdate`, and `on_text`. V supplies the `values` array directly; VML
 declares each string with an `Option` child.
 
@@ -120,7 +120,7 @@ Spinner {
 
 The V constructor is `spinner(SpinnerConfig{...})`. Set `text_autoupdate` to
 select the first value whenever a non-empty values list is supplied. Event
-handlers can read or replace the mounted selection through UI2's existing
+handlers can read or replace the mounted selection through UI's existing
 `text(id)` and `set_text(id, value)` APIs.
 
 ## ToggleButton
@@ -256,7 +256,7 @@ the parent dimension and can be bounded with the same `size_hint_min_*` and
 `size_hint_max_*` properties as `BoxLayout`. Horizontal positioning supports
 `pos_hint_x`, `pos_hint_center_x`, and `pos_hint_right`; vertical positioning
 supports `pos_hint_y`/`pos_hint_top`, `pos_hint_center_y`, and
-`pos_hint_bottom`. Hint coordinates follow UI2's top-left coordinate system.
+`pos_hint_bottom`. Hint coordinates follow UI's top-left coordinate system.
 
 The V API is `float_layout(FloatLayoutConfig{...})`. `FloatLayoutChild` uses
 typed `FloatAxisHint` values with `start`, `center`, and `end` anchors, while
@@ -289,7 +289,7 @@ RelativeLayout {
 }
 ```
 
-UI2 element children are already rendered in parent-local coordinates, so the
+UI element children are already rendered in parent-local coordinates, so the
 VML implementation shares `FloatLayout`'s hint calculation without applying
 the parent's offset twice. The V API is
 `relative_layout(RelativeLayoutConfig{...})`, and
@@ -345,7 +345,7 @@ explicit error because the native multiline editors do not provide secure
 entry.
 
 The V constructor is `text_input(TextInputConfig{...})`. `hint_text` maps to
-UI2's placeholder metadata, `disable_scroll` selects an unscrolled multiline
+UI's placeholder metadata, `disable_scroll` selects an unscrolled multiline
 editor, and `action_id`/`submit_id` distinguish live edits from Return-key
 submission.
 

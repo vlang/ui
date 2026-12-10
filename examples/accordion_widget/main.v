@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const accordion_width = 440
 const accordion_height = 320
@@ -24,7 +24,7 @@ pub fn (mut app AccordionDemo) show_security() {
 }
 
 fn main() {
-	ui2.run_vml[AccordionDemo](
+	ui.run_vml[AccordionDemo](
 		source: accordion_vml_source
 		model:  AccordionDemo{}
 		title:  'Accordion'

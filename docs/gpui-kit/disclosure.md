@@ -1,6 +1,6 @@
 # Disclosure components: accordion and carousel
 
-An audit of ui2's existing `accordion` and `carousel` against GPUI Kit's
+An audit of ui's existing `accordion` and `carousel` against GPUI Kit's
 [accordion](https://github.com/longbridge/gpui-kit/blob/main/website/component/accordion.md)
 and [carousel](https://github.com/longbridge/gpui-kit/blob/main/website/component/carousel.md)
 pages, and the features it added. Both widgets keep their existing API and
@@ -11,7 +11,7 @@ layouts, geometry and navigation), `core/component_disclosure.v` (the stacked
 accordion and the shared animation helpers) and
 `core/component_disclosure_carousel.v` (the carousel's viewport, controls,
 indicators, decoders, drag and animation). `examples/gpui_disclosure/main.v`
-shows every feature with a light/dark toggle. All of it is a new UI2
+shows every feature with a light/dark toggle. All of it is a new UI
 implementation of the documented behavior; no upstream code was adapted.
 
 ## Conventions
@@ -22,18 +22,18 @@ implementation of the documented behavior; no upstream code was adapted.
   build one config from the model and use it in both places:
 
   ```v
-  fn faq_config(m &Model) ui2.AccordionConfig {
-      return ui2.AccordionConfig{
+  fn faq_config(m &Model) ui.AccordionConfig {
+      return ui.AccordionConfig{
           id:     'faq'
-          frame:  ui2.rect(20, 20, 420, 0)
+          frame:  ui.rect(20, 20, 420, 0)
           layout: .stack
           open:   m.faq_open
-          items:  [ui2.AccordionItem{ title: 'Shipping', icon: 'cart', content: shipping }]
+          items:  [ui.AccordionItem{ title: 'Shipping', icon: 'cart', content: shipping }]
       }
   }
 
-  // build:    ui2.accordion(faq_config(m)) or { panic(err) }
-  // on_event: if open := ui2.accordion_open_from_action(faq_config(m), action) {
+  // build:    ui.accordion(faq_config(m)) or { panic(err) }
+  // on_event: if open := ui.accordion_open_from_action(faq_config(m), action) {
   //               m.faq_open = open
   //           }
   ```
@@ -48,7 +48,7 @@ implementation of the documented behavior; no upstream code was adapted.
   `carousel_animate(before, after)` with the config the component was built
   with and the one it is about to be rebuilt with, before the rebuild. Not
   calling them is how an application honours a reduced-motion preference.
-- A ui2 view does not clip its children, so content that slides or unrolls sits
+- A ui view does not clip its children, so content that slides or unrolls sits
   in a `scroll` whose content fits it: a scroll always clips to its frame, and
   one with nothing to scroll hands the wheel to the pane around it.
 
@@ -65,9 +65,9 @@ implementation of the documented behavior; no upstream code was adapted.
   content.
 
 ```v
-config := ui2.AccordionConfig{
+config := ui.AccordionConfig{
     id:       'faq'
-    frame:    ui2.rect(24, 120, 552, 0) // height 0: as tall as the items need
+    frame:    ui.rect(24, 120, 552, 0) // height 0: as tall as the items need
     layout:   .stack
     open:     m.faq_open                // []int
     multiple: false
@@ -75,31 +75,31 @@ config := ui2.AccordionConfig{
     hovered:  m.faq_hover
     focused:  m.faq_focus
     size:     .medium
-    theme:    ui2.component_theme(m.dark)
+    theme:    ui.component_theme(m.dark)
     items:    [
-        ui2.AccordionItem{
+        ui.AccordionItem{
             title:   'Is it accessible?'
             icon:    'questionmark.circle'
-            content: ui2.label('', answer, ui2.rect(0, 0, ui2.accordion_body_width(552, .medium, true), 40), style)
+            content: ui.label('', answer, ui.rect(0, 0, ui.accordion_body_width(552, .medium, true), 40), style)
         },
-        ui2.AccordionItem{ title: 'Billing', icon: 'creditcard', enabled: false },
+        ui.AccordionItem{ title: 'Billing', icon: 'creditcard', enabled: false },
     ]
 }
-children << ui2.accordion(config) or { panic(err) }
+children << ui.accordion(config) or { panic(err) }
 
 // on_event
-if open := ui2.accordion_open_from_action(config, action) {
+if open := ui.accordion_open_from_action(config, action) {
     before := config
     m.faq_open = open
-    ui2.accordion_animate(before, faq_config(m)) or {}
-} else if hovered := ui2.accordion_hover_from_event(config, action) {
+    ui.accordion_animate(before, faq_config(m)) or {}
+} else if hovered := ui.accordion_hover_from_event(config, action) {
     m.faq_hover = hovered
 }
 
 // on_key_event, while the accordion has the keyboard
-if focused := ui2.accordion_focus_after_key(config, event.code) {
+if focused := ui.accordion_focus_after_key(config, event.code) {
     m.faq_focus = focused
-} else if open := ui2.accordion_open_after_key(config, event.code) {
+} else if open := ui.accordion_open_after_key(config, event.code) {
     m.faq_open = open
 }
 ```
@@ -120,7 +120,7 @@ panels, body_width}`, `accordion_body_width`, `accordion_open_items`,
 `accordion_focus_after_key`, `accordion_open_after_key`, `accordion_animate`,
 `accordion_item_action_id`, `accordion_panel_id`.
 
-| GPUI Kit accordion | ui2 | Status |
+| GPUI Kit accordion | ui | Status |
 | --- | --- | --- |
 | Items with a title and content | `items`, `AccordionItem{title, content}` | Already present (both layouts) |
 | One item open at a time (default) | `.stack` without `multiple`; `.fill` always | Implemented / already present |
@@ -139,7 +139,7 @@ panels, body_width}`, `accordion_body_width`, `accordion_open_items`,
 | Hover style for the title row (none by default) | `hovered` + `accordion_hover_from_event`, muted fill | Implemented; no hover unless the application tracks it, as upstream |
 | Keyboard: triggers are buttons (Enter/Space) | `accordion_focus_after_key` (Up/Down wrap, Home/End, skipping disabled rows), `accordion_open_after_key` (Enter/Space), `focused` ring | Implemented through helpers |
 | Accessibility: expanded state | Title rows are buttons valued `expanded`/`collapsed`; open panels are groups labelled with the title | Implemented |
-| `title_style`, `content_style`, `Styled` refinements | Theme, size, and the content element's own styling | Omitted: ui2 components take a theme, not style refinements (`.fill` keeps its `header_box`/`*_text_style`) |
+| `title_style`, `content_style`, `Styled` refinements | Theme, size, and the content element's own styling | Omitted: ui components take a theme, not style refinements (`.fill` keeps its `header_box`/`*_text_style`) |
 
 ## Carousel
 
@@ -150,10 +150,10 @@ Kit's: the slides sit in a clipping viewport and stay mounted, so they can
 slide; the frame also holds the controls and indicators.
 
 ```v
-fn hero_config(m &Model) ui2.CarouselConfig {
-    return ui2.CarouselConfig{
+fn hero_config(m &Model) ui.CarouselConfig {
+    return ui.CarouselConfig{
         id:          'hero'
-        frame:       ui2.rect(24, 120, 560, 240)
+        frame:       ui.rect(24, 120, 560, 240)
         index:       m.hero
         loop:        true
         controls:    .outside   // or .inside, over the slides' edges
@@ -163,8 +163,8 @@ fn hero_config(m &Model) ui2.CarouselConfig {
         draggable:   true
         drag_offset: m.hero_offset
         focused:     m.focus == 'hero'
-        box:         ui2.BoxStyle{ transparent: true, radius: 12 }
-        theme:       ui2.component_theme(m.dark)
+        box:         ui.BoxStyle{ transparent: true, radius: 12 }
+        theme:       ui.component_theme(m.dark)
         slides:      slides
     }
 }
@@ -173,19 +173,19 @@ fn set_hero(mut m Model, index int) {
     before := hero_config(m)
     m.hero = index
     m.hero_offset = 0
-    ui2.carousel_animate(before, hero_config(m)) or {}
+    ui.carousel_animate(before, hero_config(m)) or {}
 }
 
 // on_event
-if index := ui2.carousel_index_from_action(hero_config(m), action) {
+if index := ui.carousel_index_from_action(hero_config(m), action) {
     set_hero(mut m, index)
-} else if drag := ui2.carousel_drag_event(hero_config(m), m.hero_drag, action) {
+} else if drag := ui.carousel_drag_event(hero_config(m), m.hero_drag, action) {
     m.hero_drag = drag.drag
     if drag.phase == .end { set_hero(mut m, drag.index) } else { m.hero_offset = drag.offset }
 }
 
 // on_key_event, while the carousel has the keyboard
-if index := ui2.carousel_index_after_key(hero_config(m), event.code) {
+if index := ui.carousel_index_after_key(hero_config(m), event.code) {
     set_hero(mut m, index)
 }
 ```
@@ -205,18 +205,18 @@ timers. Pausing on hover needs only `with_hover` on the carousel, which reports
 ```v
 fn schedule_autoplay() {
     mut m := app()
-    ui2.cancel_timer(m.timer)
+    ui.cancel_timer(m.timer)
     if !m.playing { return }
-    m.timer = ui2.after(3.0, fn () {
+    m.timer = ui.after(3.0, fn () {
         mut m := app()
         if !m.hero_hovered && !m.hero_drag.active {
-            set_hero(mut m, ui2.carousel_autoplay_index(hero_config(m)))
+            set_hero(mut m, ui.carousel_autoplay_index(hero_config(m)))
         }
         schedule_autoplay()
     })
 }
 
-children << ui2.with_hover(ui2.carousel(hero_config(m)) or { panic(err) })
+children << ui.with_hover(ui.carousel(hero_config(m)) or { panic(err) })
 ```
 
 `carousel_autoplay_index` is the next position, or the first one after the last
@@ -238,7 +238,7 @@ pages, extent, step}`, `carousel_current`, `carousel_max_index`,
 (now relative to the viewport, which is the frame in the original layout) and
 `carousel_index_after_swipe` keep working.
 
-| GPUI Kit carousel | ui2 | Status |
+| GPUI Kit carousel | ui | Status |
 | --- | --- | --- |
 | Slides in a snapping viewport | `slides`, `index` | Already present |
 | Controlled selection, change events | `index` + `carousel_index_from_action` / key / drag decoders | Already present / implemented |
@@ -253,12 +253,12 @@ pages, extent, step}`, `carousel_current`, `carousel_max_index`,
 | Keyboard: arrows along the axis, Home, End | `carousel_index_after_key` | Implemented through the helper |
 | Focus ring when focused from the keyboard | `focused` | Implemented (the application decides when) |
 | Pointer drag that settles on the nearest position | `draggable`, `drag_offset`, `carousel_drag_event` (follows the pointer, resists past the ends, moves as many positions as the drag covered) | Implemented; `carousel_index_after_swipe` remains |
-| Wheel and trackpad scrolling (a notch moves one item; an edge gesture scrolls the parent) | — | Omitted: views do not receive wheel events in ui2 |
+| Wheel and trackpad scrolling (a notch moves one item; an edge gesture scrolls the parent) | — | Omitted: views do not receive wheel events in ui |
 | Animated movement between positions | `carousel_animate` | Implemented (ease-out slide of the track) |
 | Reduced motion | the application does not call `carousel_animate` | Application's choice |
 | Accessibility: labelled region, item position | Root `group` labelled `accessibility_label`, valued "Slide n of N"; each slide labelled "Slide n of N" unless the application labelled it | Implemented (`group`, as AppKit has no `region` mapping) |
 | Autoplay | `after` + `carousel_autoplay_index`, pause on hover with `with_hover` | Not upstream; documented pattern |
-| `Styled`/`track_style` refinements | `box`, `gap`, `per_view` | Omitted: ui2 components take a theme, not style refinements |
+| `Styled`/`track_style` refinements | `box`, `gap`, `per_view` | Omitted: ui components take a theme, not style refinements |
 
 ## Limitations
 

@@ -4,14 +4,14 @@
 // crates/base/src/hover_card.rs: open and close delays (600 ms and 300 ms),
 // trigger and content hover flags, and stale timers ignored by generation. They
 // are recast here as a pure state machine the application drives; the popover
-// and hover-card builders are new UI2 code. See third_party/gpui-kit.
-module ui2
+// and hover-card builders are new UI code. See third_party/gpui-kit.
+module ui
 
 import math
 
 // Popovers, hover cards and dropdown menus are overlays: elements drawn on top
 // of the rest of the window. Build them last, as the final children of the
-// screen, and give them the window rectangle (ui2.bounds()) and their anchor in
+// screen, and give them the window rectangle (ui.bounds()) and their anchor in
 // window coordinates; they place themselves from those.
 
 fn popover_default_padding(padding f64, metrics ComponentMetrics) !f64 {
@@ -212,7 +212,7 @@ pub:
 	id     string
 	open   bool
 	anchor Rect // The trigger, in window coordinates.
-	window Rect // Pass ui2.bounds().
+	window Rect // Pass ui.bounds().
 	width  f64          = 240 // Surface size, padding included.
 	height f64          = 120
 	side   PopoverSide  = .bottom
@@ -506,7 +506,7 @@ pub:
 	id       string
 	state    HoverCardState
 	anchor   Rect // The trigger, in window coordinates.
-	window   Rect // Pass ui2.bounds().
+	window   Rect // Pass ui.bounds().
 	width    f64          = 280
 	height   f64          = 96
 	side     PopoverSide  = .bottom

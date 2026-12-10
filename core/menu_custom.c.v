@@ -4,9 +4,9 @@
 // screen it lays elements out in. Keep the gg import inside the platform block
 // for the same reason ui_immediate.c.v does.
 @[has_globals]
-module ui2
+module ui
 
-$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+$if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 	import gg
 
 	const menubar_height = 26.0

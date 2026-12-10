@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -9,7 +9,7 @@ import math
 // inside it. The application reads the scroll position (on_scroll, then
 // scroll_offset) and rebuilds when the range of items it shows changes; the
 // pure helpers here say what that range is and where to scroll to bring an
-// item into view. The same helpers lay out ui2's List.
+// item into view. The same helpers lay out ui's List.
 
 // VirtualListAlign is where scrolling to an item puts it in the viewport.
 pub enum VirtualListAlign {

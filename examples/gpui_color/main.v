@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 // A gallery of the color picker: inline panels showing each tab, and the
 // swatch, icon and field triggers that open the panel in a popover. The
@@ -11,48 +11,48 @@ import ui2
 const window_width = 960
 const window_height = 800
 
-const theme = ui2.component_theme(false)
+const theme = ui.component_theme(false)
 
 // Picker is the state the application keeps for one picker.
 struct Picker {
 mut:
-	value    ui2.ColorHsva
+	value    ui.ColorHsva
 	empty    bool
 	hex_text ?string
-	preview  ?ui2.ColorHsva
-	panel    ui2.ColorPickerPanel
+	preview  ?ui.ColorHsva
+	panel    ui.ColorPickerPanel
 	open     bool
-	focused  ?ui2.ColorPickerPart
+	focused  ?ui.ColorPickerPart
 }
 
 @[heap]
 struct ColorDemo {
 mut:
 	spectrum Picker = Picker{
-		value: ui2.color_from_rgb(0x3b82f6)
+		value: ui.color_from_rgb(0x3b82f6)
 	}
 	palette  Picker = Picker{
-		value: ui2.color_from_rgb(0xef4444)
+		value: ui.color_from_rgb(0xef4444)
 		panel: .palette
 	}
 	sliders  Picker = Picker{
-		value: ui2.color_from_rgba(0x14b8a6, 0.6)
+		value: ui.color_from_rgba(0x14b8a6, 0.6)
 		panel: .sliders
 	}
 	// The field's popover starts open, so the gallery shows one at once.
 	theme_tint Picker = Picker{
-		value: ui2.color_from_rgb(0x8b5cf6)
+		value: ui.color_from_rgb(0x8b5cf6)
 		open:  true
 	}
 	background Picker = Picker{
-		value: ui2.color_from_rgb(0xfef3c7)
+		value: ui.color_from_rgb(0xfef3c7)
 	}
 	text_color Picker = Picker{
-		value: ui2.color_from_rgb(0x7c2d12)
+		value: ui.color_from_rgb(0x7c2d12)
 	}
 	accent     Picker = Picker{
 		empty: true
-		value: ui2.color_from_rgb(0x22c55e)
+		value: ui.color_from_rgb(0x22c55e)
 	}
 	// The picker arrow keys go to, and the field to put back after a commit.
 	active    string = 'spectrum'
@@ -65,8 +65,8 @@ const demo = &ColorDemo{}
 
 // ── Configurations, shared by the build and the event handlers ──────
 
-fn base_config(id string, p Picker) ui2.ColorPickerConfig {
-	return ui2.ColorPickerConfig{
+fn base_config(id string, p Picker) ui.ColorPickerConfig {
+	return ui.ColorPickerConfig{
 		id:           id
 		value:        p.value
 		empty:        p.empty
@@ -75,62 +75,62 @@ fn base_config(id string, p Picker) ui2.ColorPickerConfig {
 		panel:        p.panel
 		open:         p.open
 		focused_part: p.focused
-		window:       ui2.bounds()
+		window:       ui.bounds()
 		theme:        theme
 	}
 }
 
-fn spectrum_config(app &ColorDemo) ui2.ColorPickerConfig {
-	return ui2.ColorPickerConfig{
+fn spectrum_config(app &ColorDemo) ui.ColorPickerConfig {
+	return ui.ColorPickerConfig{
 		...base_config('spectrum', app.spectrum)
-		frame:               ui2.rect(24, 108, 288, 0)
+		frame:               ui.rect(24, 108, 288, 0)
 		accessibility_label: 'Brand color'
 	}
 }
 
-fn palette_config(app &ColorDemo) ui2.ColorPickerConfig {
-	return ui2.ColorPickerConfig{
+fn palette_config(app &ColorDemo) ui.ColorPickerConfig {
+	return ui.ColorPickerConfig{
 		...base_config('palette', app.palette)
-		frame:               ui2.rect(336, 108, 288, 0)
+		frame:               ui.rect(336, 108, 288, 0)
 		alpha:               false
 		accessibility_label: 'Opaque color'
 	}
 }
 
-fn sliders_config(app &ColorDemo) ui2.ColorPickerConfig {
-	return ui2.ColorPickerConfig{
+fn sliders_config(app &ColorDemo) ui.ColorPickerConfig {
+	return ui.ColorPickerConfig{
 		...base_config('sliders', app.sliders)
-		frame:               ui2.rect(648, 108, 288, 0)
-		panels:              [ui2.ColorPickerPanel.sliders]
+		frame:               ui.rect(648, 108, 288, 0)
+		panels:              [ui.ColorPickerPanel.sliders]
 		opaque_gradients:    true
 		accessibility_label: 'Overlay color'
 	}
 }
 
-fn theme_tint_config(app &ColorDemo) ui2.ColorPickerConfig {
-	return ui2.ColorPickerConfig{
+fn theme_tint_config(app &ColorDemo) ui.ColorPickerConfig {
+	return ui.ColorPickerConfig{
 		...base_config('theme_tint', app.theme_tint)
-		frame:            ui2.rect(648, 344, 288, 32)
+		frame:            ui.rect(648, 344, 288, 32)
 		variant:          .field
 		opaque_gradients: true
 		label:            'Theme color'
 	}
 }
 
-fn background_config(app &ColorDemo) ui2.ColorPickerConfig {
-	return ui2.ColorPickerConfig{
+fn background_config(app &ColorDemo) ui.ColorPickerConfig {
+	return ui.ColorPickerConfig{
 		...base_config('background', app.background)
-		frame:    ui2.rect(24, 592, 150, 32)
+		frame:    ui.rect(24, 592, 150, 32)
 		variant:  .swatch
 		label:    'Background'
 		featured: [u32(0xffffff), 0xfef3c7, 0xdcfce7, 0xdbeafe, 0xfce7f3, 0xf1f5f9, 0x1e293b]
 	}
 }
 
-fn text_color_config(app &ColorDemo) ui2.ColorPickerConfig {
-	return ui2.ColorPickerConfig{
+fn text_color_config(app &ColorDemo) ui.ColorPickerConfig {
+	return ui.ColorPickerConfig{
 		...base_config('text_color', app.text_color)
-		frame:   ui2.rect(190, 592, 120, 32)
+		frame:   ui.rect(190, 592, 120, 32)
 		variant: .swatch
 		icon:    'textformat'
 		label:   'Text'
@@ -138,10 +138,10 @@ fn text_color_config(app &ColorDemo) ui2.ColorPickerConfig {
 	}
 }
 
-fn accent_config(app &ColorDemo) ui2.ColorPickerConfig {
-	return ui2.ColorPickerConfig{
+fn accent_config(app &ColorDemo) ui.ColorPickerConfig {
+	return ui.ColorPickerConfig{
 		...base_config('accent', app.accent)
-		frame:   ui2.rect(326, 596, 96, 24)
+		frame:   ui.rect(326, 596, 96, 24)
 		variant: .swatch
 		size:    .small
 		anchor:  .top_right
@@ -149,7 +149,7 @@ fn accent_config(app &ColorDemo) ui2.ColorPickerConfig {
 	}
 }
 
-fn configs(app &ColorDemo) []ui2.ColorPickerConfig {
+fn configs(app &ColorDemo) []ui.ColorPickerConfig {
 	return [spectrum_config(app), palette_config(app), sliders_config(app), theme_tint_config(app),
 		background_config(app), text_color_config(app), accent_config(app)]
 }
@@ -168,42 +168,42 @@ fn picker_ref(mut app ColorDemo, id string) &Picker {
 
 // ── Build ───────────────────────────────────────────────────────────
 
-fn heading(title string, x f64, y f64, width f64) ui2.Element {
-	return ui2.label('', title, ui2.rect(x, y, width, 24), ui2.TextStyle{
+fn heading(title string, x f64, y f64, width f64) ui.Element {
+	return ui.label('', title, ui.rect(x, y, width, 24), ui.TextStyle{
 		color: theme.foreground
 		size:  16
 		bold:  true
 	})
 }
 
-fn caption(content string, x f64, y f64, width f64) ui2.Element {
-	return ui2.label('', content, ui2.rect(x, y, width, 18), ui2.TextStyle{
+fn caption(content string, x f64, y f64, width f64) ui.Element {
+	return ui.label('', content, ui.rect(x, y, width, 18), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  12
 	})
 }
 
-fn note(content string, x f64, y f64, width f64) ui2.Element {
-	return ui2.label('', content, ui2.rect(x, y, width, 20), ui2.TextStyle{
+fn note(content string, x f64, y f64, width f64) ui.Element {
+	return ui.label('', content, ui.rect(x, y, width, 20), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  13
 	})
 }
 
 // sample is a card painted with the trigger colors, so changing them shows.
-fn sample(app &ColorDemo) ui2.Element {
+fn sample(app &ColorDemo) ui.Element {
 	bg := app.background.value
 	accent_bar := if app.accent.empty {
-		ui2.BoxStyle{
+		ui.BoxStyle{
 			bg: theme.border
 		}
 	} else {
-		ui2.BoxStyle{
+		ui.BoxStyle{
 			bg:      app.accent.value.rgb()
 			opacity: app.accent.value.a
 		}
 	}
-	return ui2.view('sample', ui2.rect(24, 640, 600, 96), ui2.BoxStyle{
+	return ui.view('sample', ui.rect(24, 640, 600, 96), ui.BoxStyle{
 		bg:            bg.rgb()
 		opacity:       bg.a
 		radius:        8
@@ -213,27 +213,27 @@ fn sample(app &ColorDemo) ui2.Element {
 		border_right:  1
 		border_bottom: 1
 	}, [
-		ui2.view('', ui2.rect(0, 0, 6, 96), accent_bar, []ui2.Element{}),
-		ui2.label('', 'Release notes', ui2.rect(24, 16, 552, 26), ui2.TextStyle{
+		ui.view('', ui.rect(0, 0, 6, 96), accent_bar, []ui.Element{}),
+		ui.label('', 'Release notes', ui.rect(24, 16, 552, 26), ui.TextStyle{
 			color: app.text_color.value.rgb()
 			size:  18
 			bold:  true
 		}),
-		ui2.label('', 'Background ${bg.hex()}, text ${app.text_color.value.hex()}, accent ${if app.accent.empty {
+		ui.label('', 'Background ${bg.hex()}, text ${app.text_color.value.hex()}, accent ${if app.accent.empty {
 			'not set'
 		} else {
 			app.accent.value.hex()
-		}}.', ui2.rect(24, 50, 552, 22), ui2.TextStyle{
+		}}.', ui.rect(24, 50, 552, 22), ui.TextStyle{
 			color: app.text_color.value.rgb()
 			size:  14
 		}),
 	])
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	app := unsafe { demo }
-	mut c := []ui2.Element{}
-	c << ui2.label('', 'Color picker', ui2.rect(24, 16, 912, 32), ui2.TextStyle{
+	mut c := []ui.Element{}
+	c << ui.label('', 'Color picker', ui.rect(24, 16, 912, 32), ui.TextStyle{
 		color: theme.foreground
 		size:  22
 		bold:  true
@@ -245,14 +245,14 @@ fn build() ui2.Element {
 	c << caption('Palette tab, opaque colors only', 336, 84, 288)
 	c << caption('HSLA sliders only, opaque gradients', 648, 84, 288)
 	for config in configs(app)[..3] {
-		c << ui2.color_picker(config) or { panic(err) }
+		c << ui.color_picker(config) or { panic(err) }
 	}
 	c << heading('Popover triggers', 648, 288, 288)
 	c << caption('Field (ColorSelect), opaque gradients', 648, 320, 288)
 	c << heading('Swatch triggers', 24, 532, 600)
 	c << caption('Swatch with label, icon, small swatch with no color yet', 24, 564, 600)
 	for config in configs(app)[3..] {
-		c << ui2.color_picker(config) or { panic(err) }
+		c << ui.color_picker(config) or { panic(err) }
 	}
 	c << sample(app)
 	c << note(app.message, 24, 748, 912)
@@ -260,17 +260,17 @@ fn build() ui2.Element {
 		24, 770, 912)
 	// Popovers go last, so they cover everything above.
 	for config in configs(app) {
-		c << ui2.color_picker_popover(config) or { panic(err) }
+		c << ui.color_picker_popover(config) or { panic(err) }
 	}
-	return ui2.screen(theme.background, c)
+	return ui.screen(theme.background, c)
 }
 
 // ── Events ──────────────────────────────────────────────────────────
 
 // apply decodes one picker's event into its state.
-fn apply(mut app ColorDemo, mut p Picker, config ui2.ColorPickerConfig, action string) bool {
-	event := ui2.color_picker_event(config, action) or { return false }
-	field := ui2.color_picker_hex_field_id(config.id)
+fn apply(mut app ColorDemo, mut p Picker, config ui.ColorPickerConfig, action string) bool {
+	event := ui.color_picker_event(config, action) or { return false }
+	field := ui.color_picker_hex_field_id(config.id)
 	mut open := event.open
 	match event.kind {
 		.change {
@@ -287,22 +287,22 @@ fn apply(mut app ColorDemo, mut p Picker, config ui2.ColorPickerConfig, action s
 			app.message = '${config.id}: picked ${event.value.hex()}.'
 		}
 		.hex_change {
-			typed := ui2.text(field)
+			typed := ui.text(field)
 			p.hex_text = typed
 			// Typing hands the arrow keys back to the field.
 			p.focused = none
-			if next := ui2.color_picker_hex_value(config, typed) {
+			if next := ui.color_picker_hex_value(config, typed) {
 				p.value = next
 				p.empty = false
 			}
 		}
 		.hex_submit {
-			if next := ui2.color_picker_hex_value(config, ui2.text(field)) {
+			if next := ui.color_picker_hex_value(config, ui.text(field)) {
 				p.value = next
 				p.empty = false
 				app.message = '${config.id}: set to ${next.hex()}.'
 			} else {
-				app.message = '${config.id}: “${ui2.text(field)}” is not a hex color.'
+				app.message = '${config.id}: “${ui.text(field)}” is not a hex color.'
 				// Stay open so the text can be corrected.
 				open = p.open
 			}
@@ -350,10 +350,10 @@ fn handle_event(action string) {
 // refresh_and_settle rebuilds, then puts back a hex field the application
 // rewrote when the rebuild left the user's text in place.
 fn refresh_and_settle(mut app ColorDemo) {
-	ui2.refresh()
+	ui.refresh()
 	if app.sync_id.len > 0 {
-		if ui2.text(app.sync_id) != app.sync_text {
-			ui2.set_text(app.sync_id, app.sync_text)
+		if ui.text(app.sync_id) != app.sync_text {
+			ui.set_text(app.sync_id, app.sync_text)
 		}
 		app.sync_id = ''
 	}
@@ -364,15 +364,15 @@ fn refresh_and_settle(mut app ColorDemo) {
 // ring and keeps the arrows until the user types in a hex field: AppKit leaves
 // a text field focused when a plain view is clicked, so focused_id() alone
 // cannot tell where the user is working.
-fn handle_key(event ui2.KeyEvent) {
+fn handle_key(event ui.KeyEvent) {
 	mut app := unsafe { demo }
 	for config in configs(app) {
-		if ui2.color_picker_dismiss_on_key(config, event) {
-			ui2.consume_key()
+		if ui.color_picker_dismiss_on_key(config, event) {
+			ui.consume_key()
 			mut p := picker_ref(mut app, config.id)
 			p.open = false
 			p.preview = none
-			ui2.refresh()
+			ui.refresh()
 			return
 		}
 	}
@@ -382,16 +382,16 @@ fn handle_key(event ui2.KeyEvent) {
 		}
 		mut p := picker_ref(mut app, config.id)
 		part := p.focused or { return }
-		next := ui2.color_picker_value_after_key(config, part, event) or { return }
-		ui2.consume_key()
+		next := ui.color_picker_value_after_key(config, part, event) or { return }
+		ui.consume_key()
 		p.value = next
 		p.hex_text = none
-		ui2.refresh()
+		ui.refresh()
 		return
 	}
 }
 
 fn main() {
-	ui2.on_key_event(handle_key)
-	ui2.run_window('GPUI Kit color picker', window_width, window_height, build, handle_event)
+	ui.on_key_event(handle_key)
+	ui.run_window('GPUI Kit color picker', window_width, window_height, build, handle_event)
 }

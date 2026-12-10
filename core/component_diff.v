@@ -1,15 +1,15 @@
-module ui2
+module ui
 
 import math
 
 // Diff: the model behind GPUI Kit's Diff (crates/component/src/diff/). Upstream
-// only displays patches; ui2's Diff also computes them. This file holds the
+// only displays patches; ui's Diff also computes them. This file holds the
 // document types, the line diff of two texts (Myers' algorithm in linear
 // space), unified hunks with any amount of context, unified patch output and
 // the word or character emphasis of a changed line pair. Parsing patches and
 // conflict markers is in component_diff_parse.v, the controlled state in
 // component_diff_state.v and the view in component_diff_view.v. All of it is
-// new ui2 code.
+// new ui code.
 
 // DiffSide names a version of a file.
 pub enum DiffSide {

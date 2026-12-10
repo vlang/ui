@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_slider_textbox_element(element ui2.Element, id string) ?ui2.Element {
+fn find_slider_textbox_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -31,8 +31,8 @@ fn test_slider_textbox_synchronizes_ranges_and_validates_text() {
 
 fn test_slider_textbox_uses_reusable_slider_controls() {
 	app := slider_textbox_demo()
-	root := ui2.element_from_vml_model(slider_textbox_vml_source, app, ui2.rect(0, 0, slider_textbox_width, slider_textbox_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(slider_textbox_vml_source, app, ui.rect(0, 0, slider_textbox_width, slider_textbox_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	horizontal := find_slider_textbox_element(root, 'horizontal_slider') or {
 		panic('missing horizontal slider')
 	}

@@ -1,7 +1,7 @@
 module main
 
 import math
-import ui2
+import ui
 
 const window_width = 284
 const window_height = 364
@@ -261,7 +261,7 @@ pub fn (mut calculator Calculator) press(key string) {
 }
 
 fn main() {
-	ui2.run_vml[Calculator](
+	ui.run_vml[Calculator](
 		source: calculator_vml_source
 		model:  initial_calculator()
 		title:  'V Calc'

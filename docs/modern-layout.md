@@ -14,11 +14,11 @@ the result. Wrapping creates separate lines with `line_gap` between them.
 
 ```v
 children := [
-    ui2.FlexChild{ element: heading, grow: 1, minimum_width: 170 },
-    ui2.FlexChild{ element: action, shrink: 0 },
+    ui.FlexChild{ element: heading, grow: 1, minimum_width: 170 },
+    ui.FlexChild{ element: action, shrink: 0 },
 ]
-toolbar := ui2.flex(ui2.FlexConfig{
-    frame: ui2.rect(0, 0, available_width, 40)
+toolbar := ui.flex(ui.FlexConfig{
+    frame: ui.rect(0, 0, available_width, 40)
     gap: 12
     align: .center
     children: children
@@ -43,12 +43,12 @@ rows or columns for a child; automatic grids clamp column spans when the viewpor
 becomes narrower.
 
 ```v
-cards := ui2.grid(ui2.GridConfig{
-    frame: ui2.rect(0, 0, available_width, available_height)
+cards := ui.grid(ui.GridConfig{
+    frame: ui.rect(0, 0, available_width, available_height)
     auto_columns_min_width: 240
     max_columns: 3
-    spacing: ui2.GridSpacing{ horizontal: 16, vertical: 16 }
-    child_spans: [ui2.GridSpan{ column_span: 2 }]
+    spacing: ui.GridSpacing{ horizontal: 16, vertical: 16 }
+    child_spans: [ui.GridSpan{ column_span: 2 }]
     children: project_cards
 })!
 ```

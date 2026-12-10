@@ -19,7 +19,7 @@ handling, and `core/component_inputs_test.v` covers the logic.
 - Each component is built around native text fields, so typing, selection,
   input methods, paste, undo, secure entry and screen readers behave as in any
   other field. A field emits its own id as an action on every edit; read what
-  it holds with `ui2.text(id)`. The `*_field_id` and `otp_input_cell_id`
+  it holds with `ui.text(id)`. The `*_field_id` and `otp_input_cell_id`
   helpers return those ids.
 - State is controlled. The application stores the text, rebuilds with it, and
   decodes the component's actions with its decoder, which takes **the config
@@ -28,11 +28,11 @@ handling, and `core/component_inputs_test.v` covers the logic.
 - Text fields are controlled on change (README, "State and identity"): a
   rebuild that declares the same text as last time keeps whatever the field
   shows. When the application rejects or rewrites what was typed and the
-  stored text ends up unchanged, put it back with `ui2.set_text(id, text)`
+  stored text ends up unchanged, put it back with `ui.set_text(id, text)`
   after the rebuild. The gallery's `refresh_and_settle` shows the pattern.
 - Components cannot capture keys. Each has pure key helpers to call from
-  `on_key_event` while one of its fields has focus (`ui2.focused_id()`); call
-  `ui2.consume_key()` when a helper returns something.
+  `on_key_event` while one of its fields has focus (`ui.focused_id()`); call
+  `ui.consume_key()` when a helper returns something.
 - `size` is `ComponentSize` and colors come from `ComponentTheme`. `invalid`
   draws the theme's danger border without rejecting edits.
 
@@ -61,10 +61,10 @@ window. The consequence is spelled out under OTP input below.
 ## Number input
 
 ```v
-fn quantity_config(m &Model) ui2.NumberInputConfig {
-	return ui2.NumberInputConfig{
+fn quantity_config(m &Model) ui.NumberInputConfig {
+	return ui.NumberInputConfig{
 		id:    'quantity'
-		frame: ui2.rect(24, 24, 176, 32)
+		frame: ui.rect(24, 24, 176, 32)
 		text:  m.quantity
 		min:   1
 		max:   99
@@ -72,30 +72,30 @@ fn quantity_config(m &Model) ui2.NumberInputConfig {
 }
 
 // build:
-ui2.number_input(quantity_config(m)) or { panic(err) }
+ui.number_input(quantity_config(m)) or { panic(err) }
 
 // on_event:
 config := quantity_config(m)
-if kind := ui2.number_input_event(config, action) {
-	field := ui2.number_input_field_id('quantity')
+if kind := ui.number_input_event(config, action) {
+	field := ui.number_input_field_id('quantity')
 	match kind {
 		.change {
-			typed := ui2.text(field)
-			m.quantity = ui2.number_input_sanitize(config, typed)
+			typed := ui.text(field)
+			m.quantity = ui.number_input_sanitize(config, typed)
 			// After refresh(): if m.quantity != typed, set_text(field, m.quantity)
 		}
 		.submit {
-			m.quantity = ui2.number_input_commit(config, ui2.text(field)) or { m.quantity }
+			m.quantity = ui.number_input_commit(config, ui.text(field)) or { m.quantity }
 		}
 		.decrement, .increment {
-			m.quantity = ui2.number_input_value_from_action(config, action) or { m.quantity }
+			m.quantity = ui.number_input_value_from_action(config, action) or { m.quantity }
 		}
 	}
 }
 
 // on_key_event, while focused_id() == number_input_field_id('quantity'):
-if next := ui2.number_input_value_from_key(quantity_config(m), event) {
-	ui2.consume_key()
+if next := ui.number_input_value_from_key(quantity_config(m), event) {
+	ui.consume_key()
 	m.quantity = next
 }
 ```
@@ -126,16 +126,16 @@ Decimals are kept exactly: stepping 0.2 by 0.1 gives `0.3`. A typed value
 outside the range is kept while typing; show it with `invalid` (see
 `number_input_in_range`) and clamp it with `number_input_commit`.
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | Increment/decrement buttons, ↑/↓ keys | Implemented (keys through `number_input_value_from_key`) |
 | `min`, `max`, `step`, clamping, direction rule, precision kept | Implemented |
 | Restricted typing, full-width normalization, leading `.5` | Implemented (`number_input_sanitize`, `number_input_parse`) |
 | `MaskPattern::Number { fraction }` | `precision` |
-| `MaskPattern::Number { separator }` (thousands separators) | Omitted: the field would have to reformat while the user types, moving the caret, which ui2's controlled fields cannot do without fighting the native editor. |
+| `MaskPattern::Number { separator }` (thousands separators) | Omitted: the field would have to reformat while the user types, moving the caret, which ui's controlled fields cannot do without fighting the native editor. |
 | `step_by` (a step computed from the value and direction) | Not needed as an API: the application computes `step` from its value before each build. |
 | `set_step(None)` (application handles `Step` events) | The application always owns the value; it may ignore `number_input_value_from_action` and step itself. |
-| Clamp on blur | ui2 reports no blur, so the clamp is `number_input_commit`, called on Return or before the value is used. |
+| Clamp on blur | ui reports no blur, so the clamp is `number_input_commit`, called on Return or before the value is used. |
 | `controls_right` | `controls: .trailing` |
 | Sizes, disabled, read-only | Implemented |
 | Centered text | `align`; the default is `.left` because AppKit fields ignore alignment today (see Requested backend changes). |
@@ -145,10 +145,10 @@ outside the range is kept while typing; show it with `invalid` (see
 ## OTP input
 
 ```v
-fn code_config(m &Model) ui2.OtpInputConfig {
-	return ui2.OtpInputConfig{
+fn code_config(m &Model) ui.OtpInputConfig {
+	return ui.OtpInputConfig{
 		id:        'code'
-		frame:     ui2.rect(24, 24, 320, 40)
+		frame:     ui.rect(24, 24, 320, 40)
 		code:      m.code
 		separator: '-'
 	}
@@ -156,26 +156,26 @@ fn code_config(m &Model) ui2.OtpInputConfig {
 
 // on_event: a cell changed.
 config := code_config(m)
-if index := ui2.otp_input_cell_from_action(config, action) {
-	cell := ui2.otp_input_cell_id('code', index)
-	edit := ui2.otp_input_edit(config, index, ui2.text(cell))
+if index := ui.otp_input_cell_from_action(config, action) {
+	cell := ui.otp_input_cell_id('code', index)
+	edit := ui.otp_input_edit(config, index, ui.text(cell))
 	m.code = edit.code
-	ui2.refresh()
+	ui.refresh()
 	// The edited cell may still show what was typed (e.g. `35`).
-	expected := ui2.otp_input_cell_text(edit.code, index)
-	if ui2.text(cell) != expected {
-		ui2.set_text(cell, expected)
+	expected := ui.otp_input_cell_text(edit.code, index)
+	if ui.text(cell) != expected {
+		ui.set_text(cell, expected)
 	}
-	ui2.focus(ui2.otp_input_cell_id('code', edit.focus))
+	ui.focus(ui.otp_input_cell_id('code', edit.focus))
 	if edit.complete {
 		// verify m.code
 	}
 }
 
 // on_key_event: Backspace, Delete, ←, →, Home and End move between cells.
-if index := ui2.otp_input_cell_from_action(config, ui2.focused_id()) {
-	if edit := ui2.otp_input_key(config, index, event) {
-		ui2.consume_key()
+if index := ui.otp_input_cell_from_action(config, ui.focused_id()) {
+	if edit := ui.otp_input_key(config, index, event) {
+		ui.consume_key()
 		// store edit.code, refresh, focus edit.focus
 	}
 }
@@ -208,11 +208,11 @@ single field behind drawn boxes:
 
 - **Input methods and paste** happen in a real field, with the platform's
   composition window, candidate list and paste menu where the user is typing.
-  A hidden field would compose text the user cannot see, and ui2 cannot give
+  A hidden field would compose text the user cannot see, and ui cannot give
   focus to a hidden element at all.
 - **Focus** is the platform's: clicking a cell focuses it, and the focused
   cell shows the native caret and focus ring. The application moves focus
-  after each edit with `ui2.focus`, which every backend supports. With one field behind boxes, the boxes would sit on top of
+  after each edit with `ui.focus`, which every backend supports. With one field behind boxes, the boxes would sit on top of
   the field and take its clicks, and they could not show focus, because
   components learn nothing about focus changes.
 - **Accessibility**: each cell is a text field labelled "Digit 2 of 6" inside a
@@ -225,7 +225,7 @@ on AppKit Backspace does not reach it while a field is being edited.
 Backspace in a filled cell works everywhere (the field reports the emptied
 cell), as do the arrows, Home, End and Delete.
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | Length, digits only, full-width digits | Implemented, plus `.alphanumeric` |
 | Auto-advance, Backspace back, paste a whole code, arrows | Implemented (see the AppKit Backspace gap) |
@@ -233,33 +233,33 @@ cell), as do the arrows, Home, End and Delete.
 | `groups(n)` | Implemented, with an optional `separator` |
 | Disabled, sizes | Implemented; `with_size(px)` is replaced by the frame, which shrinks the cells to fit |
 | `Change` when complete, `set_value`, `value`, `set_masked` | `edit.complete`; the application owns `code` and `masked` |
-| `focus()` | `ui2.focus(otp_input_cell_id(id, otp_input_focus_index(config)))` |
-| `Focus` / `Blur` events | Omitted: ui2 reports no focus changes. |
+| `focus()` | `ui.focus(otp_input_cell_id(id, otp_input_focus_index(config)))` |
+| `Focus` / `Blur` events | Omitted: ui reports no focus changes. |
 | Invalid state | Added (`invalid`) |
 
 ## Input group
 
 ```v
-fn search_config(m &Model) ui2.InputGroupConfig {
-	return ui2.InputGroupConfig{
+fn search_config(m &Model) ui.InputGroupConfig {
+	return ui.InputGroupConfig{
 		id:          'search'
-		frame:       ui2.rect(24, 24, 352, 32)
+		frame:       ui.rect(24, 24, 352, 32)
 		text:        m.search
 		placeholder: 'Search'
 		clearable:   true
 		addons:      [
-			ui2.InputGroupAddon{ id: 'icon', kind: .icon, icon: 'magnifyingglass' },
-			ui2.InputGroupAddon{ id: 'go', kind: .button, side: .trailing, text: 'Search', primary: true },
+			ui.InputGroupAddon{ id: 'icon', kind: .icon, icon: 'magnifyingglass' },
+			ui.InputGroupAddon{ id: 'go', kind: .button, side: .trailing, text: 'Search', primary: true },
 		]
 	}
 }
 
 // on_event:
-if event := ui2.input_group_event(search_config(m), action) {
-	field := ui2.input_group_field_id('search')
+if event := ui.input_group_event(search_config(m), action) {
+	field := ui.input_group_field_id('search')
 	match event.kind {
-		.change { m.search = ui2.text(field) }
-		.clear { m.search = '' } // then ui2.focus(field) after the rebuild
+		.change { m.search = ui.text(field) }
+		.clear { m.search = '' } // then ui.focus(field) after the rebuild
 		.submit, .addon { run_search(m.search) } // event.addon == 'go' for the button
 	}
 }
@@ -284,7 +284,7 @@ and goes. `input_group_event` returns `.change`, `.submit`, `.clear` or `.addon`
 disabled, edits while read-only, a clear with nothing to clear and presses of
 disabled, unknown or non-button addons.
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | `InlineStart` / `InlineEnd` addons | `side: .leading` / `.trailing` |
 | `InputGroupText`, icons, `InputGroupButton` (label, icon, both; ghost or primary; disabled; tooltip; accessibility label) | Implemented |
@@ -293,10 +293,10 @@ disabled, unknown or non-button addons.
 | `disabled`, `readonly`, `invalid` | Implemented |
 | Password masking, `mask_toggle` | `secure`; the gallery toggles it from an eye button addon |
 | `content_type` | `keyboard` |
-| `BlockStart` / `BlockEnd` addons, `InputGroupTextarea` | Omitted: ui2's text area cannot grow with its content, and a toolbar row is easy to place above or below the group. |
-| Clicking addon text or an icon focuses the input | Omitted: ui2 can only make a view clickable by making it a button, which would add a Tab stop and announce decoration as a button. |
+| `BlockStart` / `BlockEnd` addons, `InputGroupTextarea` | Omitted: ui's text area cannot grow with its content, and a toolbar row is easy to place above or below the group. |
+| Clicking addon text or an icon focuses the input | Omitted: ui can only make a view clickable by making it a button, which would add a Tab stop and announce decoration as a button. |
 | Button `loading`, dropdown menus, popover triggers | Omitted: they need the loading and menu components of later batches. |
-| Context menu, paste hook, inline tokens, `Styled` overrides | Omitted: outside what ui2's native fields expose. |
+| Context menu, paste hook, inline tokens, `Styled` overrides | Omitted: outside what ui's native fields expose. |
 
 ## Platform notes
 
@@ -309,7 +309,7 @@ disabled, unknown or non-button addons.
 
 ```sh
 v test core/component_inputs_test.v
-v -d ui2_custom_rendering test core/component_inputs_test.v
+v -d ui_custom_rendering test core/component_inputs_test.v
 v run examples/gpui_inputs/main.v
-v -d ui2_custom_rendering run examples/gpui_inputs/main.v
+v -d ui_custom_rendering run examples/gpui_inputs/main.v
 ```

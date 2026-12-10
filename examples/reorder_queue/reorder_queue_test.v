@@ -1,9 +1,9 @@
 module main
 
-import ui2
+import ui
 
 fn queue_test_pointer(phase string, key string, x f64, y f64) string {
-	action := ui2.reorder_item_action(queue_id, key)
+	action := ui.reorder_item_action(queue_id, key)
 	return 'pointer:${phase}:${action}:${x}:${y}'
 }
 
@@ -25,7 +25,7 @@ fn queue_test_drop(mut app QueueDemo, key string, x f64, y f64, travel f64) {
 fn test_queue_builds_a_scrolling_list_of_draggable_jobs() {
 	app := initial_queue()
 	assert app.config().items.len == 7
-	root := ui2.reorder_container(app.config()) or { panic(err) }
+	root := ui.reorder_container(app.config()) or { panic(err) }
 	assert root.accessibility_role == 'list'
 	// Seven 52 point jobs with gaps do not fit the 300 point frame, so the list scrolls.
 	assert root.children[0].kind == .scroll
@@ -49,29 +49,29 @@ fn test_queue_click_selects_and_alt_arrows_nudge_the_selection() {
 	app.handle_event(queue_test_pointer('up', 'agenda', 100, y))
 	assert app.state.active == 'agenda'
 	assert app.status == 'Selected Board agenda.docx. Alt+Up and Alt+Down move it.'
-	up := app.handle_key(ui2.KeyEvent{
+	up := app.handle_key(ui.KeyEvent{
 		code: .up
 		alt:  true
 	}) or { panic('key ignored') }
 	assert up.moved && up.reveal
 	assert queue_test_keys(app) == ['report', 'invoice', 'poster', 'agenda', 'manual', 'labels',
 		'notes']
-	_ := app.handle_key(ui2.KeyEvent{
+	_ := app.handle_key(ui.KeyEvent{
 		code: .home
 		alt:  true
 	}) or { panic('key ignored') }
 	assert queue_test_keys(app)[0] == 'agenda'
 	// End sends it to the bottom, and the reveal offset scrolls the list to show it.
-	_ := app.handle_key(ui2.KeyEvent{
+	_ := app.handle_key(ui.KeyEvent{
 		code: .end
 		alt:  true
 	}) or { panic('key ignored') }
 	assert queue_test_keys(app)[6] == 'agenda'
-	offset := ui2.reorder_reveal_offset(app.config(), app.state.active) or { panic('no offset') }
+	offset := ui.reorder_reveal_offset(app.config(), app.state.active) or { panic('no offset') }
 	assert offset == 120
 	// Without a selection the keys are not ours.
-	app.state = ui2.ReorderState{}
-	assert app.handle_key(ui2.KeyEvent{
+	app.state = ui.ReorderState{}
+	assert app.handle_key(ui.KeyEvent{
 		code: .down
 		alt:  true
 	}) == none

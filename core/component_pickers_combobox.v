@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -21,7 +21,7 @@ pub:
 	id     string
 	frame  Rect // The field, in its parent's coordinates.
 	anchor Rect // The field in window coordinates, for the list; zero means frame.
-	window Rect // Pass ui2.bounds().
+	window Rect // Pass ui.bounds().
 	// Controlled: the application stores what the decoders return and rebuilds.
 	text    string // What the field holds.
 	value   string // The committed option, by value; '' for none.

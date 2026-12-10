@@ -1,73 +1,73 @@
 module main
 
 import os
-import ui2
+import ui
 
 const ide_width = 1400
 const ide_height = 900
 
 const ide_state = &IdeApp{}
 
-fn menu_item_enabled(item ui2.MenuItem, enabled bool) ui2.MenuItem {
-	return if enabled { item } else { ui2.disabled(item) }
+fn menu_item_enabled(item ui.MenuItem, enabled bool) ui.MenuItem {
+	return if enabled { item } else { ui.disabled(item) }
 }
 
-fn (app &IdeApp) menus() []ui2.Menu {
+fn (app &IdeApp) menus() []ui.Menu {
 	return [
-		ui2.Menu{
+		ui.Menu{
 			title: 'File'
 			items: [
-				ui2.menu_item_with_shortcut('new_form', 'New Form', 'cmd+n'),
-				ui2.menu_item_with_shortcut('open_path', 'Open Path', 'cmd+o'),
-				ui2.menu_separator(),
-				ui2.menu_item_with_shortcut('save_form', 'Save', 'cmd+s'),
-				ui2.menu_item('generate_main', 'Generate main.v'),
-				ui2.menu_separator(),
-				ui2.menu_item_with_shortcut('quit', 'Quit', 'cmd+q'),
+				ui.menu_item_with_shortcut('new_form', 'New Form', 'cmd+n'),
+				ui.menu_item_with_shortcut('open_path', 'Open Path', 'cmd+o'),
+				ui.menu_separator(),
+				ui.menu_item_with_shortcut('save_form', 'Save', 'cmd+s'),
+				ui.menu_item('generate_main', 'Generate main.v'),
+				ui.menu_separator(),
+				ui.menu_item_with_shortcut('quit', 'Quit', 'cmd+q'),
 			]
 		},
-		ui2.Menu{
+		ui.Menu{
 			title: 'Edit'
 			items: [
-				menu_item_enabled(ui2.menu_item_with_shortcut('undo', 'Undo', 'cmd+z'), app.undo_stack.len > 0),
-				menu_item_enabled(ui2.menu_item_with_shortcut('redo', 'Redo', 'cmd+shift+z'), app.redo_stack.len > 0),
-				ui2.menu_separator(),
-				menu_item_enabled(ui2.menu_item_with_shortcut('duplicate_component', 'Duplicate', 'cmd+d'), app.selected_id > 0),
-				menu_item_enabled(ui2.menu_item('delete_component', 'Delete'), app.selected_id > 0),
-				menu_item_enabled(ui2.menu_item('bring_front', 'Bring to Front'), app.selected_id > 0),
-				menu_item_enabled(ui2.menu_item('send_back', 'Send to Back'), app.selected_id > 0),
+				menu_item_enabled(ui.menu_item_with_shortcut('undo', 'Undo', 'cmd+z'), app.undo_stack.len > 0),
+				menu_item_enabled(ui.menu_item_with_shortcut('redo', 'Redo', 'cmd+shift+z'), app.redo_stack.len > 0),
+				ui.menu_separator(),
+				menu_item_enabled(ui.menu_item_with_shortcut('duplicate_component', 'Duplicate', 'cmd+d'), app.selected_id > 0),
+				menu_item_enabled(ui.menu_item('delete_component', 'Delete'), app.selected_id > 0),
+				menu_item_enabled(ui.menu_item('bring_front', 'Bring to Front'), app.selected_id > 0),
+				menu_item_enabled(ui.menu_item('send_back', 'Send to Back'), app.selected_id > 0),
 			]
 		},
-		ui2.Menu{
+		ui.Menu{
 			title: 'View'
 			items: [
-				ui2.menu_check_item('toggle_grid', 'Grid', app.show_grid),
-				ui2.menu_check_item('toggle_snap', 'Snap to Grid', app.snap_to_grid),
-				ui2.menu_check_item('toggle_output', 'Messages', app.output_open),
-				ui2.menu_separator(),
-				ui2.menu_item('tab_designer', 'Form Designer'),
-				ui2.menu_item('tab_source', 'VML Source'),
+				ui.menu_check_item('toggle_grid', 'Grid', app.show_grid),
+				ui.menu_check_item('toggle_snap', 'Snap to Grid', app.snap_to_grid),
+				ui.menu_check_item('toggle_output', 'Messages', app.output_open),
+				ui.menu_separator(),
+				ui.menu_item('tab_designer', 'Form Designer'),
+				ui.menu_item('tab_source', 'VML Source'),
 			]
 		},
-		ui2.Menu{
+		ui.Menu{
 			title: 'Run'
 			items: [
-				ui2.menu_item_with_shortcut('preview', 'Toggle Preview', 'f9'),
-				ui2.menu_item_with_shortcut('build_project', 'Build Project', 'cmd+b'),
+				ui.menu_item_with_shortcut('preview', 'Toggle Preview', 'f9'),
+				ui.menu_item_with_shortcut('build_project', 'Build Project', 'cmd+b'),
 			]
 		},
-		ui2.Menu{
+		ui.Menu{
 			title: 'Help'
 			items: [
-				ui2.menu_item('about', 'About UI2 Studio'),
+				ui.menu_item('about', 'About UI Studio'),
 			]
 		},
 	]
 }
 
-fn build_ide_screen() ui2.Element {
+fn build_ide_screen() ui.Element {
 	state := unsafe { ide_state }
-	return build_ide(ui2.bounds(), state)
+	return build_ide(ui.bounds(), state)
 }
 
 fn pointer_event(event string) ?(string, string, f64, f64) {
@@ -89,7 +89,7 @@ fn event_numeric_suffix(event string, prefix string) ?int {
 	return raw.int()
 }
 
-fn point_inside(rect ui2.Rect, x f64, y f64) bool {
+fn point_inside(rect ui.Rect, x f64, y f64) bool {
 	return x >= rect.x && x <= rect.x + rect.width && y >= rect.y
 		&& y <= rect.y + rect.height
 }
@@ -142,7 +142,7 @@ fn (mut app IdeApp) handle_palette_pointer(phase string, kind string, x f64, y f
 	}
 }
 
-fn (mut app IdeApp) handle_pointer(event string, frame ui2.Rect) bool {
+fn (mut app IdeApp) handle_pointer(event string, frame ui.Rect) bool {
 	phase, id, x, y := pointer_event(event) or { return false }
 	layout := ide_layout(frame, app)
 	if id.starts_with('palette_') {
@@ -181,14 +181,14 @@ fn (mut app IdeApp) handle_pointer(event string, frame ui2.Rect) bool {
 }
 
 fn (mut app IdeApp) confirm_discard() bool {
-	return !app.dirty || ui2.confirm('Discard unsaved changes?', 'The current form contains unsaved changes.')
+	return !app.dirty || ui.confirm('Discard unsaved changes?', 'The current form contains unsaved changes.')
 }
 
 fn (mut app IdeApp) apply_source_editor() bool {
 	if app.active_tab != 'source' && !app.source_modified {
 		return true
 	}
-	source := if app.active_tab == 'source' { ui2.text('source_editor') } else { app.source_text }
+	source := if app.active_tab == 'source' { ui.text('source_editor') } else { app.source_text }
 	app.apply_source(source) or {
 		app.status = 'Source error: ${err}'
 		app.log(app.status)
@@ -198,7 +198,7 @@ fn (mut app IdeApp) apply_source_editor() bool {
 }
 
 fn (mut app IdeApp) save_from_ui() bool {
-	app.path_input = ui2.text('project_path')
+	app.path_input = ui.text('project_path')
 	if app.source_modified && !app.apply_source_editor() {
 		return false
 	}
@@ -211,7 +211,7 @@ fn (mut app IdeApp) save_from_ui() bool {
 }
 
 fn (mut app IdeApp) open_from_ui() {
-	path := ui2.text('project_path')
+	path := ui.text('project_path')
 	if !app.confirm_discard() {
 		return
 	}
@@ -288,19 +288,19 @@ fn (mut app IdeApp) handle_property_event(event string) bool {
 		if event == 'property_checked' {
 			app.toggle_selected_checked()
 		} else {
-			app.set_component_text_property(event, ui2.text(event))
+			app.set_component_text_property(event, ui.text(event))
 		}
 		return true
 	}
 	if event.starts_with('form_property_') {
-		app.set_form_property(event, ui2.text(event))
+		app.set_form_property(event, ui.text(event))
 		return true
 	}
 	return false
 }
 
 fn (mut app IdeApp) handle_event(event string) {
-	if app.handle_pointer(event, ui2.bounds()) {
+	if app.handle_pointer(event, ui.bounds()) {
 		return
 	}
 	if app.handle_adaptive_event(event) { return }
@@ -327,7 +327,7 @@ fn (mut app IdeApp) handle_event(event string) {
 	}
 	match event {
 		'project_path' {
-			app.path_input = ui2.text('project_path')
+			app.path_input = ui.text('project_path')
 		}
 		'new_form' {
 			if app.confirm_discard() {
@@ -340,7 +340,7 @@ fn (mut app IdeApp) handle_event(event string) {
 		'build_project' { app.build_project() }
 		'quit' {
 			if app.confirm_discard() {
-				ui2.quit()
+				ui.quit()
 			}
 		}
 		'undo' { app.undo() }
@@ -358,7 +358,7 @@ fn (mut app IdeApp) handle_event(event string) {
 		'tab_preview', 'preview' { app.toggle_preview() }
 		'apply_source' { app.apply_source_editor() }
 		'source_edit' {
-			app.source_text = ui2.text('source_editor')
+			app.source_text = ui.text('source_editor')
 			app.source_modified = true
 			app.dirty = true
 			app.status = 'VML source modified; apply it to update the designer.'
@@ -382,7 +382,7 @@ fn (mut app IdeApp) handle_event(event string) {
 			app.inspector_tab = 'properties'
 		}
 		'about' {
-			ui2.alert('UI2 Studio', 'A visual form designer written in V with ui2. Design, inspect, edit VML, preview, and build without leaving the app.')
+			ui.alert('UI Studio', 'A visual form designer written in V with ui. Design, inspect, edit VML, preview, and build without leaving the app.')
 		}
 		else {
 			if event.starts_with('preview_') {
@@ -396,13 +396,13 @@ fn (mut app IdeApp) handle_event(event string) {
 fn handle_ide_event(event string) {
 	mut state := unsafe { ide_state }
 	state.handle_event(event)
-	ui2.set_menu_bar(state.menus())
-	ui2.refresh()
+	ui.set_menu_bar(state.menus())
+	ui.refresh()
 }
 
 fn handle_ide_key(key string) {
 	mut state := unsafe { ide_state }
-	focused := ui2.focused_id()
+	focused := ui.focused_id()
 	if focused.len > 0 && key in ['forward_delete', 'backspace', 'left', 'right', 'up', 'down',
 		'shift+left', 'shift+right', 'shift+up', 'shift+down', 'cmd+z', 'cmd+shift+z'] {
 		return
@@ -428,7 +428,7 @@ fn handle_ide_key(key string) {
 				''
 			}
 			if handled {
-				ui2.focus(next)
+				ui.focus(next)
 			}
 		}
 		'escape' {
@@ -440,13 +440,13 @@ fn handle_ide_key(key string) {
 		}
 	}
 	if handled {
-		ui2.consume_key()
-		ui2.set_menu_bar(state.menus())
-		ui2.refresh()
+		ui.consume_key()
+		ui.set_menu_bar(state.menus())
+		ui.refresh()
 	}
 }
 
-fn handle_ide_drop(event ui2.DropEvent) {
+fn handle_ide_drop(event ui.DropEvent) {
 	if event.paths.len == 0 {
 		return
 	}
@@ -458,8 +458,8 @@ fn handle_ide_drop(event ui2.DropEvent) {
 		state.status = 'Drop failed: ${err}'
 		state.log(state.status)
 	}
-	ui2.set_menu_bar(state.menus())
-	ui2.refresh()
+	ui.set_menu_bar(state.menus())
+	ui.refresh()
 }
 
 fn main() {
@@ -473,8 +473,8 @@ fn main() {
 			state.log(state.status)
 		}
 	}
-	ui2.on_key(handle_ide_key)
-	ui2.on_drop(handle_ide_drop)
-	ui2.set_menu_bar(state.menus())
-	ui2.run_window('UI2 Studio', ide_width, ide_height, build_ide_screen, handle_ide_event)
+	ui.on_key(handle_ide_key)
+	ui.on_drop(handle_ide_drop)
+	ui.set_menu_bar(state.menus())
+	ui.run_window('UI Studio', ide_width, ide_height, build_ide_screen, handle_ide_event)
 }

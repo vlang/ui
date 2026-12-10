@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const fontchooser_width = 720
 const fontchooser_height = 460
@@ -50,7 +50,7 @@ pub fn (mut app FontChooserDemo) reset_style() {
 }
 
 fn main() {
-	ui2.run_vml[FontChooserDemo](
+	ui.run_vml[FontChooserDemo](
 		source: fontchooser_vml_source
 		model:  FontChooserDemo{}
 		title:  'Font Chooser'

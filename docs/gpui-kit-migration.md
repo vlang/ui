@@ -1,20 +1,20 @@
 # GPUI Kit component migration
 
-Every component GPUI Kit documents now has a ui2 counterpart: the
+Every component GPUI Kit documents now has a ui counterpart: the
 [parity tracker](#parity-tracker) lists all 80 pages of its catalog, 78
 components marked done with the batch that added them and two pages that are
 not components (the index and the window root). Batch 1 compared
-UI2 at `15709bb28ddb4a05c499f52936a11cf0feedb22d` with
+UI at `15709bb28ddb4a05c499f52936a11cf0feedb22d` with
 [GPUI Kit](https://github.com/longbridge/gpui-kit) at
 `1b6059c13315dc5c304759ad3aa666e0b6e301d8`.
 
 ## Added components
 
 All constructors return `!Element`, validate finite/non-negative frame
-geometry, and compose existing UI2 elements rather than introducing renderer
+geometry, and compose existing UI elements rather than introducing renderer
 kinds or a Rust dependency. Their child frames are parent-local.
 
-| GPUI Kit concept | UI2 API | Behavior in this migration |
+| GPUI Kit concept | UI API | Behavior in this migration |
 | --- | --- | --- |
 | Badge | `badge(BadgeConfig)` | Text, capped counters, zero visibility, dot display |
 | Avatar | `avatar(AvatarConfig)` | Image or Unicode-scalar first/last initials |
@@ -34,7 +34,7 @@ kinds or a Rust dependency. Their child frames are parent-local.
 The display and container builders are new V implementations following the
 catalog's concepts. The pagination state/window algorithm is adapted from
 `crates/base/src/pagination.rs`; see the [attribution](../third_party/gpui-kit/NOTICE.md)
-and Apache-2.0 license. Existing UI2 code remains under its existing license.
+and Apache-2.0 license. Existing UI code remains under its existing license.
 
 ## Added primitives
 
@@ -52,12 +52,12 @@ Ellipses expose half-open hidden ranges, so clients can implement their own
 jump UI without allocating a list for every page in the dataset.
 
 ```v
-state := ui2.pagination_state(5, 1000).with_visible_pages(7)
-pages := ui2.pagination(
+state := ui.pagination_state(5, 1000).with_visible_pages(7)
+pages := ui.pagination(
     id: 'results'
-    frame: ui2.rect(20, 20, 420, 40)
+    frame: ui.rect(20, 20, 420, 40)
     state: state
-    theme: ui2.component_theme(false)
+    theme: ui.component_theme(false)
 ) or { panic(err) }
 ```
 
@@ -65,7 +65,7 @@ In the application's event handler, decode and validate the action against
 its **current** state, then store the returned page and rebuild:
 
 ```v
-if page := ui2.pagination_page_from_action('results', state, event) {
+if page := ui.pagination_page_from_action('results', state, event) {
     // Update the model's current page, preserving its theme/window preferences.
     // Rebuild pagination with pagination_state(page, state.total_pages()).
     println('Requested page ${page}')
@@ -97,7 +97,7 @@ Application-supplied child geometry is not automatically resized or clipped
 by these builders beyond the existing backend's behavior.
 
 Button text is centered in its frame on every backend, so give a link a frame
-sized to its text. UI2 has no backend-neutral text measurement, so breadcrumb
+sized to its text. UI has no backend-neutral text measurement, so breadcrumb
 items are sized from an estimate of their label width and packed from the
 left, shrinking evenly when the trail does not fit.
 
@@ -117,7 +117,7 @@ or C ABI constructors for the new components.
 
 ## Existing counterparts retained
 
-UI2 already provides buttons, checkboxes, switches, sliders, text input,
+UI already provides buttons, checkboxes, switches, sliders, text input,
 dropdowns, progress bars, charts, accordion, carousel, tabbed panel, tree view,
 menus, tooltips, modal view, popup, animation, and several layout families.
 They are retained rather than replaced by parallel implementations. These are
@@ -128,12 +128,12 @@ The existing `spinner` is a selection control, not a GPUI loading indicator.
 
 The target is every component GPUI Kit documents (`website/component/*.md`,
 80 pages). Status per page: **Done** — ported with its documented, portable
-features; **Existing** — a ui2 component predating the port covers it, but its
+features; **Existing** — a ui component predating the port covers it, but its
 options have not yet been compared with GPUI Kit's; **Partial** — some of it
 exists; **Planned** — scheduled for the named batch. Per-group details live in
 [`docs/gpui-kit/`](gpui-kit/).
 
-| GPUI Kit | ui2 | Status | Notes |
+| GPUI Kit | ui | Status | Notes |
 | --- | --- | --- | --- |
 | accordion | `accordion` | Done (batch 10) | Stack layout, multiple open, sizes, animation; [disclosure](gpui-kit/disclosure.md) |
 | alert-dialog | `alert_dialog` | Done (batch 3) | Native `confirm` also exists; [dialogs](gpui-kit/dialogs.md) |
@@ -188,7 +188,7 @@ exists; **Planned** — scheduled for the named batch. Per-group details live in
 | radio | `radio`, `radio_group` | Done (batch 2) | [choice](gpui-kit/choice.md) |
 | rating | `rating` | Done (batch 2) | [choice](gpui-kit/choice.md) |
 | resizable | `resizable_panels`, `resize_handle` | Done (batch 6) | [panels](gpui-kit/panels.md) |
-| root | `screen` | Not applicable | GPUI window root; ui2 builds a `screen` |
+| root | `screen` | Not applicable | GPUI window root; ui builds a `screen` |
 | scrollable | `scrollable`, `scrollbar`, `scroll` | Done (batch 10) | Stacks, metrics, scroll-to, themed scrollbars; [basics](gpui-kit/basics.md) |
 | select | `select_box`, `dropdown`, `spinner` | Done (batch 5) | Searchable and multiple select; [pickers](gpui-kit/pickers.md) |
 | settings | `settings` | Done (batch 6) | Pages, groups, search, reset; [settings](gpui-kit/settings.md) |
@@ -198,7 +198,7 @@ exists; **Planned** — scheduled for the named batch. Per-group details live in
 | skeleton | `skeleton` | Done (batch 1) |  |
 | slider | `styled_slider`, `slider` | Done (batch 10) | Range, log scale, marks, value labels; [controls](gpui-kit/controls.md) |
 | speech | `speech_button`, `SpeechSession`, `SpeechRecognizer` | Done (batch 7) | macOS recognizer in bundled apps; elsewhere apps plug one in; [speech](gpui-kit/speech.md) |
-| spinner | `loading_spinner` | Done (batch 2) | `spinner` is ui2's selection control; [feedback](gpui-kit/feedback.md) |
+| spinner | `loading_spinner` | Done (batch 2) | `spinner` is ui's selection control; [feedback](gpui-kit/feedback.md) |
 | status-bar | `status_bar` | Done (batch 6) | [bars](gpui-kit/bars.md) |
 | stepper | `stepper` | Done (batch 2) | [choice](gpui-kit/choice.md) |
 | switch | `styled_switch`, `switch_control` | Done (batch 10) | Label, description, sizes, loading; [controls](gpui-kit/controls.md) |
@@ -227,8 +227,8 @@ With V 0.5.2+ and the repository's normal native dependencies installed:
 v test core/component_catalog_test.v
 v run examples/component_catalog/main.v
 # macOS/Windows custom renderer:
-v -d ui2_custom_rendering test core/component_catalog_test.v
-v -d ui2_custom_rendering run examples/component_catalog/main.v
+v -d ui_custom_rendering test core/component_catalog_test.v
+v -d ui_custom_rendering run examples/component_catalog/main.v
 ```
 
 The gallery exercises all 14 additions, themes, dismiss actions, disclosure,

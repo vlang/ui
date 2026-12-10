@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -682,7 +682,7 @@ fn picker_marker_color(theme ComponentTheme) u32 {
 }
 
 // picker_markers are the boxes drawn behind the matched characters of a label
-// placed at frame. ui2 cannot style part of a label, so a match is marked
+// placed at frame. ui cannot style part of a label, so a match is marked
 // like a highlighter pen would: the characters' positions are estimated, which
 // a marker forgives where a bold run would show gaps.
 fn picker_markers(caption string, ranges []PickerRange, frame Rect, size f64, color u32) []Element {
@@ -715,7 +715,7 @@ fn picker_markers(caption string, ranges []PickerRange, frame Rect, size f64, co
 // draws from the edge.
 fn picker_label_inset() f64 {
 	$if macos {
-		$if ui2_custom_rendering ? {
+		$if ui_custom_rendering ? {
 			return 0.0
 		} $else {
 			return 2.0

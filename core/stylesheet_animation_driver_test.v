@@ -1,5 +1,5 @@
 @[has_globals]
-module ui2
+module ui
 
 import math
 import os
@@ -283,7 +283,7 @@ fn test_style_inline_animation_declarations_keep_precedence() {
 }
 
 fn test_style_keyframe_import_order_matches_source_order() ! {
-	dir := os.join_path(os.temp_dir(), 'ui2-keyframe-import-${time.sys_mono_now()}')
+	dir := os.join_path(os.temp_dir(), 'ui-keyframe-import-${time.sys_mono_now()}')
 	os.mkdir_all(dir)!
 	defer { os.rmdir_all(dir) or {} }
 	os.write_file(os.join_path(dir, 'imported.vss'), '@keyframes fade { to { opacity: 0.3; } }')!

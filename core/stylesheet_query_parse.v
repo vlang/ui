@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // ── Prelude parsing ─────────────────────────────────────────────────
 // These run on the same StyleParser the stylesheet parser uses; only the
@@ -373,7 +373,7 @@ fn (mut p StyleParser) parse_query_block(q StyleQueryCtx) ![]StyleRule {
 }
 
 // style_media_types are the CSS media types. `all` and `screen` match
-// every ui2 window; the rest (print, speech and the deprecated ones) never
+// every ui window; the rest (print, speech and the deprecated ones) never
 // match, as CSS treats them on a screen.
 const style_media_types = ['all', 'screen', 'print', 'speech', 'tty', 'tv', 'projection', 'handheld',
 	'braille', 'embossed', 'aural']

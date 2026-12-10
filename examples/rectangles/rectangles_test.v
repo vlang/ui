@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_rectangle_element(element ui2.Element, id string) ?ui2.Element {
+fn find_rectangle_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -15,8 +15,8 @@ fn find_rectangle_element(element ui2.Element, id string) ?ui2.Element {
 }
 
 fn test_rectangles_vml_preserves_the_original_palette() {
-	root := ui2.element_from_vml_model(rectangles_vml_source, RectanglesDemo{}, ui2.rect(0, 0, rectangles_width, rectangles_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(rectangles_vml_source, RectanglesDemo{}, ui.rect(0, 0, rectangles_width, rectangles_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 
 	red := find_rectangle_element(root, 'red') or { panic('missing red rectangle') }
 	assert red.box.bg == 0xff6464

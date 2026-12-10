@@ -1,5 +1,5 @@
 // JNI bridge for core/audio_android.c.v: calls the static methods of
-// io.v.ui2.AudioPlayer (android/java/io/v/ui2/AudioPlayer.java).
+// io.v.ui.AudioPlayer (android/java/io/v/ui/AudioPlayer.java).
 //
 // AudioPlayer.init(context) calls nativeInit, which keeps the Java VM and a
 // global reference to the class: a thread V attaches cannot find application
@@ -19,13 +19,13 @@ extern void ui2_audio_native_event(int kind, int position_ms);
 static JavaVM *ui2_audio_vm = NULL;
 static jclass ui2_audio_class = NULL;
 
-JNIEXPORT void JNICALL Java_io_v_ui2_AudioPlayer_nativeInit(JNIEnv *env, jclass cls) {
+JNIEXPORT void JNICALL Java_io_v_ui_AudioPlayer_nativeInit(JNIEnv *env, jclass cls) {
 	if (ui2_audio_class != NULL) return;
 	(*env)->GetJavaVM(env, &ui2_audio_vm);
 	ui2_audio_class = (jclass)(*env)->NewGlobalRef(env, cls);
 }
 
-JNIEXPORT void JNICALL Java_io_v_ui2_AudioPlayer_nativeEvent(JNIEnv *env, jclass cls, jint kind,
+JNIEXPORT void JNICALL Java_io_v_ui_AudioPlayer_nativeEvent(JNIEnv *env, jclass cls, jint kind,
 		jint position) {
 	(void)env;
 	(void)cls;

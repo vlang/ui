@@ -36,26 +36,26 @@ spread them to set the rest:
 
 ```v
 items := [
-	ui2.bar_command('new', 'New', 'plus'), // caption, icon before it
-	ui2.bar_icon_command('undo', 'arrow.uturn.backward', 'Undo'), // tooltip = accessible name
-	ui2.bar_separator(),
-	ui2.toolbar_group('history', 'History', [undo, redo]), // a named run (toolbar)
-	ui2.BarItem{
-		...ui2.bar_icon_command('bold', 'textformat', 'Bold')
+	ui.bar_command('new', 'New', 'plus'), // caption, icon before it
+	ui.bar_icon_command('undo', 'arrow.uturn.backward', 'Undo'), // tooltip = accessible name
+	ui.bar_separator(),
+	ui.toolbar_group('history', 'History', [undo, redo]), // a named run (toolbar)
+	ui.BarItem{
+		...ui.bar_icon_command('bold', 'textformat', 'Bold')
 		selected: app.bold // drawn pressed
 	},
-	ui2.BarItem{
-		...ui2.bar_command('insert', 'Insert', 'plus.rectangle')
+	ui.BarItem{
+		...ui.bar_command('insert', 'Insert', 'plus.rectangle')
 		dropdown:  true // a chevron after the caption
-		action_id: ui2.dropdown_menu_toggle_action('insert-menu') // opens a menu
+		action_id: ui.dropdown_menu_toggle_action('insert-menu') // opens a menu
 	},
-	ui2.bar_spacer(), // pushes what follows to the far end
-	ui2.BarItem{
-		...ui2.bar_label('Saved')
+	ui.bar_spacer(), // pushes what follows to the far end
+	ui.BarItem{
+		...ui.bar_label('Saved')
 		icon:  'checkmark.circle'
 		muted: true
 	},
-	ui2.bar_custom('search', 200, [field]), // application elements in a 200-wide slot
+	ui.bar_custom('search', 200, [field]), // application elements in a 200-wide slot
 ]
 ```
 
@@ -112,15 +112,15 @@ which also looks the same everywhere.
 ## Toolbar
 
 ```v
-fn toolbar_config(app &App) ui2.ToolbarConfig {
-	return ui2.ToolbarConfig{
+fn toolbar_config(app &App) ui.ToolbarConfig {
+	return ui.ToolbarConfig{
 		id:      'toolbar'
-		frame:   ui2.rect(0, 34, ui2.bounds().width, 40)
+		frame:   ui.rect(0, 34, ui.bounds().width, 40)
 		label:   'Document' // accessible name
 		items:   app.toolbar_items()
 		hovered: app.toolbar_hover
 		focused: app.toolbar_focus
-		style:   ui2.BarStyle{
+		style:   ui.BarStyle{
 			background: theme.background
 			edges:      .bottom
 		}
@@ -128,10 +128,10 @@ fn toolbar_config(app &App) ui2.ToolbarConfig {
 	}
 }
 
-// build:    ui2.toolbar(toolbar_config(app)) or { panic(err) }
-// on_event: if hover := ui2.toolbar_hover_from_event(toolbar_config(app), event) {
+// build:    ui.toolbar(toolbar_config(app)) or { panic(err) }
+// on_event: if hover := ui.toolbar_hover_from_event(toolbar_config(app), event) {
 //               app.toolbar_hover = hover
-//           } else if item := ui2.toolbar_item_from_action(toolbar_config(app), event) {
+//           } else if item := ui.toolbar_item_from_action(toolbar_config(app), event) {
 //               app.run(item.id) // flip a toggle with !item.selected
 //           }
 ```
@@ -152,11 +152,11 @@ application's `focused` value, after the ARIA toolbar pattern GPUI Kit follows.
 The focused command is drawn with a two-point ring in the primary color.
 
 ```v
-fn on_key(event ui2.KeyEvent) {
+fn on_key(event ui.KeyEvent) {
 	cfg := toolbar_config(app)
 	if event.code == .f6 { // or however the app moves focus into the toolbar
-		app.toolbar_focus = ui2.toolbar_focus_order(cfg)[0] or { '' }
-	} else if step := ui2.toolbar_key(cfg, event) {
+		app.toolbar_focus = ui.toolbar_focus_order(cfg)[0] or { '' }
+	} else if step := ui.toolbar_key(cfg, event) {
 		app.toolbar_focus = step.focused
 		if step.activated {
 			app.run(step.item.id) // Enter or Space
@@ -164,8 +164,8 @@ fn on_key(event ui2.KeyEvent) {
 	} else {
 		return
 	}
-	ui2.consume_key()
-	ui2.refresh()
+	ui.consume_key()
+	ui.refresh()
 }
 ```
 
@@ -180,16 +180,16 @@ of the focus ring in `theme.background`, the surface it assumes it sits on.
 ## Status bar
 
 ```v
-ui2.status_bar(
+ui.status_bar(
 	id:       'status'
-	frame:    ui2.rect(0, h - 28, w, 28)
-	leading:  [ui2.bar_command('branch', 'main', 'arrow.triangle.2.circlepath'),
-		ui2.bar_separator(), ui2.bar_label('0 problems')]
-	center:   [ui2.bar_label(app.message)]
-	trailing: [ui2.BarItem{
-		...ui2.bar_command('position', 'Ln 12, Col 4', '')
+	frame:    ui.rect(0, h - 28, w, 28)
+	leading:  [ui.bar_command('branch', 'main', 'arrow.triangle.2.circlepath'),
+		ui.bar_separator(), ui.bar_label('0 problems')]
+	center:   [ui.bar_label(app.message)]
+	trailing: [ui.BarItem{
+		...ui.bar_command('position', 'Ln 12, Col 4', '')
 		tooltip: 'Go to Line/Column'
-	}, ui2.bar_label('UTF-8')]
+	}, ui.bar_label('UTF-8')]
 	hovered:  app.status_hover
 	theme:    theme
 )!
@@ -217,11 +217,11 @@ Linux, the BSDs, Android and iOS keep their frame and report false:
 
 ```v
 fn main() {
-	ui2.after(0, fn () {
+	ui.after(0, fn () {
 		mut app := state()
-		app.chrome_hidden = ui2.set_window_chrome(.hidden_titlebar)
+		app.chrome_hidden = ui.set_window_chrome(.hidden_titlebar)
 	})
-	ui2.run_window('Editor', 1180, 780, build, on_event)
+	ui.run_window('Editor', 1180, 780, build, on_event)
 }
 ```
 
@@ -232,16 +232,16 @@ whole window: draw the title bar at y 0.
 ### The bar
 
 ```v
-fn title_config(app &App) ui2.TitleBarConfig {
-	return ui2.TitleBarConfig{
+fn title_config(app &App) ui.TitleBarConfig {
+	return ui.TitleBarConfig{
 		id:       'titlebar'
-		frame:    ui2.rect(0, 0, ui2.bounds().width, 34)
+		frame:    ui.rect(0, 0, ui.bounds().width, 34)
 		title:    'Quarterly report.md' // centered on the bar
 		leading:  [menu_button('file', 'File', 'menu-file'), menu_button('edit', 'Edit', 'menu-edit')]
 		center:   [] // breadcrumbs, a search field…; the title then leads them
-		trailing: [ui2.bar_custom('search', 200, [search_field]),
-			ui2.bar_icon_command('settings', 'gearshape', 'Settings')]
-		window:   ui2.title_bar_window(app.chrome_hidden)
+		trailing: [ui.bar_custom('search', 200, [search_field]),
+			ui.bar_icon_command('settings', 'gearshape', 'Settings')]
+		window:   ui.title_bar_window(app.chrome_hidden)
 		hovered:  app.title_hover
 		theme:    theme
 	}
@@ -257,7 +257,7 @@ fn title_config(app &App) ui2.TitleBarConfig {
 - `controls` — `window_draws_own_controls()`: Windows needs minimize, maximize
   and close drawn once its caption is gone. Set it yourself for a custom-drawn
   look anywhere (the gallery's "Linux look" bar):
-  `ui2.TitleBarWindow{ ...ui2.title_bar_window(hidden), controls: true }`.
+  `ui.TitleBarWindow{ ...ui.title_bar_window(hidden), controls: true }`.
 - `maximized` — `window_is_maximized()`: the maximize button shows restore.
 - `minimizable`, `maximizable` — which buttons a window offers (close always);
   `maximizable` also gates double click to maximize.
@@ -279,13 +279,13 @@ through to the bar, so a window can be dragged by its title. There is no
 double-click event, so the title bar keeps its last press and compares:
 
 ```v
-if ev := ui2.title_bar_event(title_config(app), event, app.last_click, time.ticks()) {
+if ev := ui.title_bar_event(title_config(app), event, app.last_click, time.ticks()) {
 	app.last_click = ev.click // the press to compare the next one with
 	match ev.kind {
-		.drag { ui2.start_window_drag() }
-		.toggle_maximize { ui2.toggle_maximize_window() }
-		.minimize { ui2.minimize_window() }
-		.close { ui2.quit() } // core/ cannot quit; perhaps ask to save first
+		.drag { ui.start_window_drag() }
+		.toggle_maximize { ui.toggle_maximize_window() }
+		.minimize { ui.minimize_window() }
+		.close { ui.quit() } // core/ cannot quit; perhaps ask to save first
 		.command { app.run(ev.item.id) }
 	}
 }
@@ -312,18 +312,18 @@ A menu-bar button is a command whose `action_id` toggles an existing
 `dropdown_menu`; `title_bar_item_frame(config, id)` is its anchor:
 
 ```v
-fn menu_button(id string, caption string, menu string) ui2.BarItem {
-	return ui2.BarItem{
-		...ui2.bar_command(id, caption, '')
-		action_id: ui2.dropdown_menu_toggle_action(menu)
+fn menu_button(id string, caption string, menu string) ui.BarItem {
+	return ui.BarItem{
+		...ui.bar_command(id, caption, '')
+		action_id: ui.dropdown_menu_toggle_action(menu)
 		selected:  app.menu(menu).open // pressed while its menu is open
 	}
 }
 
 // build, after the bars:
-ui2.dropdown_menu(id: 'menu-file', state: app.file_menu, items: file_items,
-	anchor: ui2.title_bar_item_frame(title_config(app), 'file') or { ui2.Rect{} },
-	window: ui2.rect(0, 0, w, h))!
+ui.dropdown_menu(id: 'menu-file', state: app.file_menu, items: file_items,
+	anchor: ui.title_bar_item_frame(title_config(app), 'file') or { ui.Rect{} },
+	window: ui.rect(0, 0, w, h))!
 ```
 
 Feed events to `dropdown_menu_update` before the title bar's decoder, and close
@@ -335,7 +335,7 @@ and search fields (`input_group`) go in custom items; the example hosts an
 
 - macOS: the traffic lights are centered 16 points from the top on current
   macOS, a point above the middle of the 34-point bar (GPUI Kit moves them to
-  match; ui2 cannot yet). ui2 cannot tell full screen apart, where they hide,
+  match; ui cannot yet). ui cannot tell full screen apart, where they hide,
   so the inset stays.
 - Windows: the drawn buttons emit actions the app turns into
   `minimize_window`/`toggle_maximize_window`/`quit`; Windows' own caption
@@ -392,25 +392,25 @@ keeps the view's own role there.
 | Custom content (`child`) | `leading`, `center`, `trailing` items and a centered `title` |
 | `TITLE_BAR_HEIGHT` 34, left padding 80 (macOS) / 12 | `.medium` is 34; the inset comes from `window_controls_leading_inset()` |
 | `window_options()` / `title_bar_options()` (transparent title bar) | `set_window_chrome(.hidden_titlebar)` from a zero-second timer |
-| `traffic_light_position` (9, 9) | Omitted: ui2 has no API to move the traffic lights |
+| `traffic_light_position` (9, 9) | Omitted: ui has no API to move the traffic lights |
 | Drag to move | Implemented: the bar reports `pointer:down`; the app calls `start_window_drag()` |
 | Double click to maximize (`zoom_window`, `titlebar_double_click`) | Implemented in `title_bar_event` from two presses; always zoom (macOS's "double-click a title bar to minimize" preference is not read) |
 | Minimize / maximize-restore / close buttons, hover and close-danger colors | Implemented, drawn when `window.controls`; `minimizable`/`maximizable` stand in for upstream's `window.window_controls()` |
-| `on_close_window` | The close event: the app calls `ui2.quit()` or does something else |
+| `on_close_window` | The close event: the app calls `ui.quit()` or does something else |
 | Default gradient background, bottom border | Implemented |
-| Right click shows the window menu (Linux) | Omitted: ui2 reports no mouse button and has no window-menu API |
-| Server-side decorations detection (Linux) | Not applicable: ui2's Linux and BSD windows keep their frame |
-| `pl_3` in full screen | Omitted: ui2 cannot tell full screen apart |
-| `WindowControlArea` hit testing (Windows snap layouts) | Omitted: ui2 has no non-client hit-test hook |
-| `window_border` (client-side shadow and resize edges) | Omitted: ui2's windows keep their native border |
+| Right click shows the window menu (Linux) | Omitted: ui reports no mouse button and has no window-menu API |
+| Server-side decorations detection (Linux) | Not applicable: ui's Linux and BSD windows keep their frame |
+| `pl_3` in full screen | Omitted: ui cannot tell full screen apart |
+| `WindowControlArea` hit testing (Windows snap layouts) | Omitted: ui has no non-client hit-test hook |
+| `window_border` (client-side shadow and resize edges) | Omitted: ui's windows keep their native border |
 
 ## Verification
 
 ```sh
 v test core/component_bars_test.v
-v -d ui2_custom_rendering test core/component_bars_test.v
+v -d ui_custom_rendering test core/component_bars_test.v
 v run examples/gpui_bars/main.v
-v -d ui2_custom_rendering run examples/gpui_bars/main.v
+v -d ui_custom_rendering run examples/gpui_bars/main.v
 ```
 
 The tests cover the metrics, packing (spacers, overflow from the end and from

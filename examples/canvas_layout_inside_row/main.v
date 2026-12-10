@@ -1,7 +1,7 @@
 module main
 
 import os
-import ui2
+import ui
 
 const inside_row_width = 880
 const inside_row_height = 580
@@ -94,7 +94,7 @@ pub fn (mut app InsideRowDemo) rotate() {
 	app.status = 'Logo rotated to ${int(app.rotation)}°.'
 }
 
-fn inside_row_card_size(frame ui2.Rect) (f64, f64) {
+fn inside_row_card_size(frame ui.Rect) (f64, f64) {
 	return frame.width - 32.0, frame.height - 32.0
 }
 
@@ -128,19 +128,19 @@ fn (mut app InsideRowDemo) handle_event(event string, card_width f64, card_heigh
 	}
 }
 
-fn build_inside_row_screen() ui2.Element {
+fn build_inside_row_screen() ui.Element {
 	state := unsafe { inside_row_state }
-	return ui2.element_from_vml_model(inside_row_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(inside_row_vml_source, *state, ui.bounds()) or {
 		eprintln('canvas-layout-inside-row VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
 fn handle_inside_row_event(event string) {
 	mut state := unsafe { inside_row_state }
-	card_width, card_height := inside_row_card_size(ui2.bounds())
+	card_width, card_height := inside_row_card_size(ui.bounds())
 	state.handle_event(event, card_width, card_height)
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
@@ -148,5 +148,5 @@ fn main() {
 	unsafe {
 		*state = inside_row_demo()
 	}
-	ui2.run_window('Canvas Layout Inside Row', inside_row_width, inside_row_height, build_inside_row_screen, handle_inside_row_event)
+	ui.run_window('Canvas Layout Inside Row', inside_row_width, inside_row_height, build_inside_row_screen, handle_inside_row_event)
 }

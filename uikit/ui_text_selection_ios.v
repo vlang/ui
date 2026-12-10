@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 pub fn text_area_set_selection(id string, location int, length int) {
 	view := g_views[id] or { return }

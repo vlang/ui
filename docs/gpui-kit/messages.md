@@ -6,7 +6,7 @@ a virtual list for a conversation that follows the latest row while the reader
 is at the bottom, keeps the reader's place when history goes in above them,
 counts the rows that arrive while they read further up, and offers a way back.
 
-| GPUI Kit | ui2 | Source |
+| GPUI Kit | ui | Source |
 | --- | --- | --- |
 | `MessageScrollerState` | `MessageScrollerState`, `message_scroller_state`, `MessageScrollerStart` | `core/component_messages.v` |
 | `MessageScroller` | `message_scroller(MessageScrollerConfig) !Element`, `message_scroller_scroll`, `message_scroller_update` | `core/component_messages_view.v` |
@@ -23,13 +23,13 @@ reflows every row.
 
 ```sh
 v run examples/gpui_messages/main.v
-v -d ui2_custom_rendering run examples/gpui_messages/main.v
+v -d ui_custom_rendering run examples/gpui_messages/main.v
 ```
 
 ## How it works
 
 - **The application owns the rows.** It keeps the messages, works out each
-  row's height (ui2 has no measuring layout pass, so heights come from the
+  row's height (ui has no measuring layout pass, so heights come from the
   application, as for `virtual_list_sized`) and builds a `VirtualListLayout`
   with `message_scroller_layout(heights, gap, padding)`. Every change to the rows
   goes through the state as the new layout (`append`, `prepend`, `splice`,
@@ -61,20 +61,20 @@ struct App {
 mut:
 	messages []Message
 	heights  []f64
-	feed     ui2.MessageScrollerState
+	feed     ui.MessageScrollerState
 }
 
-fn (a &App) layout() ui2.VirtualListLayout {
-	return ui2.message_scroller_layout(a.heights, 0, 8) or { panic(err) }
+fn (a &App) layout() ui.VirtualListLayout {
+	return ui.message_scroller_layout(a.heights, 0, 8) or { panic(err) }
 }
 
-fn (a &App) config() ui2.MessageScrollerConfig {
-	return ui2.MessageScrollerConfig{
+fn (a &App) config() ui.MessageScrollerConfig {
+	return ui.MessageScrollerConfig{
 		id:    'feed'
-		frame: ui2.rect(0, 60, 600, 500)
+		frame: ui.rect(0, 60, 600, 500)
 		state: a.feed
-		item:  fn [a] (index int, frame ui2.Rect) ui2.Element {
-			return ui2.Element{
+		item:  fn [a] (index int, frame ui.Rect) ui.Element {
+			return ui.Element{
 				...message_row(a.messages[index], frame)
 				key: 'm${a.messages[index].id}' // Keeps a row's view when history goes in above it.
 			}
@@ -84,12 +84,12 @@ fn (a &App) config() ui2.MessageScrollerConfig {
 }
 
 // Once, with the rows loaded: open at the latest row (or .top, or .row).
-a.feed = ui2.message_scroller_state(a.layout(), 500, ui2.MessageScrollerStart{})
+a.feed = ui.message_scroller_state(a.layout(), 500, ui.MessageScrollerStart{})
 
 // After every change to a.feed, wherever it is made:
 fn (mut a App) flush() {
 	if request := a.feed.take_scroll_request('feed') {
-		ui2.scroll_to_offset(request.id, request.offset)
+		ui.scroll_to_offset(request.id, request.offset)
 	}
 }
 
@@ -105,14 +105,14 @@ a.feed = a.feed.prepend(a.layout())! // after putting the rows and heights in fr
 
 // on_scroll:
 fn on_scroll(id string) {
-	step := ui2.message_scroller_scroll(app.config(), id, ui2.scroll_offset(id)) or { return }
+	step := ui.message_scroller_scroll(app.config(), id, ui.scroll_offset(id)) or { return }
 	app.feed = step.state
 	if step.load_earlier { start_loading_history() }
-	if step.rebuild { ui2.request_refresh() }
+	if step.rebuild { ui.request_refresh() }
 }
 
 // on_event: the jump control.
-if next := ui2.message_scroller_update(app.config(), event) {
+if next := ui.message_scroller_update(app.config(), event) {
 	app.feed = next
 }
 ```
@@ -189,7 +189,7 @@ AppKit has no mapping for `log` and keeps the native scroll role (see below).
 
 ## Upstream features
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | `MessageScrollerState::new(count)`, follow mode on | `message_scroller_state(layout, viewport, start)`, `.latest` by default |
 | Starting position via `reset` + `scroll_to_item` | `MessageScrollerStart` (`.latest`, `.top`, `.row` with `align`), and `first_unread` |
@@ -223,7 +223,7 @@ AppKit has no mapping for `log` and keeps the native scroll role (see below).
 
 ```sh
 v test core/component_messages_test.v
-v -d ui2_custom_rendering test core/component_messages_test.v
+v -d ui_custom_rendering test core/component_messages_test.v
 ```
 
 The example was also driven by a scripted probe on AppKit and in the custom

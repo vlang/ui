@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const child_window_width = 640
 const child_window_height = 440
@@ -11,7 +11,7 @@ const child_panel_width = 320.0
 const child_panel_height = 232.0
 const child_cascade_step = 26.0
 
-// ui2 owns a single native window, so the child window the original example
+// ui owns a single native window, so the child window the original example
 // opens becomes a movable panel inside it: same controls, same greeting, and
 // the same independence from the field in the parent card.
 @[heap]
@@ -68,7 +68,7 @@ pub fn (mut app ChildWindowDemo) toggle_woman() {
 pub fn (mut app ChildWindowDemo) greet() {
 	message := greeting(app.name, app.woman)
 	app.status = message
-	ui2.alert('Greeting', message)
+	ui.alert('Greeting', message)
 }
 
 pub fn (mut app ChildWindowDemo) grab_panel(x f64, y f64) {
@@ -104,10 +104,10 @@ fn (mut app ChildWindowDemo) handle_event(event string, card_width f64, card_hei
 		'create' { app.create_window() }
 		'close' { app.close_window() }
 		'greet' { app.greet() }
-		'child_name' { app.set_name(ui2.text('child_name')) }
+		'child_name' { app.set_name(ui.text('child_name')) }
 		'genre' { app.toggle_woman() }
 		'parent_input' {
-			app.parent_text = ui2.text('parent_input')
+			app.parent_text = ui.text('parent_input')
 		}
 		else {
 			phase, id, x, y := child_pointer(event) or { return }
@@ -123,25 +123,25 @@ fn (mut app ChildWindowDemo) handle_event(event string, card_width f64, card_hei
 	}
 }
 
-fn child_card_size(frame ui2.Rect) (f64, f64) {
+fn child_card_size(frame ui.Rect) (f64, f64) {
 	return frame.width - 32.0, frame.height - 32.0
 }
 
-fn build_child_window_screen() ui2.Element {
+fn build_child_window_screen() ui.Element {
 	state := unsafe { child_window_state }
-	return ui2.element_from_vml_model(child_window_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(child_window_vml_source, *state, ui.bounds()) or {
 		eprintln('child-window VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
 fn handle_child_window_event(event string) {
 	mut state := unsafe { child_window_state }
-	card_width, card_height := child_card_size(ui2.bounds())
+	card_width, card_height := child_card_size(ui.bounds())
 	state.handle_event(event, card_width, card_height)
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
-	ui2.run_window('Child Window', child_window_width, child_window_height, build_child_window_screen, handle_child_window_event)
+	ui.run_window('Child Window', child_window_width, child_window_height, build_child_window_screen, handle_child_window_event)
 }

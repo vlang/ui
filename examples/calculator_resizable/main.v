@@ -1,7 +1,7 @@
 module main
 
 import math
-import ui2
+import ui
 
 const resizable_calc_width = 340
 const resizable_calc_height = 480
@@ -206,7 +206,7 @@ pub fn (mut calc ResizableCalculator) press(key string) {
 }
 
 fn main() {
-	ui2.run_vml[ResizableCalculator](
+	ui.run_vml[ResizableCalculator](
 		source: resizable_calc_vml_source
 		model:  resizable_calculator()
 		title:  'V Calc (resizable)'

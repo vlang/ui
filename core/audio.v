@@ -1,5 +1,5 @@
 @[has_globals]
-module ui2
+module ui
 
 // Audio playback with the system's media controls: one track at a time,
 // shown on the lock screen, in Control Center and the macOS Now Playing menu,
@@ -18,8 +18,8 @@ module ui2
 // Platforms: iOS and macOS (AVAudioPlayer, MPRemoteCommandCenter and
 // MPNowPlayingInfoCenter, audio_apple.h) and Android (MediaPlayer and a
 // MediaSession behind a media playback foreground service, android/java). On
-// Android the application also has to ship ui2's Java classes and call
-// `io.v.ui2.AudioPlayer.init(context)` from its activity; see
+// Android the application also has to ship ui's Java classes and call
+// `io.v.ui.AudioPlayer.init(context)` from its activity; see
 // android/README.md. Other platforms report audio_supported() false.
 
 pub enum AudioState {
@@ -85,7 +85,7 @@ pub:
 
 __global g_audio_handler = AudioEventFn(unsafe { nil })
 
-// audio_supported reports whether this platform can play audio through ui2.
+// audio_supported reports whether this platform can play audio through ui.
 pub fn audio_supported() bool {
 	return native_audio_supported()
 }

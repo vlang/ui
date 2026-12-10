@@ -3,10 +3,10 @@
 A port of GPUI Kit's [Diff](https://github.com/longbridge/gpui-kit/blob/main/website/component/diff.md):
 a readonly, virtualized view of one or more files' changes for code review,
 merge conflicts and source previews. Upstream only displays patches an
-application obtained elsewhere; the ui2 port also computes line diffs of two
+application obtained elsewhere; the ui port also computes line diffs of two
 texts and writes unified patches.
 
-| GPUI Kit | ui2 | Source |
+| GPUI Kit | ui | Source |
 | --- | --- | --- |
 | `DiffFile`, `DiffFileStatus`, `DiffConflict`, document model | `DiffFile`, `DiffHunk`, `DiffLine`, `DiffConflict`, `DiffFileStatus` | `core/component_diff.v` |
 | (none: upstream does not compute diffs) | `diff_edits`, `diff_texts`, `diff_hunks`, `diff_unified_text`, `diff_inline_ranges` | `core/component_diff.v` |
@@ -27,7 +27,7 @@ patch text, keyboard control and a light/dark toggle.
 
 ```sh
 v run examples/gpui_diff/main.v
-v -d ui2_custom_rendering run examples/gpui_diff/main.v
+v -d ui_custom_rendering run examples/gpui_diff/main.v
 ```
 
 ## Conventions
@@ -50,7 +50,7 @@ v -d ui2_custom_rendering run examples/gpui_diff/main.v
   numbers. A file is named by `path()`: the modified path, or the original one
   for a deleted file. Display modes and folding never renumber lines.
 - **Scrolling.** The body is a vertical Scroll element, `diff_body_id(id)`.
-  Pass `scroll_y: ui2.scroll_offset(diff_body_id(id))` and rebuild from
+  Pass `scroll_y: ui.scroll_offset(diff_body_id(id))` and rebuild from
   `on_scroll` (with `request_refresh`, as for any virtual list); the custom
   renderer rebuilds every frame anyway. Each file's code column is a
   horizontal Scroll element (`diff_code_scroll_id(id, file, side)`) that
@@ -61,17 +61,17 @@ v -d ui2_custom_rendering run examples/gpui_diff/main.v
 
 ```v
 // Two versions of a file: a complete file, every line in one hunk.
-file := ui2.diff_texts('src/app.v', 'src/app.v', old_text, new_text)
+file := ui.diff_texts('src/app.v', 'src/app.v', old_text, new_text)
 // A patch from Git or anywhere else, one DiffFile per file.
-files := ui2.parse_diff(patch) or {
-	if err is ui2.DiffParseError {
+files := ui.parse_diff(patch) or {
+	if err is ui.DiffParseError {
 		eprintln('line ${err.line}: ${err.message}')
 	}
-	[]ui2.DiffFile{}
+	[]ui.DiffFile{}
 }
 // A whole file for reference, and a working file with conflict markers.
-reference := ui2.diff_file_unchanged('README.md', readme)
-merge := ui2.parse_diff_conflicts('src/config.v', working_text)!
+reference := ui.diff_file_unchanged('README.md', readme)
+merge := ui.parse_diff_conflicts('src/config.v', working_text)!
 ```
 
 - `diff_edits(old, new []string) []DiffEdit` is the line diff behind
@@ -140,7 +140,7 @@ for a file that is part of a patch rather than whole; `diff_conflict_kept` and
 ## State
 
 ```v
-mut state := ui2.diff_state(files, mode: .split, context_lines: 3)
+mut state := ui.diff_state(files, mode: .split, context_lines: 3)
 state.set_mode(.unified)
 state.set_context_lines(5) // -1 shows every supplied line
 state.set_expansion_lines(20) // lines one reveal step shows
@@ -162,12 +162,12 @@ conflicted working file folds around its conflicts.
 ## The view
 
 ```v
-ui2.diff_view(ui2.DiffViewConfig{
+ui.diff_view(ui.DiffViewConfig{
 	id:       'review'
-	frame:    ui2.rect(300, 64, 960, 700)
+	frame:    ui.rect(300, 64, 960, 700)
 	state:    app.diff
-	scroll_y: ui2.scroll_offset(ui2.diff_body_id('review'))
-	theme:    ui2.component_theme(app.dark)
+	scroll_y: ui.scroll_offset(ui.diff_body_id('review'))
+	theme:    ui.component_theme(app.dark)
 })!
 ```
 
@@ -217,14 +217,14 @@ read while the click is handled). In Unified mode a range may cross from
 removed to added lines; in Split mode a click on the other side starts over.
 
 ```v
-state.set_selected_lines(ui2.DiffLineRange{
+state.set_selected_lines(ui.DiffLineRange{
 	path:  'src/main.v'
 	side:  .modified
 	start: 3
 	end:   8
 })
 lines := state.selected_text(.source) // also .original, .modified, .patch
-ui2.diff_copy_selection(state, .patch) // through set_clipboard_text
+ui.diff_copy_selection(state, .patch) // through set_clipboard_text
 ```
 
 `selected_text` returns source without line numbers, markers or annotations:
@@ -236,12 +236,12 @@ file has; one with none of them clears the selection.
 ### Coordinates, navigation and keys
 
 ```v
-row := state.reveal_line(ui2.DiffLinePosition{'src/main.v', .modified, 120}) or { -1 }
-ui2.scroll_to_offset(ui2.diff_body_id('review'), ui2.diff_scroll_offset_for_row(config, row, .center))
+row := state.reveal_line(ui.DiffLinePosition{'src/main.v', .modified, 120}) or { -1 }
+ui.scroll_to_offset(ui.diff_body_id('review'), ui.diff_scroll_offset_for_row(config, row, .center))
 header := state.file_row('src/main.v') or { 0 }
-if e := ui2.diff_navigate(config, true, false) { // next change; true for hunks
+if e := ui.diff_navigate(config, true, false) { // next change; true for hunks
 	state.apply(e) // marks it as the current change
-	ui2.scroll_to_offset(ui2.diff_body_id('review'), e.offset)
+	ui.scroll_to_offset(ui.diff_body_id('review'), e.offset)
 }
 ```
 
@@ -296,14 +296,14 @@ independent horizontal scrolling of long lines; source coordinates, reveal and
 scroll to a line or file; change navigation across files with wrapping;
 line selection with Shift extension and crossing ranges; copying source;
 `set_files` keeping collapsed files; keyboard scrolling, Shift+Up/Down,
-copy, select all. New in ui2: computing diffs, unified output, commit headers,
+copy, select all. New in ui: computing diffs, unified output, commit headers,
 copy as original, modified or patch text, hunk navigation and key bindings for
 navigation, the current-change marker.
 
 Omitted, with the reason:
 
 - **Syntax highlighting** (`syntax_highlight`, `with_language`, the syntax
-  length limit). ui2 has no highlighter, and a label has one style: colored
+  length limit). ui has no highlighter, and a label has one style: colored
   tokens would mean a label per token per line.
 - **Soft wrap.** Rows have one height per kind so the layout stays cheap for
   huge diffs; long lines scroll sideways instead.
@@ -355,7 +355,7 @@ diff algorithm, the row model and the view are new implementations.
 
 ```sh
 v test core/component_diff_test.v
-v -d ui2_custom_rendering test core/component_diff_test.v
+v -d ui_custom_rendering test core/component_diff_test.v
 v run examples/gpui_diff/main.v
-v -d ui2_custom_rendering run examples/gpui_diff/main.v
+v -d ui_custom_rendering run examples/gpui_diff/main.v
 ```

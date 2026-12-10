@@ -4,8 +4,8 @@
 Install that declaration with the existing `set_menu_bar` API:
 
 ```v
-menus := ui2.menu_bar_from_vml($embed_file('menus.vml').to_string())!
-ui2.set_menu_bar(menus)
+menus := ui.menu_bar_from_vml($embed_file('menus.vml').to_string())!
+ui.set_menu_bar(menus)
 ```
 
 The document may contain one `Menu`, or a `MenuBar` containing several menus:

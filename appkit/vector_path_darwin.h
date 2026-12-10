@@ -18,7 +18,7 @@
 #endif
 #endif
 
-// UI2 backend primitive only: no browser geometry, control classes or actions.
+// UI backend primitive only: no browser geometry, control classes or actions.
 // Their addresses are associated-object keys, so all units must use the same objects.
 UI2_NATIVE_STATE char ui2_vector_layer_key, ui2_vector_points_key, ui2_vector_closed_key;
 static CGColorRef ui2_vector_color(uint32_t rgb) {
@@ -39,7 +39,7 @@ static void ui2_embedded_vector_path(void *handle, const double *xy, int32_t cou
     [CATransaction begin]; [CATransaction setDisableActions:YES];
     layer.hidden=NO;
     layer.frame=view.bounds;
-    // Paths use UI2 top-left coordinates, including on unflipped native controls.
+    // Paths use UI top-left coordinates, including on unflipped native controls.
     NSData *data=[NSData dataWithBytes:xy length:(NSUInteger)count*2*sizeof(double)];
     NSData *previous=objc_getAssociatedObject(view,&ui2_vector_points_key);
     if (![previous isEqualToData:data] || [objc_getAssociatedObject(view,&ui2_vector_closed_key) boolValue] != closed) {

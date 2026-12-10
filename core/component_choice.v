@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -492,7 +492,7 @@ pub:
 	theme               ComponentTheme
 }
 
-// styled_button is a button in one of GPUI Kit's variants. ui2's `button`
+// styled_button is a button in one of GPUI Kit's variants. ui's `button`
 // can take any solid color, but its border is square-cornered in the custom
 // renderer, so outline buttons need this composite to look alike everywhere.
 pub fn styled_button(config StyledButtonConfig) !Element {
@@ -679,7 +679,7 @@ fn toggle_action(config ToggleConfig) string {
 
 // toggle is a button that shows an on/off state. It is controlled: decode
 // its action with toggle_pressed_from_action and rebuild with the result. It
-// composes a view rather than wrapping ui2's `toggle_button`, which keeps its
+// composes a view rather than wrapping ui's `toggle_button`, which keeps its
 // own live state and would disagree with the application's model whenever the
 // application declines a change.
 pub fn toggle(config ToggleConfig) !Element {

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // FileDialogKind selects which platform picker to show.
 pub enum FileDialogKind {

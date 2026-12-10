@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const demo_label_width = 420
 const demo_label_height = 220
@@ -9,7 +9,7 @@ const demo_label_vml_source = $embed_file('demo_label.vml').to_string()
 pub struct DemoLabel {}
 
 fn main() {
-	ui2.run_vml[DemoLabel](
+	ui.run_vml[DemoLabel](
 		source: demo_label_vml_source
 		model:  DemoLabel{}
 		title:  'Label'

@@ -1,7 +1,7 @@
 // vfmt off
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 	#flag darwin -framework QuartzCore
 	#include "@VMODROOT/appkit/vector_path_darwin.h"
 	fn C.ui2_embedded_vector_path(view voidptr, points &f64, count i32, closed bool, fill_enabled bool, fill u32, stroke u32, line_width f64)

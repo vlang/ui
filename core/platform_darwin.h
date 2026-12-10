@@ -3,7 +3,7 @@
 // vlib/macos has no void sender that takes two NSInteger arguments, but
 // -[NSHapticFeedbackPerformer performFeedbackPattern:performanceTime:] needs
 // exactly that. This is plain C: no Objective-C syntax and no blocks, so it
-// also builds with tcc and when ui2's generated C is compiled as Objective-C
+// also builds with tcc and when ui's generated C is compiled as Objective-C
 // with ARC. Both arguments are NSInteger, i.e. long long on 64-bit macOS.
 #ifndef UI2_PLATFORM_DARWIN_H
 #define UI2_PLATFORM_DARWIN_H

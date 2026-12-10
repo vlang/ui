@@ -25,7 +25,7 @@
 #include <commctrl.h>
 #endif
 
-// The main window is this process's visible, unowned top-level window: ui2's own
+// The main window is this process's visible, unowned top-level window: ui's own
 // UI2Window, or the window sokol made for a custom-rendered app.
 static BOOL CALLBACK ui2_chrome_find_window(HWND window, LPARAM output) {
 	DWORD process_id = 0;

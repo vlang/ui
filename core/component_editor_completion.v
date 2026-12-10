@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -48,7 +48,7 @@ pub:
 	// origin is the editor's frame in window coordinates; its config frame is
 	// in its parent's.
 	origin Rect
-	window Rect // Pass ui2.bounds().
+	window Rect // Pass ui.bounds().
 	// scroll_offset is scroll_offset(code_editor_scroll_id(id)), and
 	// hscroll_offset scroll_horizontal_offset(code_editor_hscroll_id(id)).
 	scroll_offset  f64
@@ -342,16 +342,16 @@ pub fn code_completion(config CodeCompletionConfig) !Element {
 	}
 	m := component_metrics(config.size)
 	theme := editor.theme
-	ui := theme.ui
+	palette := theme.ui
 	code_style := TextStyle{
 		...code_editor_text_style(editor)
-		color:  ui.foreground
+		color:  palette.foreground
 		size:   m.font_size
 		valign: .middle
 		lines:  1
 	}
 	detail_style := TextStyle{
-		color:  ui.muted_foreground
+		color:  palette.muted_foreground
 		size:   m.font_size - 1
 		valign: .middle
 		lines:  1
@@ -396,7 +396,7 @@ pub fn code_completion(config CodeCompletionConfig) !Element {
 		item := items[index]
 		on := index == active
 		frame := rect(4, 4 + f64(k) * row_h, width - 8, row_h)
-		fg := if on { ui.primary_foreground } else { ui.foreground }
+		fg := if on { palette.primary_foreground } else { palette.foreground }
 		mut row := []Element{}
 		row << inputs_symbol(code_completion_symbol(item.kind), inputs_centered_square(rect(m.gap,
 			0, icon, row_h), icon), if on {
@@ -419,14 +419,14 @@ pub fn code_completion(config CodeCompletionConfig) !Element {
 			row << label('', item.detail, rect(frame.width - detail_w - m.gap, 0, detail_w,
 				row_h), TextStyle{
 				...detail_style
-				color: if on { ui.primary_foreground } else { ui.muted_foreground }
+				color: if on { palette.primary_foreground } else { palette.muted_foreground }
 				align: .right
 			})
 		}
 		children << Element{
 			...button_view(code_completion_row_action(editor.id, index), frame, if on {
 				BoxStyle{
-					bg:     ui.primary
+					bg:     palette.primary
 					radius: math.max(m.radius - 2, 2)
 				}
 			} else {
@@ -444,7 +444,7 @@ pub fn code_completion(config CodeCompletionConfig) !Element {
 			accessibility_value: if on { 'selected' } else { '' }
 		}
 	}
-	box, mut panel := popover_panel(placement.frame, ui.background, ui.border, m.radius,
+	box, mut panel := popover_panel(placement.frame, palette.background, palette.border, m.radius,
 		true)
 	panel << children
 	return component_finish(Element{

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // The component stylesheet contract: every composite component tags its
 // root and styleable parts with classes, so sheets can target them. Builder

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // P1 stylesheet cascade: apply parsed stylesheets to an element tree.
 //

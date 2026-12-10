@@ -8,14 +8,14 @@
 // been wired up. Neither can be exercised from the macOS machine this was
 // written on, so applications dictate on Windows with their own
 // SpeechRecognizer until one is.
-module ui2
+module ui
 
 fn native_speech_name() string {
 	return 'none'
 }
 
 fn native_speech_unsupported_reason() string {
-	return 'Windows dictation (Windows.Media.SpeechRecognition) is not wired up in ui2 yet; the application has to provide a recognizer.'
+	return 'Windows dictation (Windows.Media.SpeechRecognition) is not wired up in ui yet; the application has to provide a recognizer.'
 }
 
 fn native_speech_open(_locale string) (voidptr, SpeechNativeProblem) {

@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_resizable_calc_element(element ui2.Element, id string) ?ui2.Element {
+fn find_resizable_calc_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -65,9 +65,9 @@ fn test_resizable_calculator_recovers_from_division_by_zero() {
 
 fn test_resizable_calculator_vml_scales_every_measurement_with_the_window() {
 	app := resizable_calculator()
-	small := ui2.rect(0, 0, resizable_calc_width, resizable_calc_height)
-	root := ui2.element_from_vml_model(resizable_calc_vml_source, app, small) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	small := ui.rect(0, 0, resizable_calc_width, resizable_calc_height)
+	root := ui.element_from_vml_model(resizable_calc_vml_source, app, small) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	display := find_resizable_calc_element(root, 'display') or { panic('missing display') }
 	assert display.text_style.size == resizable_calc_height / 10
 	// The keypad fills the window: the last key ends one margin short of the edges.
@@ -79,8 +79,8 @@ fn test_resizable_calculator_vml_scales_every_measurement_with_the_window() {
 	assert last.frame.y + last.frame.height - (resizable_calc_height - margin) < 0.001
 
 	// Doubling the window doubles the type and the keys with it.
-	big := ui2.rect(0, 0, resizable_calc_width * 2, resizable_calc_height * 2)
-	grown := ui2.element_from_vml_model(resizable_calc_vml_source, app, big) or { panic(err) }
+	big := ui.rect(0, 0, resizable_calc_width * 2, resizable_calc_height * 2)
+	grown := ui.element_from_vml_model(resizable_calc_vml_source, app, big) or { panic(err) }
 	grown_display := find_resizable_calc_element(grown, 'display') or { panic('missing display') }
 	assert grown_display.text_style.size == display.text_style.size * 2
 	grown_keys := grown.children.filter(it.id == '')

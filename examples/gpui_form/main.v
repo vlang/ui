@@ -1,16 +1,16 @@
 module main
 
 import os
-import ui2
+import ui
 
-// Forms built with ui2.form: a registration form with labels above the
+// Forms built with ui.form: a registration form with labels above the
 // controls and validation after a submit attempt, a settings form with labels
 // beside the controls and sections, a four-column address form with spans, a
 // column start and conditional fields, and a single field laid out by
-// form_field. Every control is an ordinary ui2 control that the application
+// form_field. Every control is an ordinary ui control that the application
 // builds in the frame the form gives it; the application owns every value,
 // validates with the form helpers and decodes the action rows with
-// form_event. Start with UI2_FORM_DARK=1 for the dark theme.
+// form_event. Start with UI_FORM_DARK=1 for the dark theme.
 
 const window_width = 1440
 const window_height = 900
@@ -42,7 +42,7 @@ mut:
 	email         string = 'ada@lovelace'
 	password      string = 'engine'
 	confirm       string = 'engine'
-	birthday      ui2.CalendarState
+	birthday      ui.CalendarState
 	birthday_open bool
 	terms         bool
 	tried         bool = true
@@ -56,7 +56,7 @@ mut:
 	street         string
 	apt            string
 	country        []string = ['us']
-	country_state  ui2.SelectState
+	country_state  ui.SelectState
 	region         string = 'California'
 	zip            string
 	city           string
@@ -86,29 +86,29 @@ mut:
 }
 
 const demo = &FormDemo{
-	dark: os.getenv('UI2_FORM_DARK') == '1'
+	dark: os.getenv('UI_FORM_DARK') == '1'
 }
 
 fn app() &FormDemo {
 	return unsafe { demo }
 }
 
-fn theme_of(a &FormDemo) ui2.ComponentTheme {
-	return ui2.component_theme(a.dark)
+fn theme_of(a &FormDemo) ui.ComponentTheme {
+	return ui.component_theme(a.dark)
 }
 
-fn window_rect() ui2.Rect {
-	b := ui2.bounds()
+fn window_rect() ui.Rect {
+	b := ui.bounds()
 	if b.width > 0 && b.height > 0 {
 		return b
 	}
-	return ui2.rect(0, 0, window_width, window_height)
+	return ui.rect(0, 0, window_width, window_height)
 }
 
 // ── Controls ────────────────────────────────────────────────────────
 
-fn field_box(theme ui2.ComponentTheme, invalid bool) ui2.BoxStyle {
-	return ui2.BoxStyle{
+fn field_box(theme ui.ComponentTheme, invalid bool) ui.BoxStyle {
+	return ui.BoxStyle{
 		bg:            theme.background
 		radius:        6
 		border_color:  if invalid { theme.danger } else { theme.border }
@@ -119,8 +119,8 @@ fn field_box(theme ui2.ComponentTheme, invalid bool) ui2.BoxStyle {
 	}
 }
 
-fn field_text(theme ui2.ComponentTheme) ui2.TextStyle {
-	return ui2.TextStyle{
+fn field_text(theme ui.ComponentTheme) ui.TextStyle {
+	return ui.TextStyle{
 		color: theme.foreground
 		size:  14
 	}
@@ -135,57 +135,57 @@ struct Input {
 	invalid     bool
 	secure      bool
 	submit      string
-	theme       ui2.ComponentTheme
+	theme       ui.ComponentTheme
 }
 
-fn (i Input) build(frame ui2.Rect) ui2.Element {
-	field := ui2.text_field_with_change_and_submit(i.id, i.submit, i.placeholder, i.value,
-		frame, field_box(i.theme, i.invalid), field_text(i.theme), ui2.keyboard_default)
-	return ui2.Element{
+fn (i Input) build(frame ui.Rect) ui.Element {
+	field := ui.text_field_with_change_and_submit(i.id, i.submit, i.placeholder, i.value,
+		frame, field_box(i.theme, i.invalid), field_text(i.theme), ui.keyboard_default)
+	return ui.Element{
 		...field
 		secure: i.secure
 	}
 }
 
 // control is the field's control: the form calls it with the frame to fill.
-fn (i Input) control() ui2.FormSlotFn {
-	return fn [i] (frame ui2.Rect) !ui2.Element {
+fn (i Input) control() ui.FormSlotFn {
+	return fn [i] (frame ui.Rect) !ui.Element {
 		return i.build(frame)
 	}
 }
 
 // checkbox_control is a native checkbox titled in the theme's text style.
-fn checkbox_control(id string, title string, checked bool, theme ui2.ComponentTheme) ui2.FormSlotFn {
-	return fn [id, title, checked, theme] (frame ui2.Rect) !ui2.Element {
-		return ui2.checkbox(id, title, checked, frame, field_text(theme))
+fn checkbox_control(id string, title string, checked bool, theme ui.ComponentTheme) ui.FormSlotFn {
+	return fn [id, title, checked, theme] (frame ui.Rect) !ui.Element {
+		return ui.checkbox(id, title, checked, frame, field_text(theme))
 	}
 }
 
 // bordered_text_area is a text area with the border text fields have. AppKit
 // window captures leave out a text area's own border, so there it sits inside
 // a bordered view; the custom renderer draws the border itself.
-fn bordered_text_area(id string, value string, frame ui2.Rect, invalid bool, theme ui2.ComponentTheme) ui2.Element {
-	$if !ui2_custom_rendering ?&& macos {
-		inner := ui2.rect(3, 3, frame.width - 6, frame.height - 6)
-		return ui2.view('', frame, field_box(theme, invalid), [
-			ui2.text_area(id, value, inner, ui2.BoxStyle{
+fn bordered_text_area(id string, value string, frame ui.Rect, invalid bool, theme ui.ComponentTheme) ui.Element {
+	$if !ui_custom_rendering ?&& macos {
+		inner := ui.rect(3, 3, frame.width - 6, frame.height - 6)
+		return ui.view('', frame, field_box(theme, invalid), [
+			ui.text_area(id, value, inner, ui.BoxStyle{
 				bg: theme.background
 			}, field_text(theme)),
 		])
 	} $else {
-		return ui2.text_area(id, value, frame, field_box(theme, invalid), field_text(theme))
+		return ui.text_area(id, value, frame, field_box(theme, invalid), field_text(theme))
 	}
 }
 
 // radio_strip centers a one-line radio group on a control-high frame.
-fn radio_strip(frame ui2.Rect) ui2.Rect {
+fn radio_strip(frame ui.Rect) ui.Rect {
 	height := 26.0
-	return ui2.rect(frame.x, frame.y + (frame.height - height) / 2, frame.width, height)
+	return ui.rect(frame.x, frame.y + (frame.height - height) / 2, frame.width, height)
 }
 
-fn dropdown_control(id string, value string, options []string, theme ui2.ComponentTheme) ui2.FormSlotFn {
-	return fn [id, value, options, theme] (frame ui2.Rect) !ui2.Element {
-		return ui2.dropdown(id, value, options, frame, field_box(theme, false), field_text(theme))
+fn dropdown_control(id string, value string, options []string, theme ui.ComponentTheme) ui.FormSlotFn {
+	return fn [id, value, options, theme] (frame ui.Rect) !ui.Element {
+		return ui.dropdown(id, value, options, frame, field_box(theme, false), field_text(theme))
 	}
 }
 
@@ -196,30 +196,30 @@ fn error_of(errors map[string]string, id string) string {
 // ── Registration: labels above, validated after a submit attempt ─────
 
 fn register_errors(a &FormDemo) map[string]string {
-	mut errors := ui2.form_validate([
-		ui2.FormValue{
+	mut errors := ui.form_validate([
+		ui.FormValue{
 			field: 'email'
 			label: 'Email'
 			value: a.email
-			rules: [ui2.form_required(), ui2.form_email()]
+			rules: [ui.form_required(), ui.form_email()]
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'password'
 			label: 'Password'
 			value: a.password
-			rules: [ui2.form_required(), ui2.form_min_length(8)]
+			rules: [ui.form_required(), ui.form_min_length(8)]
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'confirm'
 			label: 'Confirm password'
 			value: a.confirm
-			rules: [ui2.form_required(),
-				ui2.form_equals(a.password).with_message('The passwords do not match.')]
+			rules: [ui.form_required(),
+				ui.form_equals(a.password).with_message('The passwords do not match.')]
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'terms'
 			value: if a.terms { 'yes' } else { '' }
-			rules: [ui2.form_required().with_message('Accept the terms to create an account.')]
+			rules: [ui.form_required().with_message('Accept the terms to create an account.')]
 		},
 	])
 	// Checks of the application's own sit beside the helpers.
@@ -232,10 +232,10 @@ fn register_errors(a &FormDemo) map[string]string {
 	return errors
 }
 
-fn register_config(a &FormDemo) ui2.FormConfig {
+fn register_config(a &FormDemo) ui.FormConfig {
 	theme := theme_of(a)
 	errors := if a.tried { register_errors(a) } else { map[string]string{} }
-	submit := ui2.form_submit_action('register')
+	submit := ui.form_submit_action('register')
 	first := Input{
 		id:          'first'
 		placeholder: 'First name'
@@ -251,26 +251,26 @@ fn register_config(a &FormDemo) ui2.FormConfig {
 		value:       a.last
 		invalid:     'name' in errors && a.last.trim_space().len == 0
 	}
-	return ui2.FormConfig{
+	return ui.FormConfig{
 		id:            'register'
-		frame:         ui2.rect(register_x + card_pad, form_top, register_w - 2 * card_pad,
+		frame:         ui.rect(register_x + card_pad, form_top, register_w - 2 * card_pad,
 			0)
 		theme:         theme
 		fields:        [
-			ui2.FormField{
+			ui.FormField{
 				id:       'name'
 				label:    'Name'
 				required: true
 				error:    error_of(errors, 'name')
 				// Two controls in one field: form_split shares the frame.
-				control:  fn [first, last] (frame ui2.Rect) !ui2.Element {
-					parts := ui2.form_split(frame, [0.0, 0], 8)
-					return ui2.view('', frame, ui2.BoxStyle{
+				control:  fn [first, last] (frame ui.Rect) !ui.Element {
+					parts := ui.form_split(frame, [0.0, 0], 8)
+					return ui.view('', frame, ui.BoxStyle{
 						transparent: true
 					}, [first.build(parts[0]), last.build(parts[1])])
 				}
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:          'email'
 				label:       'Email'
 				required:    true
@@ -284,7 +284,7 @@ fn register_config(a &FormDemo) ui2.FormConfig {
 					invalid:     'email' in errors
 				}.control()
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:          'password'
 				label:       'Password'
 				required:    true
@@ -299,7 +299,7 @@ fn register_config(a &FormDemo) ui2.FormConfig {
 					secure:      true
 				}.control()
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:       'confirm'
 				label:    'Confirm password'
 				required: true
@@ -313,18 +313,18 @@ fn register_config(a &FormDemo) ui2.FormConfig {
 					secure:      true
 				}.control()
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:          'birthday'
 				label:       'Birthday'
 				description: 'We will send you a birthday gift!'
-				control:     fn [a] (frame ui2.Rect) !ui2.Element {
-					return ui2.date_picker(ui2.DatePickerConfig{
+				control:     fn [a] (frame ui.Rect) !ui.Element {
+					return ui.date_picker(ui.DatePickerConfig{
 						...birthday_config(a)
 						frame: frame
 					})
 				}
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:           'terms'
 				label_indent: false
 				height:       24
@@ -334,7 +334,7 @@ fn register_config(a &FormDemo) ui2.FormConfig {
 			},
 		]
 		actions:       [
-			ui2.FormAction{
+			ui.FormAction{
 				id:    'create'
 				label: 'Create account'
 				kind:  .submit
@@ -345,15 +345,15 @@ fn register_config(a &FormDemo) ui2.FormConfig {
 }
 
 // birthday_config anchors the picker's popover at the control the form placed.
-fn birthday_config(a &FormDemo) ui2.DatePickerConfig {
-	anchor := ui2.form_control_frame(register_config(a), 'birthday') or { ui2.Rect{} }
+fn birthday_config(a &FormDemo) ui.DatePickerConfig {
+	anchor := ui.form_control_frame(register_config(a), 'birthday') or { ui.Rect{} }
 	win := window_rect()
-	today := ui2.calendar_today()
-	return ui2.DatePickerConfig{
+	today := ui.calendar_today()
+	return ui.DatePickerConfig{
 		id:                  'birthday'
 		frame:               anchor
 		anchor:              anchor
-		calendar:            ui2.CalendarConfig{
+		calendar:            ui.CalendarConfig{
 			state: a.birthday
 			today: today
 			max:   today
@@ -372,57 +372,57 @@ fn birthday_config(a &FormDemo) ui2.DatePickerConfig {
 // ── Settings: labels beside, sections, Reset and Save ────────────────
 
 fn settings_errors(s Settings) map[string]string {
-	return ui2.form_validate([
-		ui2.FormValue{
+	return ui.form_validate([
+		ui.FormValue{
 			field: 'display'
 			label: 'Display name'
 			value: s.display
-			rules: [ui2.form_required(), ui2.form_max_length(40)]
+			rules: [ui.form_required(), ui.form_max_length(40)]
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'username'
 			label: 'Username'
 			value: s.username
-			rules: [ui2.form_required(), ui2.form_min_length(3), ui2.form_alphanumeric()]
+			rules: [ui.form_required(), ui.form_min_length(3), ui.form_alphanumeric()]
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'bio'
 			label: 'Bio'
 			value: s.bio
-			rules: [ui2.form_max_length(bio_limit)]
+			rules: [ui.form_max_length(bio_limit)]
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'text_size'
 			label: 'Text size'
 			value: s.text_size
-			rules: [ui2.form_required(), ui2.form_number(10, 24)]
+			rules: [ui.form_required(), ui.form_number(10, 24)]
 		},
 	])
 }
 
-fn settings_config(a &FormDemo) ui2.FormConfig {
+fn settings_config(a &FormDemo) ui.FormConfig {
 	theme := theme_of(a)
 	s := a.settings
 	errors := if a.settings_tried { settings_errors(s) } else { map[string]string{} }
-	submit := ui2.form_submit_action('settings')
+	submit := ui.form_submit_action('settings')
 	fields_theme := theme_of(a)
 	bio_count := s.bio.runes().len
-	return ui2.FormConfig{
+	return ui.FormConfig{
 		id:           'settings'
-		frame:        ui2.rect(settings_x + card_pad, form_top, settings_w - 2 * card_pad,
+		frame:        ui.rect(settings_x + card_pad, form_top, settings_w - 2 * card_pad,
 			0)
 		label_layout: .horizontal
 		label_width:  112
 		label_align:  .right
 		theme:        theme
 		fields:       [
-			ui2.FormField{
+			ui.FormField{
 				id:          'profile'
 				kind:        .section
 				label:       'Profile'
 				description: 'How other people see you.'
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:       'display'
 				label:    'Display name'
 				required: true
@@ -435,43 +435,43 @@ fn settings_config(a &FormDemo) ui2.FormConfig {
 					theme:   fields_theme
 				}.control()
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:          'username'
 				label:       'Username'
 				required:    true
 				description: 'Letters and digits only.'
 				error:       error_of(errors, 'username')
-				control:     fn [a] (frame ui2.Rect) !ui2.Element {
-					return ui2.input_group(ui2.InputGroupConfig{
+				control:     fn [a] (frame ui.Rect) !ui.Element {
+					return ui.input_group(ui.InputGroupConfig{
 						...username_config(a)
 						frame: frame
 					})
 				}
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:             'bio'
 				label:          'Bio'
 				height:         64
 				align:          .start
 				error:          error_of(errors, 'bio')
-				control:        fn [s, fields_theme] (frame ui2.Rect) !ui2.Element {
+				control:        fn [s, fields_theme] (frame ui.Rect) !ui.Element {
 					return bordered_text_area('bio', s.bio, frame, s.bio.runes().len > bio_limit,
 						fields_theme)
 				}
 				// A dynamic description: a note and a live character count.
-				description_fn: fn [bio_count, theme] (frame ui2.Rect) !ui2.Element {
+				description_fn: fn [bio_count, theme] (frame ui.Rect) !ui.Element {
 					count_width := 64.0
-					return ui2.view('', frame, ui2.BoxStyle{
+					return ui.view('', frame, ui.BoxStyle{
 						transparent: true
 					}, [
-						ui2.label('', 'Shown on your profile.', ui2.rect(0, 0, frame.width - count_width,
-							frame.height), ui2.TextStyle{
+						ui.label('', 'Shown on your profile.', ui.rect(0, 0, frame.width - count_width,
+							frame.height), ui.TextStyle{
 							color:  theme.muted_foreground
 							size:   12
 							valign: .top
 						}),
-						ui2.label('', '${bio_count} / ${bio_limit}', ui2.rect(frame.width - count_width,
-							0, count_width, frame.height), ui2.TextStyle{
+						ui.label('', '${bio_count} / ${bio_limit}', ui.rect(frame.width - count_width,
+							0, count_width, frame.height), ui.TextStyle{
 							color:  if bio_count > bio_limit {
 								theme.danger
 							} else {
@@ -484,45 +484,45 @@ fn settings_config(a &FormDemo) ui2.FormConfig {
 					])
 				}
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:    'member'
 				label: 'Member since'
 				text:  'March 2024'
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:    'notifications'
 				kind:  .section
 				label: 'Notifications'
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:      'updates'
 				label:   'Email updates'
-				control: fn [s] (frame ui2.Rect) !ui2.Element {
-					return ui2.switch_control(ui2.SwitchConfig{
+				control: fn [s] (frame ui.Rect) !ui.Element {
+					return ui.switch_control(ui.SwitchConfig{
 						id:     'updates'
-						frame:  ui2.rect(frame.x, frame.y + (frame.height - 24) / 2, 40, 24)
+						frame:  ui.rect(frame.x, frame.y + (frame.height - 24) / 2, 40, 24)
 						active: s.updates
 					})
 				}
 			},
 			// Shown only while updates are on.
-			ui2.FormField{
+			ui.FormField{
 				id:      'frequency'
 				label:   'Frequency'
 				visible: s.updates
-				control: fn [a] (frame ui2.Rect) !ui2.Element {
-					return ui2.radio_group(ui2.RadioGroupConfig{
+				control: fn [a] (frame ui.Rect) !ui.Element {
+					return ui.radio_group(ui.RadioGroupConfig{
 						...frequency_config(a)
 						frame: radio_strip(frame)
 					})
 				}
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:    'appearance'
 				kind:  .section
 				label: 'Appearance'
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:      'language'
 				label:   'Language'
 				control: dropdown_control('language', s.language, [
@@ -533,28 +533,28 @@ fn settings_config(a &FormDemo) ui2.FormConfig {
 					'日本語',
 				], theme)
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:          'text_size'
 				label:       'Text size'
 				description: 'From 10 to 24 points.'
 				error:       error_of(errors, 'text_size')
-				control:     fn [a, errors] (frame ui2.Rect) !ui2.Element {
-					return ui2.number_input(ui2.NumberInputConfig{
+				control:     fn [a, errors] (frame ui.Rect) !ui.Element {
+					return ui.number_input(ui.NumberInputConfig{
 						...text_size_config(a)
-						frame:   ui2.rect(frame.x, frame.y, 140, frame.height)
+						frame:   ui.rect(frame.x, frame.y, 140, frame.height)
 						invalid: 'text_size' in errors
 					})
 				}
 			},
 		]
 		actions:      [
-			ui2.FormAction{
+			ui.FormAction{
 				id:      'reset'
 				label:   'Reset'
 				kind:    .reset
 				enabled: a.settings != a.saved
 			},
-			ui2.FormAction{
+			ui.FormAction{
 				id:    'save'
 				label: 'Save changes'
 				kind:  .submit
@@ -563,16 +563,16 @@ fn settings_config(a &FormDemo) ui2.FormConfig {
 	}
 }
 
-fn username_config(a &FormDemo) ui2.InputGroupConfig {
+fn username_config(a &FormDemo) ui.InputGroupConfig {
 	errors := if a.settings_tried { settings_errors(a.settings) } else { map[string]string{} }
-	return ui2.InputGroupConfig{
+	return ui.InputGroupConfig{
 		id:                  'username'
 		text:                a.settings.username
 		placeholder:         'username'
 		invalid:             'username' in errors
 		accessibility_label: 'Username'
 		addons:              [
-			ui2.InputGroupAddon{
+			ui.InputGroupAddon{
 				id:   'at'
 				kind: .text
 				text: '@'
@@ -582,22 +582,22 @@ fn username_config(a &FormDemo) ui2.InputGroupConfig {
 	}
 }
 
-fn frequency_config(a &FormDemo) ui2.RadioGroupConfig {
-	return ui2.RadioGroupConfig{
+fn frequency_config(a &FormDemo) ui.RadioGroupConfig {
+	return ui.RadioGroupConfig{
 		id:                  'frequency'
 		selected:            a.settings.frequency
 		orientation:         .horizontal
 		accessibility_label: 'Frequency'
 		options:             [
-			ui2.RadioOption{
+			ui.RadioOption{
 				value: 'daily'
 				label: 'Daily'
 			},
-			ui2.RadioOption{
+			ui.RadioOption{
 				value: 'weekly'
 				label: 'Weekly'
 			},
-			ui2.RadioOption{
+			ui.RadioOption{
 				value: 'monthly'
 				label: 'Monthly'
 			},
@@ -606,8 +606,8 @@ fn frequency_config(a &FormDemo) ui2.RadioGroupConfig {
 	}
 }
 
-fn text_size_config(a &FormDemo) ui2.NumberInputConfig {
-	return ui2.NumberInputConfig{
+fn text_size_config(a &FormDemo) ui.NumberInputConfig {
+	return ui.NumberInputConfig{
 		id:                  'text_size'
 		text:                a.settings.text_size
 		min:                 10
@@ -622,75 +622,75 @@ fn text_size_config(a &FormDemo) ui2.NumberInputConfig {
 
 fn shipping_errors(a &FormDemo) map[string]string {
 	us := a.country == ['us']
-	return ui2.form_validate([
-		ui2.FormValue{
+	return ui.form_validate([
+		ui.FormValue{
 			field: 'full_name'
 			label: 'Full name'
 			value: a.full_name
-			rules: [ui2.form_required()]
+			rules: [ui.form_required()]
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'phone'
 			label: 'Phone'
 			value: a.phone
 			rules: [
-				ui2.form_pattern('###-###-####|(###) ###-####|##########').with_message('Use a number like 555-123-4567.'),
+				ui.form_pattern('###-###-####|(###) ###-####|##########').with_message('Use a number like 555-123-4567.'),
 			]
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'street'
 			label: 'Street address'
 			value: a.street
-			rules: [ui2.form_required()]
+			rules: [ui.form_required()]
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'country'
 			label: 'Country'
 			value: a.country.join('')
-			rules: [ui2.form_required()]
+			rules: [ui.form_required()]
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'zip'
 			label: if us { 'ZIP code' } else { 'Postal code' }
 			value: a.zip
 			rules: if us {
-				[ui2.form_required(),
-					ui2.form_pattern('#####|#####-####').with_message('Use 5 digits, or 5+4.')]
+				[ui.form_required(),
+					ui.form_pattern('#####|#####-####').with_message('Use 5 digits, or 5+4.')]
 			} else {
-				[ui2.form_required()]
+				[ui.form_required()]
 			}
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'city'
 			label: 'City'
 			value: a.city
-			rules: [ui2.form_required()]
+			rules: [ui.form_required()]
 		},
-		ui2.FormValue{
+		ui.FormValue{
 			field: 'gift_message'
 			label: 'Gift message'
 			value: if a.gift { a.gift_message } else { '' }
-			rules: [ui2.form_max_length(120)]
+			rules: [ui.form_max_length(120)]
 		},
 	])
 }
 
-fn shipping_config(a &FormDemo) ui2.FormConfig {
+fn shipping_config(a &FormDemo) ui.FormConfig {
 	theme := theme_of(a)
 	errors := if a.shipping_tried { shipping_errors(a) } else { map[string]string{} }
 	us := a.country == ['us']
 	base := Input{
-		submit: ui2.form_submit_action('shipping')
+		submit: ui.form_submit_action('shipping')
 		theme:  theme_of(a)
 	}
-	return ui2.FormConfig{
+	return ui.FormConfig{
 		id:      'shipping'
-		frame:   ui2.rect(shipping_x + card_pad, shipping_y + form_top - card_y, shipping_w - 2 * card_pad,
+		frame:   ui.rect(shipping_x + card_pad, shipping_y + form_top - card_y, shipping_w - 2 * card_pad,
 			0)
 		columns: 4
 		theme:   theme
 		fields:  [
-			ui2.FormField{
+			ui.FormField{
 				id:       'full_name'
 				label:    'Full name'
 				required: true
@@ -704,7 +704,7 @@ fn shipping_config(a &FormDemo) ui2.FormConfig {
 					invalid:     'full_name' in errors
 				}.control()
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:       'phone'
 				label:    'Phone'
 				col_span: 2
@@ -717,7 +717,7 @@ fn shipping_config(a &FormDemo) ui2.FormConfig {
 					invalid:     'phone' in errors
 				}.control()
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:       'street'
 				label:    'Street address'
 				required: true
@@ -731,7 +731,7 @@ fn shipping_config(a &FormDemo) ui2.FormConfig {
 					invalid:     'street' in errors
 				}.control()
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:      'apt'
 				label:   'Apt, suite'
 				control: Input{
@@ -740,28 +740,28 @@ fn shipping_config(a &FormDemo) ui2.FormConfig {
 					value: a.apt
 				}.control()
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:       'country'
 				label:    'Country'
 				required: true
 				col_span: 2
 				error:    error_of(errors, 'country')
-				control:  fn [a] (frame ui2.Rect) !ui2.Element {
-					return ui2.select_box(ui2.SelectConfig{
+				control:  fn [a] (frame ui.Rect) !ui.Element {
+					return ui.select_box(ui.SelectConfig{
 						...country_config(a)
 						frame: frame
 					})
 				}
 			},
 			// Only for the United States. The ZIP code keeps column 4 either way.
-			ui2.FormField{
+			ui.FormField{
 				id:      'region'
 				label:   'State'
 				visible: us
 				control: dropdown_control('region', a.region, ['California', 'New York', 'Texas',
 					'Washington'], theme)
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:        'zip'
 				label:     if us { 'ZIP code' } else { 'Postal code' }
 				required:  true
@@ -774,7 +774,7 @@ fn shipping_config(a &FormDemo) ui2.FormConfig {
 					invalid: 'zip' in errors
 				}.control()
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:       'city'
 				label:    'City'
 				required: true
@@ -787,12 +787,12 @@ fn shipping_config(a &FormDemo) ui2.FormConfig {
 					invalid: 'city' in errors
 				}.control()
 			},
-			ui2.FormField{
+			ui.FormField{
 				id:       'speed'
 				label:    'Delivery'
 				col_span: 2
-				control:  fn [a] (frame ui2.Rect) !ui2.Element {
-					return ui2.radio_group(ui2.RadioGroupConfig{
+				control:  fn [a] (frame ui.Rect) !ui.Element {
+					return ui.radio_group(ui.RadioGroupConfig{
 						...speed_config(a)
 						frame: radio_strip(frame)
 					})
@@ -800,7 +800,7 @@ fn shipping_config(a &FormDemo) ui2.FormConfig {
 			},
 			// Without a label of its own, the checkbox takes the label's room only
 			// while the gift message beside it has a label to line up with.
-			ui2.FormField{
+			ui.FormField{
 				id:           'gift'
 				col_span:     2
 				label_indent: a.gift
@@ -808,7 +808,7 @@ fn shipping_config(a &FormDemo) ui2.FormConfig {
 					theme)
 			},
 			// Placed explicitly in columns 3 and 4, beside the checkbox.
-			ui2.FormField{
+			ui.FormField{
 				id:        'gift_message'
 				label:     'Gift message'
 				visible:   a.gift
@@ -825,12 +825,12 @@ fn shipping_config(a &FormDemo) ui2.FormConfig {
 			},
 		]
 		actions: [
-			ui2.FormAction{
+			ui.FormAction{
 				id:    'back'
 				label: 'Back to cart'
 				icon:  'arrow.left'
 			},
-			ui2.FormAction{
+			ui.FormAction{
 				id:    'continue'
 				label: 'Continue to payment'
 				kind:  .submit
@@ -839,20 +839,20 @@ fn shipping_config(a &FormDemo) ui2.FormConfig {
 	}
 }
 
-fn countries() []ui2.PickerOption {
+fn countries() []ui.PickerOption {
 	return [
-		ui2.picker_option('us', 'United States'),
-		ui2.picker_option('ca', 'Canada'),
-		ui2.picker_option('gb', 'United Kingdom'),
-		ui2.picker_option('de', 'Germany'),
-		ui2.picker_option('jp', 'Japan'),
+		ui.picker_option('us', 'United States'),
+		ui.picker_option('ca', 'Canada'),
+		ui.picker_option('gb', 'United Kingdom'),
+		ui.picker_option('de', 'Germany'),
+		ui.picker_option('jp', 'Japan'),
 	]
 }
 
-fn country_config(a &FormDemo) ui2.SelectConfig {
-	anchor := ui2.form_control_frame(shipping_config(a), 'country') or { ui2.Rect{} }
+fn country_config(a &FormDemo) ui.SelectConfig {
+	anchor := ui.form_control_frame(shipping_config(a), 'country') or { ui.Rect{} }
 	errors := if a.shipping_tried { shipping_errors(a) } else { map[string]string{} }
-	return ui2.SelectConfig{
+	return ui.SelectConfig{
 		id:                  'country'
 		frame:               anchor
 		anchor:              anchor
@@ -867,18 +867,18 @@ fn country_config(a &FormDemo) ui2.SelectConfig {
 	}
 }
 
-fn speed_config(a &FormDemo) ui2.RadioGroupConfig {
-	return ui2.RadioGroupConfig{
+fn speed_config(a &FormDemo) ui.RadioGroupConfig {
+	return ui.RadioGroupConfig{
 		id:                  'speed'
 		selected:            a.speed
 		orientation:         .horizontal
 		accessibility_label: 'Delivery'
 		options:             [
-			ui2.RadioOption{
+			ui.RadioOption{
 				value: 'standard'
 				label: 'Standard'
 			},
-			ui2.RadioOption{
+			ui.RadioOption{
 				value: 'express'
 				label: 'Express'
 			},
@@ -893,19 +893,19 @@ fn newsletter_error(a &FormDemo) string {
 	if !a.newsletter_tried {
 		return ''
 	}
-	return ui2.form_check(a.newsletter, 'Email', [ui2.form_required(), ui2.form_email()])
+	return ui.form_check(a.newsletter, 'Email', [ui.form_required(), ui.form_email()])
 }
 
-fn newsletter_config(a &FormDemo) ui2.FormFieldConfig {
+fn newsletter_config(a &FormDemo) ui.FormFieldConfig {
 	failure := newsletter_error(a)
-	return ui2.FormFieldConfig{
+	return ui.FormFieldConfig{
 		id:           'newsletter'
-		frame:        ui2.rect(shipping_x + card_pad, form_top, shipping_w - 2 * card_pad - 124,
+		frame:        ui.rect(shipping_x + card_pad, form_top, shipping_w - 2 * card_pad - 124,
 			0)
 		label_layout: .horizontal
 		label_width:  48
 		theme:        theme_of(a)
-		field:        ui2.FormField{
+		field:        ui.FormField{
 			id:          'newsletter_email'
 			label:       'Email'
 			description: if a.subscribed.len > 0 {
@@ -932,10 +932,10 @@ fn page_color(a &FormDemo) u32 {
 	return if a.dark { u32(0x0f172a) } else { u32(0xf1f5f9) }
 }
 
-fn card(x f64, y f64, w f64, h f64, title string, note string, theme ui2.ComponentTheme) []ui2.Element {
+fn card(x f64, y f64, w f64, h f64, title string, note string, theme ui.ComponentTheme) []ui.Element {
 	return [
-		ui2.Element{
-			...ui2.view('', ui2.rect(x, y, w, h), ui2.BoxStyle{
+		ui.Element{
+			...ui.view('', ui.rect(x, y, w, h), ui.BoxStyle{
 				bg:            theme.background
 				radius:        12
 				border_color:  theme.border
@@ -943,15 +943,15 @@ fn card(x f64, y f64, w f64, h f64, title string, note string, theme ui2.Compone
 				border_top:    1
 				border_right:  1
 				border_bottom: 1
-				shadow:        ui2.component_card_shadow()
-			}, []ui2.Element{})
+				shadow:        ui.component_card_shadow()
+			}, []ui.Element{})
 		},
-		ui2.label('', title, ui2.rect(x + card_pad, y + 18, w - 2 * card_pad, 24), ui2.TextStyle{
+		ui.label('', title, ui.rect(x + card_pad, y + 18, w - 2 * card_pad, 24), ui.TextStyle{
 			color: theme.foreground
 			size:  17
 			bold:  true
 		}),
-		ui2.label('', note, ui2.rect(x + card_pad, y + 44, w - 2 * card_pad, 18), ui2.TextStyle{
+		ui.label('', note, ui.rect(x + card_pad, y + 44, w - 2 * card_pad, 18), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  13
 		}),
@@ -959,30 +959,30 @@ fn card(x f64, y f64, w f64, h f64, title string, note string, theme ui2.Compone
 }
 
 // card_height fits a card to its form, which starts 78 below the card's top.
-fn card_height(config ui2.FormConfig) f64 {
-	layout := ui2.form_layout(config) or { return 0 }
+fn card_height(config ui.FormConfig) f64 {
+	layout := ui.form_layout(config) or { return 0 }
 	return form_top - card_y + layout.height + card_pad + 4
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	a := app()
 	theme := theme_of(a)
 	register := register_config(a)
 	settings := settings_config(a)
 	shipping := shipping_config(a)
-	mut c := []ui2.Element{}
-	c << ui2.label('', 'Form', ui2.rect(24, 18, 600, 32), ui2.TextStyle{
+	mut c := []ui.Element{}
+	c << ui.label('', 'Form', ui.rect(24, 18, 600, 32), ui.TextStyle{
 		color: theme.foreground
 		size:  24
 		bold:  true
 	})
-	c << ui2.label('', a.status, ui2.rect(24, 52, 1200, 20), ui2.TextStyle{
+	c << ui.label('', a.status, ui.rect(24, 52, 1200, 20), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  14
 	})
-	c << ui2.styled_button(
+	c << ui.styled_button(
 		id:      'theme'
-		frame:   ui2.rect(window_width - 24 - 112, 20, 112, 32)
+		frame:   ui.rect(window_width - 24 - 112, 20, 112, 32)
 		label:   if a.dark { 'Light' } else { 'Dark' }
 		icon:    if a.dark { 'sun.max' } else { 'moon' }
 		outline: true
@@ -996,21 +996,21 @@ fn build() ui2.Element {
 		theme)
 	c << card(shipping_x, shipping_y, shipping_w, card_height(shipping),
 		'Shipping address', 'Four columns: spans, a column start and conditional fields.', theme)
-	c << ui2.form(register) or { panic(err) }
-	c << ui2.form(settings) or { panic(err) }
-	c << ui2.form(shipping) or { panic(err) }
-	c << ui2.form_field(newsletter_config(a)) or { panic(err) }
-	c << ui2.styled_button(
+	c << ui.form(register) or { panic(err) }
+	c << ui.form(settings) or { panic(err) }
+	c << ui.form(shipping) or { panic(err) }
+	c << ui.form_field(newsletter_config(a)) or { panic(err) }
+	c << ui.styled_button(
 		id:    'subscribe'
-		frame: ui2.rect(shipping_x + shipping_w - card_pad - 112, form_top, 112, 32)
+		frame: ui.rect(shipping_x + shipping_w - card_pad - 112, form_top, 112, 32)
 		label: 'Subscribe'
 		icon:  'envelope'
 		theme: theme
 	) or { panic(err) }
 	// Popups last, so they are drawn over the forms.
-	c << ui2.date_picker_overlay(birthday_config(a)) or { panic(err) }
-	c << ui2.select_popup(country_config(a)) or { panic(err) }
-	return ui2.screen(page_color(a), c)
+	c << ui.date_picker_overlay(birthday_config(a)) or { panic(err) }
+	c << ui.select_popup(country_config(a)) or { panic(err) }
+	return ui.screen(page_color(a), c)
 }
 
 // ── Events ──────────────────────────────────────────────────────────
@@ -1019,15 +1019,15 @@ fn build() ui2.Element {
 fn focus_target(field string) string {
 	return match field {
 		'name' { 'first' }
-		'username' { ui2.input_group_field_id('username') }
-		'text_size' { ui2.number_input_field_id('text_size') }
+		'username' { ui.input_group_field_id('username') }
+		'text_size' { ui.number_input_field_id('text_size') }
 		else { field }
 	}
 }
 
 fn submit_register(mut a FormDemo) {
 	a.tried = true
-	if field := ui2.form_first_error(register_config(a)) {
+	if field := ui.form_first_error(register_config(a)) {
 		count := register_errors(a).len
 		a.status = 'Create account was pressed with ${count} problem${if count == 1 {
 			''
@@ -1042,7 +1042,7 @@ fn submit_register(mut a FormDemo) {
 
 fn submit_settings(mut a FormDemo) {
 	a.settings_tried = true
-	if field := ui2.form_first_error(settings_config(a)) {
+	if field := ui.form_first_error(settings_config(a)) {
 		a.status = 'The settings were not saved: check ${field}.'
 		a.focus_id = focus_target(field)
 		return
@@ -1054,7 +1054,7 @@ fn submit_settings(mut a FormDemo) {
 
 fn submit_shipping(mut a FormDemo) {
 	a.shipping_tried = true
-	if field := ui2.form_first_error(shipping_config(a)) {
+	if field := ui.form_first_error(shipping_config(a)) {
 		a.status = 'The address is incomplete.'
 		if field != 'country' {
 			a.focus_id = focus_target(field)
@@ -1077,7 +1077,7 @@ fn subscribe(mut a FormDemo) {
 
 // text_changed stores what a text field of the forms now holds.
 fn text_changed(mut a FormDemo, id string) bool {
-	value := ui2.text(id)
+	value := ui.text(id)
 	match id {
 		'first' { a.first = value }
 		'last' { a.last = value }
@@ -1109,11 +1109,11 @@ fn handle_event(action string) {
 // apply_action decodes an action against the current state and stores what
 // it asks for; false means it belongs to nothing here.
 fn apply_action(mut a FormDemo, action string) bool {
-	if event := ui2.form_event(register_config(a), action) {
+	if event := ui.form_event(register_config(a), action) {
 		if event.kind == .submit {
 			submit_register(mut a)
 		}
-	} else if event := ui2.form_event(settings_config(a), action) {
+	} else if event := ui.form_event(settings_config(a), action) {
 		match event.kind {
 			.submit {
 				submit_settings(mut a)
@@ -1125,46 +1125,46 @@ fn apply_action(mut a FormDemo, action string) bool {
 			}
 			.button {}
 		}
-	} else if event := ui2.form_event(shipping_config(a), action) {
+	} else if event := ui.form_event(shipping_config(a), action) {
 		match event.kind {
 			.submit { submit_shipping(mut a) }
 			else { a.status = 'Back to the cart.' }
 		}
 	} else if text_changed(mut a, action) {
-	} else if ev := ui2.date_picker_event(birthday_config(a), action) {
+	} else if ev := ui.date_picker_event(birthday_config(a), action) {
 		a.birthday = ev.state
 		a.birthday_open = ev.open
 		if ev.kind == .select {
-			a.status = 'Birthday: ${ui2.date_picker_text(birthday_config(a))}.'
+			a.status = 'Birthday: ${ui.date_picker_text(birthday_config(a))}.'
 		}
-	} else if step := ui2.select_update(country_config(a), action) {
+	} else if step := ui.select_update(country_config(a), action) {
 		a.country_state = step.state
 		if step.changed {
 			a.country = step.selected
 		}
-	} else if group := ui2.input_group_event(username_config(a), action) {
+	} else if group := ui.input_group_event(username_config(a), action) {
 		if group.kind == .change {
-			a.settings.username = ui2.text(ui2.input_group_field_id('username'))
+			a.settings.username = ui.text(ui.input_group_field_id('username'))
 		} else if group.kind == .submit {
 			submit_settings(mut a)
 		}
-	} else if value := ui2.radio_group_value_from_action(frequency_config(a), action) {
+	} else if value := ui.radio_group_value_from_action(frequency_config(a), action) {
 		a.settings.frequency = value
-	} else if value := ui2.radio_group_value_from_action(speed_config(a), action) {
+	} else if value := ui.radio_group_value_from_action(speed_config(a), action) {
 		a.speed = value
-	} else if kind := ui2.number_input_event(text_size_config(a), action) {
+	} else if kind := ui.number_input_event(text_size_config(a), action) {
 		config := text_size_config(a)
-		field := ui2.number_input_field_id('text_size')
+		field := ui.number_input_field_id('text_size')
 		a.settings.text_size = match kind {
-			.change { ui2.number_input_sanitize(config, ui2.text(field)) }
-			.submit { ui2.number_input_commit(config, ui2.text(field)) or { config.text } }
+			.change { ui.number_input_sanitize(config, ui.text(field)) }
+			.submit { ui.number_input_commit(config, ui.text(field)) or { config.text } }
 			.increment, .decrement {
-				ui2.number_input_value_from_action(config, action) or {
+				ui.number_input_value_from_action(config, action) or {
 					config.text
 				}
 			}
 		}
-		if ui2.text(field) != a.settings.text_size {
+		if ui.text(field) != a.settings.text_size {
 			a.sync_id = field
 			a.sync_text = a.settings.text_size
 		}
@@ -1174,8 +1174,8 @@ fn apply_action(mut a FormDemo, action string) bool {
 			'terms' { a.terms = !a.terms }
 			'gift' { a.gift = !a.gift }
 			'updates' { a.settings.updates = !a.settings.updates }
-			'language' { a.settings.language = ui2.text('language') }
-			'region' { a.region = ui2.text('region') }
+			'language' { a.settings.language = ui.text('language') }
+			'region' { a.region = ui.text('region') }
 			'subscribe' { subscribe(mut a) }
 			else { return false }
 		}
@@ -1186,40 +1186,40 @@ fn apply_action(mut a FormDemo, action string) bool {
 // refresh_and_settle rebuilds, then does what needs the new tree: putting a
 // field's text back and moving focus.
 fn refresh_and_settle(mut a FormDemo) {
-	ui2.refresh()
+	ui.refresh()
 	if a.sync_id.len > 0 {
-		if ui2.text(a.sync_id) != a.sync_text {
-			ui2.set_text(a.sync_id, a.sync_text)
+		if ui.text(a.sync_id) != a.sync_text {
+			ui.set_text(a.sync_id, a.sync_text)
 		}
 		a.sync_id = ''
 	}
 	if a.focus_id.len > 0 {
-		ui2.focus(a.focus_id)
+		ui.focus(a.focus_id)
 		a.focus_id = ''
 	}
 }
 
 // handle_key routes keys to the popups while they are open, and the arrows
 // to the text size field while it has focus.
-fn handle_key(event ui2.KeyEvent) {
+fn handle_key(event ui.KeyEvent) {
 	mut a := app()
 	if a.country_state.open {
-		step := ui2.select_key(country_config(a), event) or { return }
+		step := ui.select_key(country_config(a), event) or { return }
 		a.country_state = step.state
 		if step.changed {
 			a.country = step.selected
 		}
 		if !step.propagate {
-			ui2.consume_key()
+			ui.consume_key()
 		}
 	} else if a.birthday_open {
-		ev := ui2.date_picker_key_event(birthday_config(a), event) or { return }
-		ui2.consume_key()
+		ev := ui.date_picker_key_event(birthday_config(a), event) or { return }
+		ui.consume_key()
 		a.birthday = ev.state
 		a.birthday_open = ev.open
-	} else if ui2.focused_id() == ui2.number_input_field_id('text_size') {
-		next := ui2.number_input_value_from_key(text_size_config(a), event) or { return }
-		ui2.consume_key()
+	} else if ui.focused_id() == ui.number_input_field_id('text_size') {
+		next := ui.number_input_value_from_key(text_size_config(a), event) or { return }
+		ui.consume_key()
 		a.settings.text_size = next
 	} else {
 		return
@@ -1228,6 +1228,6 @@ fn handle_key(event ui2.KeyEvent) {
 }
 
 fn main() {
-	ui2.on_key_event(handle_key)
-	ui2.run_window('GPUI Kit form', window_width, window_height, build, handle_event)
+	ui.on_key_event(handle_key)
+	ui.run_window('GPUI Kit form', window_width, window_height, build, handle_event)
 }

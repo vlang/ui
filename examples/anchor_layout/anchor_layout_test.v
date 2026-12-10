@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_anchor_element(element ui2.Element, id string) ?ui2.Element {
+fn find_anchor_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -15,13 +15,13 @@ fn find_anchor_element(element ui2.Element, id string) ?ui2.Element {
 }
 
 fn test_anchor_layout_demo_places_each_control() {
-	root := ui2.element_from_vml_model(anchor_vml_source, AnchorLayoutDemo{}, ui2.rect(0, 0, anchor_width, anchor_height)) or { panic(err) }
+	root := ui.element_from_vml_model(anchor_vml_source, AnchorLayoutDemo{}, ui.rect(0, 0, anchor_width, anchor_height)) or { panic(err) }
 	top_left := find_anchor_element(root, 'top_left') or { panic('missing top-left layout') }
 	centered := find_anchor_element(root, 'centered') or { panic('missing centered layout') }
 	bottom_right := find_anchor_element(root, 'bottom_right') or {
 		panic('missing bottom-right layout')
 	}
-	assert top_left.children[0].frame == ui2.rect(10, 10, 88, 34)
-	assert centered.children[0].frame == ui2.rect(36, 33, 88, 34)
-	assert bottom_right.children[0].frame == ui2.rect(218, 56, 112, 34)
+	assert top_left.children[0].frame == ui.rect(10, 10, 88, 34)
+	assert centered.children[0].frame == ui.rect(36, 33, 88, 34)
+	assert bottom_right.children[0].frame == ui.rect(218, 56, 112, 34)
 }

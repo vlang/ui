@@ -2,7 +2,7 @@ module main
 
 import os
 import math
-import ui2
+import ui
 
 // A gallery of the basics: image_box (object fit, corners, loading and
 // fallback states, a gallery with selectable thumbnails), styled_label
@@ -79,26 +79,26 @@ mut:
 	message string = 'Thanks for the update!\nThe new build looks right on both renderers.\nShipping it today.'
 	// Tooltips: the toolbar and the status dots share one group, the file another.
 	// Both start open, so the gallery shows them before anything is hovered.
-	tips       ui2.TooltipGroup = ui2.TooltipGroup{
+	tips       ui.TooltipGroup = ui.TooltipGroup{
 		open:    true
 		current: 'save'
 	}
-	tips_timer ui2.TimerId
-	info       ui2.TooltipGroup = ui2.TooltipGroup{
+	tips_timer ui.TimerId
+	info       ui.TooltipGroup = ui.TooltipGroup{
 		open:    true
 		current: 'file'
 	}
-	info_timer ui2.TimerId
+	info_timer ui.TimerId
 	email      string = 'ada@example'
 	// Scrollable
 	files_offset f64
 	cards_offset f64
-	bar_mode     ui2.ScrollbarMode = .always
-	bar_drag     ui2.ScrollbarDrag
+	bar_mode     ui.ScrollbarMode = .always
+	bar_drag     ui.ScrollbarDrag
 	bar_hovered  bool
 	files_hover  bool
 	files_active bool
-	files_timer  ui2.TimerId
+	files_timer  ui.TimerId
 }
 
 const gallery_state = &Gallery{}
@@ -224,7 +224,7 @@ fn badge_pixel(x int, y int) u32 {
 }
 
 fn ensure_pictures() string {
-	dir := os.join_path(os.cache_dir(), 'ui2-gpui-basics')
+	dir := os.join_path(os.cache_dir(), 'ui-gpui-basics')
 	os.mkdir_all(dir) or {}
 	write_bmp(os.join_path(dir, 'lake.bmp'), 480, 270, lake_pixel) or {}
 	write_bmp(os.join_path(dir, 'forest.bmp'), 240, 360, forest_pixel) or {}
@@ -239,54 +239,54 @@ fn (app &Gallery) picture(name string) string {
 
 // ── Small pieces ─────────────────────────────────────────────────────
 
-fn section_title(text string, x f64, y f64, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.label('', text, ui2.rect(x, y, col_w, 24), ui2.TextStyle{
+fn section_title(text string, x f64, y f64, theme ui.ComponentTheme) ui.Element {
+	return ui.label('', text, ui.rect(x, y, col_w, 24), ui.TextStyle{
 		color: theme.foreground
 		size:  16
 		bold:  true
 	})
 }
 
-fn caption(text string, x f64, y f64, width f64, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.label('', text, ui2.rect(x, y, width, 16), ui2.TextStyle{
+fn caption(text string, x f64, y f64, width f64, theme ui.ComponentTheme) ui.Element {
+	return ui.label('', text, ui.rect(x, y, width, 16), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  12
 	})
 }
 
-fn text_button(id string, title string, frame ui2.Rect, theme ui2.ComponentTheme, active bool) ui2.Element {
-	return ui2.button(id, title, frame, ui2.BoxStyle{
+fn text_button(id string, title string, frame ui.Rect, theme ui.ComponentTheme, active bool) ui.Element {
+	return ui.button(id, title, frame, ui.BoxStyle{
 		bg:     if active { theme.primary } else { theme.muted }
 		radius: 6
-	}, ui2.TextStyle{
+	}, ui.TextStyle{
 		color: if active { theme.primary_foreground } else { theme.foreground }
 		size:  13
 		align: .center
 	})
 }
 
-fn icon_button(id string, symbol string, frame ui2.Rect, theme ui2.ComponentTheme) ui2.Element {
+fn icon_button(id string, symbol string, frame ui.Rect, theme ui.ComponentTheme) ui.Element {
 	side := 16.0
-	return ui2.Element{
-		...ui2.button_view(id, frame, ui2.BoxStyle{
+	return ui.Element{
+		...ui.button_view(id, frame, ui.BoxStyle{
 			bg:     theme.muted
 			radius: 6
 		}, [
-			ui2.Element{
-				...ui2.image('', 'symbol:' + symbol, ui2.rect((frame.width - side) / 2,
+			ui.Element{
+				...ui.image('', 'symbol:' + symbol, ui.rect((frame.width - side) / 2,
 					(frame.height - side) / 2, side, side))
-				text_style: ui2.TextStyle{
+				text_style: ui.TextStyle{
 					color: theme.foreground
 				}
 			},
 		])
-		cursor: ui2.cursor_pointing_hand
+		cursor: ui.cursor_pointing_hand
 	}
 }
 
-fn field_box(theme ui2.ComponentTheme, invalid bool) ui2.BoxStyle {
+fn field_box(theme ui.ComponentTheme, invalid bool) ui.BoxStyle {
 	border := if invalid { theme.danger } else { theme.border }
-	return ui2.BoxStyle{
+	return ui.BoxStyle{
 		bg:            theme.background
 		radius:        6
 		border_color:  border
@@ -297,7 +297,7 @@ fn field_box(theme ui2.ComponentTheme, invalid bool) ui2.BoxStyle {
 	}
 }
 
-fn tone_color(theme ui2.ComponentTheme, which int) u32 {
+fn tone_color(theme ui.ComponentTheme, which int) u32 {
 	return match which {
 		0 { theme.success }
 		1 {
@@ -309,18 +309,18 @@ fn tone_color(theme ui2.ComponentTheme, which int) u32 {
 
 // ── Image ────────────────────────────────────────────────────────────
 
-fn image_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTheme) {
+fn image_section(mut children []ui.Element, app &Gallery, theme ui.ComponentTheme) {
 	x := col_a
 	children << section_title('Image', x, 64, theme)
 	children << caption('object fit: a 16:9 photo, and a 40 × 40 badge for scale_down', x, 92,
 		col_w, theme)
-	fits := [ui2.ImageFit.contain, .cover, .fill, .scale_down, .none]
+	fits := [ui.ImageFit.contain, .cover, .fill, .scale_down, .none]
 	names := ['contain', 'cover', 'fill', 'scale_down', 'none']
 	for i, fit in fits {
 		tx := x + f64(i) * 81
-		children << ui2.image_box(
+		children << ui.image_box(
 			id:         'fit-${i}'
-			frame:      ui2.rect(tx, 112, 68, 68)
+			frame:      ui.rect(tx, 112, 68, 68)
 			path:       app.picture(if fit == .scale_down { 'badge.bmp' } else { 'lake.bmp' })
 			alt:        'Lake, ${names[i]}'
 			fit:        fit
@@ -329,7 +329,7 @@ fn image_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 			background: theme.muted
 			theme:      theme
 		) or { panic(err) }
-		children << ui2.label('', names[i], ui2.rect(tx - 6, 184, 80, 16), ui2.TextStyle{
+		children << ui.label('', names[i], ui.rect(tx - 6, 184, 80, 16), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  12
 			align: .center
@@ -338,21 +338,21 @@ fn image_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 	children << caption('corners, a border, and the loading and fallback states keep the box',
 		x, 210, col_w, theme)
 	tiles := [
-		ui2.ImageBoxConfig{
+		ui.ImageBoxConfig{
 			id:     'rounded'
 			path:   app.picture('lake.bmp')
 			alt:    'Lake'
 			fit:    .cover
 			radius: 16
 		},
-		ui2.ImageBoxConfig{
+		ui.ImageBoxConfig{
 			id:     'circle'
 			path:   app.picture('portrait.bmp')
 			alt:    'Portrait'
 			fit:    .cover
 			circle: true
 		},
-		ui2.ImageBoxConfig{
+		ui.ImageBoxConfig{
 			id:         'framed'
 			path:       app.picture('forest.bmp')
 			alt:        'Forest'
@@ -360,14 +360,14 @@ fn image_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 			bordered:   true
 			background: theme.muted
 		},
-		ui2.ImageBoxConfig{
+		ui.ImageBoxConfig{
 			id:           'loading'
 			path:         app.picture('lake.bmp')
 			loading:      true
 			loading_text: 'Loading…'
 			radius:       8
 		},
-		ui2.ImageBoxConfig{
+		ui.ImageBoxConfig{
 			id:            'missing'
 			path:          app.picture('missing.png')
 			fallback_text: 'Missing'
@@ -377,12 +377,12 @@ fn image_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 	tile_names := ['radius 16', 'circle', 'bordered', 'loading', 'fallback']
 	for i, tile in tiles {
 		tx := x + f64(i) * 81
-		children << ui2.image_box(ui2.ImageBoxConfig{
+		children << ui.image_box(ui.ImageBoxConfig{
 			...tile
-			frame: ui2.rect(tx, 230, 68, 68)
+			frame: ui.rect(tx, 230, 68, 68)
 			theme: theme
 		}) or { panic(err) }
-		children << ui2.label('', tile_names[i], ui2.rect(tx - 6, 302, 80, 16), ui2.TextStyle{
+		children << ui.label('', tile_names[i], ui.rect(tx - 6, 302, 80, 16), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  12
 			align: .center
@@ -391,9 +391,9 @@ fn image_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 	photo := photos[app.selected]
 	children << caption('A gallery: the thumbnails are buttons with a selected ring', x, 328,
 		col_w, theme)
-	children << ui2.image_box(
+	children << ui.image_box(
 		id:         'gallery-main'
-		frame:      ui2.rect(x, 348, col_w, 140)
+		frame:      ui.rect(x, 348, col_w, 140)
 		path:       app.picture(photo.file)
 		alt:        photo.alt
 		radius:     8
@@ -401,9 +401,9 @@ fn image_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 		theme:      theme
 	) or { panic(err) }
 	for i, p in photos {
-		children << ui2.image_box(
+		children << ui.image_box(
 			id:       'thumb-${i}'
-			frame:    ui2.rect(x + f64(i) * 58, 496, 48, 48)
+			frame:    ui.rect(x + f64(i) * 58, 496, 48, 48)
 			path:     app.picture(p.file)
 			alt:      'Show ${p.name}'
 			fit:      .cover
@@ -413,8 +413,8 @@ fn image_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 			theme:    theme
 		) or { panic(err) }
 	}
-	children << ui2.label('', 'Selected: ${photo.name}', ui2.rect(x + 186, 508, 200, 22),
-		ui2.TextStyle{
+	children << ui.label('', 'Selected: ${photo.name}', ui.rect(x + 186, 508, 200, 22),
+		ui.TextStyle{
 			color: theme.foreground
 			size:  14
 		})
@@ -422,38 +422,38 @@ fn image_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 
 // ── Label ────────────────────────────────────────────────────────────
 
-fn label_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTheme) {
+fn label_section(mut children []ui.Element, app &Gallery, theme ui.ComponentTheme) {
 	x := col_b
 	children << section_title('Label', x, 64, theme)
 	children << caption('secondary text and a required marker', x, 92, col_w, theme)
-	children << ui2.styled_label(
-		frame:     ui2.rect(x, 110, col_w, 24)
+	children << ui.styled_label(
+		frame:     ui.rect(x, 110, col_w, 24)
 		text:      'Company Address'
 		secondary: '(optional)'
 		theme:     theme
 	) or { panic(err) }
-	children << ui2.styled_label(
-		frame:           ui2.rect(x, 134, col_w, 24)
+	children << ui.styled_label(
+		frame:           ui.rect(x, 134, col_w, 24)
 		text:            'Email Address'
 		secondary:       '*'
 		secondary_color: theme.danger
 		theme:           theme
 	) or { panic(err) }
-	children << ui2.styled_label(
-		frame:     ui2.rect(x, 158, col_w, 24)
+	children << ui.styled_label(
+		frame:     ui.rect(x, 158, col_w, 24)
 		text:      'Password'
 		secondary: '(minimum 8 characters)'
 		theme:     theme
 	) or { panic(err) }
 	children << caption('align left, center and right', x, 190, col_w, theme)
-	for i, align in [ui2.Align.left, .center, .right] {
+	for i, align in [ui.Align.left, .center, .right] {
 		bx := x + f64(i) * 134
-		children << ui2.view('', ui2.rect(bx, 208, 124, 28), ui2.BoxStyle{
+		children << ui.view('', ui.rect(bx, 208, 124, 28), ui.BoxStyle{
 			bg:     theme.muted
 			radius: 6
 		}, [
-			ui2.styled_label(
-				frame: ui2.rect(8, 0, 108, 28)
+			ui.styled_label(
+				frame: ui.rect(8, 0, 108, 28)
 				text:  ['Left', 'Center', 'Right'][i]
 				align: align
 				theme: theme
@@ -461,20 +461,20 @@ fn label_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 		])
 	}
 	children << caption('highlights, ignoring case; type to search:', x, 250, 250, theme)
-	children << ui2.text_field_with_change('query', 'Highlight', app.query, ui2.rect(x + 262,
-		244, 130, 26), field_box(theme, false), ui2.TextStyle{
+	children << ui.text_field_with_change('query', 'Highlight', app.query, ui.rect(x + 262,
+		244, 130, 26), field_box(theme, false), ui.TextStyle{
 		color: theme.foreground
 		size:  13
-	}, ui2.keyboard_default)
+	}, ui.keyboard_default)
 	rows := [
-		ui2.StyledLabelConfig{
+		ui.StyledLabelConfig{
 			text: 'Hello World Hello Universe'
 		},
-		ui2.StyledLabelConfig{
+		ui.StyledLabelConfig{
 			text:            'Hello World, hello again'
 			highlight_match: .prefix
 		},
-		ui2.StyledLabelConfig{
+		ui.StyledLabelConfig{
 			text:                 'Company Name, said hello'
 			secondary:            '(optional)'
 			highlight_background: true
@@ -483,33 +483,33 @@ fn label_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 	modes := ['every match', 'prefix only', 'with a mark']
 	for i, row in rows {
 		y := 278 + f64(i) * 24
-		children << ui2.styled_label(ui2.StyledLabelConfig{
+		children << ui.styled_label(ui.StyledLabelConfig{
 			...row
-			frame:     ui2.rect(x, y, 300, 24)
+			frame:     ui.rect(x, y, 300, 24)
 			highlight: app.query
 			theme:     theme
 		}) or { panic(err) }
-		children << ui2.label('', modes[i], ui2.rect(x + 300, y, 92, 24), ui2.TextStyle{
+		children << ui.label('', modes[i], ui.rect(x + 300, y, 92, 24), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  12
 			align: .right
 		})
 	}
 	children << caption('masked, for sensitive values', x, 356, col_w, theme)
-	children << ui2.styled_label(
-		frame:     ui2.rect(x, 372, 240, 34)
+	children << ui.styled_label(
+		frame:     ui.rect(x, 372, 240, 34)
 		text:      '$9,182.50 USD'
 		masked:    app.masked
 		font_size: 24
 		bold:      true
 		theme:     theme
 	) or { panic(err) }
-	children << icon_button('mask', if app.masked { 'eye.slash' } else { 'eye' }, ui2.rect(x + 250,
+	children << icon_button('mask', if app.masked { 'eye.slash' } else { 'eye' }, ui.rect(x + 250,
 		373, 32, 32), theme)
 	children << caption('wraps at the frame, line height 20, highlights across lines', x,
 		416, col_w, theme)
-	children << ui2.styled_label(
-		frame:       ui2.rect(x, 434, col_w, 60)
+	children << ui.styled_label(
+		frame:       ui.rect(x, 434, col_w, 60)
 		text:        'Label should support text wrap by default: if the text is too long, it wraps to the next line, and a search such as hello stays highlighted wherever the line breaks.'
 		highlight:   app.query
 		line_height: 20
@@ -519,7 +519,7 @@ fn label_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 	// Sizes, bottom-aligned on one line.
 	mut sx := x
 	for i, size in [24.0, 20, 16, 14, 12] {
-		cfg := ui2.StyledLabelConfig{
+		cfg := ui.StyledLabelConfig{
 			text:      ['2xl', 'Extra large', 'Medium', 'Small', 'Extra small'][i]
 			font_size: size
 			bold:      i == 0
@@ -527,23 +527,23 @@ fn label_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 			valign:    .bottom
 			theme:     theme
 		}
-		w, _ := ui2.styled_label_size(cfg)
-		children << ui2.styled_label(ui2.StyledLabelConfig{
+		w, _ := ui.styled_label_size(cfg)
+		children << ui.styled_label(ui.StyledLabelConfig{
 			...cfg
-			frame: ui2.rect(sx, 496, w, 32)
+			frame: ui.rect(sx, 496, w, 32)
 		}) or { panic(err) }
 		sx += w + 10
 	}
 	for i, text in ['Verified', 'Pending review', 'Failed'] {
 		sx2 := x + f64(i) * 134
-		children << ui2.Element{
-			...ui2.image('', 'symbol:' + ['checkmark.circle', 'exclamationmark.triangle', 'xmark.circle'][i], ui2.rect(sx2, 533, 16, 16))
-			text_style: ui2.TextStyle{
+		children << ui.Element{
+			...ui.image('', 'symbol:' + ['checkmark.circle', 'exclamationmark.triangle', 'xmark.circle'][i], ui.rect(sx2, 533, 16, 16))
+			text_style: ui.TextStyle{
 				color: tone_color(theme, i)
 			}
 		}
-		children << ui2.styled_label(
-			frame: ui2.rect(sx2 + 21, 530, 110, 22)
+		children << ui.styled_label(
+			frame: ui.rect(sx2 + 21, 530, 110, 22)
 			text:  text
 			color: tone_color(theme, i)
 			theme: theme
@@ -553,14 +553,14 @@ fn label_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTh
 
 // ── Textarea ─────────────────────────────────────────────────────────
 
-fn textarea_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTheme) {
+fn textarea_section(mut children []ui.Element, app &Gallery, theme ui.ComponentTheme) {
 	x := col_c
 	w := 400.0
 	children << section_title('Textarea', x, 64, theme)
 	children << caption('rows: 4, a placeholder', x, 92, w, theme)
-	children << ui2.textarea(
+	children << ui.textarea(
 		id:          'notes'
-		frame:       ui2.rect(x, 110, w, 0)
+		frame:       ui.rect(x, 110, w, 0)
 		text:        app.notes
 		rows:        4
 		placeholder: 'Write some notes…'
@@ -568,9 +568,9 @@ fn textarea_section(mut children []ui2.Element, app &Gallery, theme ui2.Componen
 	) or { panic(err) }
 	children << caption('auto-grow from 2 to 6 rows, max_length 200 and a counter', x, 212,
 		w, theme)
-	children << ui2.textarea(
+	children << ui.textarea(
 		id:          'message'
-		frame:       ui2.rect(x, 230, w, 0)
+		frame:       ui.rect(x, 230, w, 0)
 		text:        app.message
 		min_rows:    2
 		max_rows:    6
@@ -581,18 +581,18 @@ fn textarea_section(mut children []ui2.Element, app &Gallery, theme ui2.Componen
 	half := (w - 12) / 2
 	children << caption('small and disabled', x, 388, half, theme)
 	children << caption('large and read-only', x + half + 12, 388, half, theme)
-	children << ui2.textarea(
+	children << ui.textarea(
 		id:      'small'
-		frame:   ui2.rect(x, 406, half, 0)
+		frame:   ui.rect(x, 406, half, 0)
 		text:    'A disabled textarea dims its text and fill.'
 		rows:    3
 		enabled: false
 		size:    .small
 		theme:   theme
 	) or { panic(err) }
-	children << ui2.textarea(
+	children << ui.textarea(
 		id:       'large'
-		frame:    ui2.rect(x + half + 12, 406, half, 0)
+		frame:    ui.rect(x + half + 12, 406, half, 0)
 		text:     'Read-only text looks as usual and can be copied.'
 		rows:     3
 		readonly: true
@@ -601,21 +601,21 @@ fn textarea_section(mut children []ui2.Element, app &Gallery, theme ui2.Componen
 	) or { panic(err) }
 	children << caption('invalid', x, 498, half, theme)
 	children << caption('bordered: false', x + half + 12, 498, half, theme)
-	children << ui2.textarea(
+	children << ui.textarea(
 		id:      'invalid'
-		frame:   ui2.rect(x, 516, half, 0)
+		frame:   ui.rect(x, 516, half, 0)
 		text:    'Needs a fix'
 		rows:    1
 		invalid: true
 		theme:   theme
 	) or { panic(err) }
-	children << ui2.textarea(
+	children << ui.textarea(
 		id:          'plain'
-		frame:       ui2.rect(x + half + 12, 516, half, 0)
+		frame:       ui.rect(x + half + 12, 516, half, 0)
 		rows:        1
 		bordered:    false
 		placeholder: 'No border, muted fill'
-		theme:       ui2.ComponentTheme{
+		theme:       ui.ComponentTheme{
 			...theme
 			background: theme.muted
 		}
@@ -624,53 +624,53 @@ fn textarea_section(mut children []ui2.Element, app &Gallery, theme ui2.Componen
 
 // ── Tooltip ──────────────────────────────────────────────────────────
 
-fn tool_frame(i int) ui2.Rect {
-	return ui2.rect(col_a + f64(i) * 40, 616, 32, 32)
+fn tool_frame(i int) ui.Rect {
+	return ui.rect(col_a + f64(i) * 40, 616, 32, 32)
 }
 
-fn status_frame(i int) ui2.Rect {
-	return ui2.rect(col_a + 236 + f64(i) * 20, 626, 12, 12)
+fn status_frame(i int) ui.Rect {
+	return ui.rect(col_a + 236 + f64(i) * 20, 626, 12, 12)
 }
 
-const instant_frame = ui2.rect(col_a + 212 + 80, 616, 100, 32)
+const instant_frame = ui.rect(col_a + 212 + 80, 616, 100, 32)
 
-const file_frame = ui2.rect(col_a, 718, 180, 36)
+const file_frame = ui.rect(col_a, 718, 180, 36)
 
-const email_frame = ui2.rect(col_a, 812, 180, 28)
+const email_frame = ui.rect(col_a, 812, 180, 28)
 
 fn email_valid(email string) bool {
 	at := email.index('@') or { return false }
 	return at > 0 && email[at + 1..].contains('.') && !email.ends_with('.')
 }
 
-fn tooltip_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTheme) {
+fn tooltip_section(mut children []ui.Element, app &Gallery, theme ui.ComponentTheme) {
 	x := col_a
 	children << section_title('Tooltip', x, 568, theme)
 	children << caption('500 ms to open, 300 ms grace, then switching at once', x, 596, col_w,
 		theme)
 	for i, tool in tools {
-		children << ui2.tooltip_trigger('tips', tool.key, -1, icon_button('tool:${tool.key}',
+		children << ui.tooltip_trigger('tips', tool.key, -1, icon_button('tool:${tool.key}',
 			tool.symbol, tool_frame(i), theme)) or { panic(err) }
 	}
 	for i, s in statuses {
-		children << ui2.tooltip_trigger('tips', s.key, -1, ui2.view('dot:${s.key}', status_frame(i),
-			ui2.BoxStyle{
+		children << ui.tooltip_trigger('tips', s.key, -1, ui.view('dot:${s.key}', status_frame(i),
+			ui.BoxStyle{
 				bg:     tone_color(theme, s.color)
 				radius: 6
-			}, []ui2.Element{})) or { panic(err) }
+			}, []ui.Element{})) or { panic(err) }
 	}
-	children << ui2.tooltip_trigger('tips', 'instant', 0, text_button('instant', 'No delay',
+	children << ui.tooltip_trigger('tips', 'instant', 0, text_button('instant', 'No delay',
 		instant_frame, theme, false)) or { panic(err) }
 	// A file row with a rich tooltip of its own.
-	children << ui2.tooltip_trigger('info', 'file', -1, ui2.view('file', file_frame, field_box(theme,
+	children << ui.tooltip_trigger('info', 'file', -1, ui.view('file', file_frame, field_box(theme,
 		false), [
-		ui2.Element{
-			...ui2.image('', 'symbol:doc.fill', ui2.rect(10, 10, 16, 16))
-			text_style: ui2.TextStyle{
+		ui.Element{
+			...ui.image('', 'symbol:doc.fill', ui.rect(10, 10, 16, 16))
+			text_style: ui.TextStyle{
 				color: theme.primary
 			}
 		},
-		ui2.label('', 'document.txt', ui2.rect(34, 0, 140, 36), ui2.TextStyle{
+		ui.label('', 'document.txt', ui.rect(34, 0, 140, 36), ui.TextStyle{
 			color: theme.foreground
 			size:  13
 		}),
@@ -681,17 +681,17 @@ fn tooltip_section(mut children []ui2.Element, app &Gallery, theme ui2.Component
 		theme)
 	children << caption('A click hides a tooltip until the pointer leaves; Escape hides it.',
 		x, 848, col_w, theme)
-	children << ui2.text_field_with_change('email', 'Email', app.email, email_frame, field_box(theme,
-		!email_valid(app.email)), ui2.TextStyle{
+	children << ui.text_field_with_change('email', 'Email', app.email, email_frame, field_box(theme,
+		!email_valid(app.email)), ui.TextStyle{
 		color: theme.foreground
 		size:  13
-	}, ui2.keyboard_default)
+	}, ui.keyboard_default)
 }
 
-fn tooltip_overlays(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTheme) {
-	window := ui2.bounds()
+fn tooltip_overlays(mut children []ui.Element, app &Gallery, theme ui.ComponentTheme) {
+	window := ui.bounds()
 	for i, tool in tools {
-		children << ui2.tooltip_popup(
+		children << ui.tooltip_popup(
 			id:       'tip:${tool.key}'
 			open:     app.tips.shows(tool.key)
 			anchor:   tool_frame(i)
@@ -703,7 +703,7 @@ fn tooltip_overlays(mut children []ui2.Element, app &Gallery, theme ui2.Componen
 		) or { panic(err) }
 	}
 	for i, s in statuses {
-		children << ui2.tooltip_popup(
+		children << ui.tooltip_popup(
 			id:     'tip:${s.key}'
 			open:   app.tips.shows(s.key)
 			anchor: status_frame(i)
@@ -714,7 +714,7 @@ fn tooltip_overlays(mut children []ui2.Element, app &Gallery, theme ui2.Componen
 			theme:  theme
 		) or { panic(err) }
 	}
-	children << ui2.tooltip_popup(
+	children << ui.tooltip_popup(
 		id:     'tip:instant'
 		open:   app.tips.shows('instant')
 		anchor: instant_frame
@@ -722,7 +722,7 @@ fn tooltip_overlays(mut children []ui2.Element, app &Gallery, theme ui2.Componen
 		text:   'Opens without waiting'
 		theme:  theme
 	) or { panic(err) }
-	children << ui2.tooltip_popup(
+	children << ui.tooltip_popup(
 		id:          'tip:file'
 		open:        app.info.shows('file')
 		anchor:      file_frame
@@ -737,7 +737,7 @@ fn tooltip_overlays(mut children []ui2.Element, app &Gallery, theme ui2.Componen
 		max_width:   240
 		theme:       theme
 	) or { panic(err) }
-	children << ui2.tooltip_popup(
+	children << ui.tooltip_popup(
 		id:     'tip:email'
 		open:   !email_valid(app.email)
 		anchor: email_frame
@@ -753,23 +753,23 @@ fn tooltip_overlays(mut children []ui2.Element, app &Gallery, theme ui2.Componen
 
 // ── Scrollable ───────────────────────────────────────────────────────
 
-const files_frame = ui2.rect(col_b, 616, 220, 236)
+const files_frame = ui.rect(col_b, 616, 220, 236)
 
-fn file_rows(theme ui2.ComponentTheme) []ui2.Element {
+fn file_rows(theme ui.ComponentTheme) []ui.Element {
 	kinds := ['doc.text.fill', 'photo', 'folder.fill', 'chart.bar']
-	mut rows := []ui2.Element{cap: 40}
+	mut rows := []ui.Element{cap: 40}
 	for i in 0 .. 40 {
-		rows << ui2.view('row-${i}', ui2.rect(0, 0, 0, 26), ui2.BoxStyle{
+		rows << ui.view('row-${i}', ui.rect(0, 0, 0, 26), ui.BoxStyle{
 			bg:     if i % 2 == 0 { theme.muted } else { theme.background }
 			radius: 4
 		}, [
-			ui2.Element{
-				...ui2.image('', 'symbol:' + kinds[i % kinds.len], ui2.rect(8, 6, 14, 14))
-				text_style: ui2.TextStyle{
+			ui.Element{
+				...ui.image('', 'symbol:' + kinds[i % kinds.len], ui.rect(8, 6, 14, 14))
+				text_style: ui.TextStyle{
 					color: theme.muted_foreground
 				}
 			},
-			ui2.label('', 'file-${i + 1:02}.txt', ui2.rect(30, 0, 120, 26), ui2.TextStyle{
+			ui.label('', 'file-${i + 1:02}.txt', ui.rect(30, 0, 120, 26), ui.TextStyle{
 				color: theme.foreground
 				size:  13
 			}),
@@ -778,8 +778,8 @@ fn file_rows(theme ui2.ComponentTheme) []ui2.Element {
 	return rows
 }
 
-fn files_config(theme ui2.ComponentTheme) ui2.ScrollableConfig {
-	return ui2.ScrollableConfig{
+fn files_config(theme ui.ComponentTheme) ui.ScrollableConfig {
+	return ui.ScrollableConfig{
 		id:        'files'
 		frame:     files_frame
 		padding:   6
@@ -793,17 +793,17 @@ fn files_config(theme ui2.ComponentTheme) ui2.ScrollableConfig {
 	}
 }
 
-fn files_metrics(app &Gallery, theme ui2.ComponentTheme) ui2.ScrollMetrics {
+fn files_metrics(app &Gallery, theme ui.ComponentTheme) ui.ScrollMetrics {
 	config := files_config(theme)
-	_, content := ui2.scrollable_content_size(config)
-	return ui2.scroll_metrics(app.files_offset, content, ui2.scrollable_viewport(config).height)
+	_, content := ui.scrollable_content_size(config)
+	return ui.scroll_metrics(app.files_offset, content, ui.scrollable_viewport(config).height)
 }
 
-fn files_bar(app &Gallery, theme ui2.ComponentTheme) ui2.ScrollbarConfig {
+fn files_bar(app &Gallery, theme ui.ComponentTheme) ui.ScrollbarConfig {
 	m := files_metrics(app, theme)
-	return ui2.ScrollbarConfig{
+	return ui.ScrollbarConfig{
 		id:       'files-bar'
-		frame:    ui2.rect(files_frame.x + files_frame.width + 4, files_frame.y, 12, files_frame.height)
+		frame:    ui.rect(files_frame.x + files_frame.width + 4, files_frame.y, 12, files_frame.height)
 		offset:   m.offset
 		content:  m.content
 		viewport: m.viewport
@@ -815,34 +815,34 @@ fn files_bar(app &Gallery, theme ui2.ComponentTheme) ui2.ScrollbarConfig {
 	}
 }
 
-fn scroll_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentTheme) {
+fn scroll_section(mut children []ui.Element, app &Gallery, theme ui.ComponentTheme) {
 	x := col_b
 	children << section_title('Scrollable', x, 568, theme)
 	children << caption('a padded column, its scroller kept on screen, a themed bar beside it', x,
 		596, 400, theme)
-	children << ui2.with_hover(ui2.with_action(ui2.scrollable(files_config(theme)) or {
+	children << ui.with_hover(ui.with_action(ui.scrollable(files_config(theme)) or {
 		panic(err)
 	}, 'files-area'))
-	children << ui2.scrollbar(files_bar(app, theme)) or { panic(err) }
+	children << ui.scrollbar(files_bar(app, theme)) or { panic(err) }
 	m := files_metrics(app, theme)
 	rx := files_frame.x + files_frame.width + 26
-	children << ui2.label('', 'Offset ${int(m.offset)} of ${int(m.max_offset())}', ui2.rect(rx,
-		616, 140, 18), ui2.TextStyle{
+	children << ui.label('', 'Offset ${int(m.offset)} of ${int(m.max_offset())}', ui.rect(rx,
+		616, 140, 18), ui.TextStyle{
 		color: theme.foreground
 		size:  13
 	})
-	children << ui2.label('', '${int(math.round(m.progress() * 100))}% · ${if m.at_end() {
+	children << ui.label('', '${int(math.round(m.progress() * 100))}% · ${if m.at_end() {
 		'at the end'
 	} else if m.at_start() {
 		'at the start'
 	} else {
 		'in between'
-	}}', ui2.rect(rx, 636, 140, 18), ui2.TextStyle{
+	}}', ui.rect(rx, 636, 140, 18), ui.TextStyle{
 		color: theme.muted_foreground
 		size:  12
 	})
 	for i, item in [['top', 'Top'], ['row25', 'Row 25, centered'], ['bottom', 'Bottom']] {
-		children << text_button('scroll:${item[0]}', item[1], ui2.rect(rx, 664 + f64(i) * 34, 140,
+		children << text_button('scroll:${item[0]}', item[1], ui.rect(rx, 664 + f64(i) * 34, 140,
 			28), theme, false)
 	}
 	mode_name := match app.bar_mode {
@@ -850,32 +850,32 @@ fn scroll_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentT
 		.hover { 'hover' }
 		.scrolling { 'scrolling' }
 	}
-	children << text_button('bar-mode', 'Bar: ${mode_name}', ui2.rect(rx, 772, 140, 28),
+	children << text_button('bar-mode', 'Bar: ${mode_name}', ui.rect(rx, 772, 140, 28),
 		theme, true)
 	// A row of cards, sideways.
 	cx := col_c
 	children << caption('a row of cards, sideways', cx, 596, 400, theme)
-	mut cards := []ui2.Element{}
+	mut cards := []ui.Element{}
 	for i in 0 .. 12 {
 		color := [theme.primary, theme.success, tone_color(theme, 1), theme.danger][i % 4]
-		cards << ui2.view('card-${i}', ui2.rect(0, 0, 110, 0), ui2.BoxStyle{
+		cards << ui.view('card-${i}', ui.rect(0, 0, 110, 0), ui.BoxStyle{
 			bg:     mix(color, theme.background, 0.75)
 			radius: 8
 		}, [
-			ui2.label('', 'Card ${i + 1}', ui2.rect(10, 8, 90, 20), ui2.TextStyle{
+			ui.label('', 'Card ${i + 1}', ui.rect(10, 8, 90, 20), ui.TextStyle{
 				color: theme.foreground
 				size:  13
 				bold:  true
 			}),
-			ui2.label('', '${(i + 1) * 3} items', ui2.rect(10, 30, 90, 18), ui2.TextStyle{
+			ui.label('', '${(i + 1) * 3} items', ui.rect(10, 30, 90, 18), ui.TextStyle{
 				color: theme.muted_foreground
 				size:  12
 			}),
 		])
 	}
-	children << ui2.scrollable(
+	children << ui.scrollable(
 		id:       'cards'
-		frame:    ui2.rect(cx, 616, 400, 96)
+		frame:    ui.rect(cx, 616, 400, 96)
 		axis:     .horizontal_only
 		stack:    .row
 		padding:  10
@@ -886,16 +886,16 @@ fn scroll_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentT
 	) or { panic(err) }
 	// A grid larger than its pane both ways.
 	children << caption('both axes: a 720 × 420 grid', cx, 722, 400, theme)
-	mut cells := []ui2.Element{}
+	mut cells := []ui.Element{}
 	for row in 0 .. 7 {
 		for col in 0 .. 9 {
 			shade := f64((row + col) % 4) * 0.18
-			cells << ui2.view('', ui2.rect(f64(col) * 80, f64(row) * 60, 76, 56), ui2.BoxStyle{
+			cells << ui.view('', ui.rect(f64(col) * 80, f64(row) * 60, 76, 56), ui.BoxStyle{
 				bg:     mix(theme.muted, theme.primary, shade)
 				radius: 4
 			}, [
-				ui2.label('', '${rune(`A` + col)}${row + 1}', ui2.rect(0, 0, 76, 56),
-					ui2.TextStyle{
+				ui.label('', '${rune(`A` + col)}${row + 1}', ui.rect(0, 0, 76, 56),
+					ui.TextStyle{
 						color: theme.foreground
 						size:  13
 						align: .center
@@ -903,9 +903,9 @@ fn scroll_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentT
 			])
 		}
 	}
-	children << ui2.scrollable(
+	children << ui.scrollable(
 		id:       'canvas'
-		frame:    ui2.rect(cx, 740, 400, 112)
+		frame:    ui.rect(cx, 740, 400, 112)
 		axis:     .both
 		padding:  4
 		bordered: true
@@ -916,20 +916,20 @@ fn scroll_section(mut children []ui2.Element, app &Gallery, theme ui2.ComponentT
 
 // ── Build and events ─────────────────────────────────────────────────
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	app := gallery()
-	theme := ui2.component_theme(app.dark)
+	theme := ui.component_theme(app.dark)
 	mut children := [
-		ui2.label('', 'GPUI Kit basics', ui2.rect(24, 16, 300, 28), ui2.TextStyle{
+		ui.label('', 'GPUI Kit basics', ui.rect(24, 16, 300, 28), ui.TextStyle{
 			color: theme.foreground
 			size:  20
 			bold:  true
 		}),
-		ui2.label('', app.status, ui2.rect(220, 22, 900, 18), ui2.TextStyle{
+		ui.label('', app.status, ui.rect(220, 22, 900, 18), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  12
 		}),
-		text_button('theme', if app.dark { 'Light theme' } else { 'Dark theme' }, ui2.rect(window_width - 130,
+		text_button('theme', if app.dark { 'Light theme' } else { 'Dark theme' }, ui.rect(window_width - 130,
 			16, 106, 28), theme, app.dark),
 	]
 	image_section(mut children, app, theme)
@@ -938,11 +938,11 @@ fn build() ui2.Element {
 	tooltip_section(mut children, app, theme)
 	scroll_section(mut children, app, theme)
 	tooltip_overlays(mut children, app, theme)
-	return ui2.screen(theme.background, children)
+	return ui.screen(theme.background, children)
 }
 
 // apply_tooltip stores a group's next state and runs the timer work it asks for.
-fn apply_tooltip(which string, step ui2.TooltipStep) {
+fn apply_tooltip(which string, step ui.TooltipStep) {
 	mut app := gallery()
 	if which == 'tips' {
 		app.tips = step.state
@@ -951,11 +951,11 @@ fn apply_tooltip(which string, step ui2.TooltipStep) {
 	}
 	timer := if which == 'tips' { app.tips_timer } else { app.info_timer }
 	if step.cancel {
-		ui2.cancel_timer(timer)
+		ui.cancel_timer(timer)
 	}
 	if step.schedule {
 		generation := step.state.generation
-		id := ui2.after(step.delay, fn [which, generation] () {
+		id := ui.after(step.delay, fn [which, generation] () {
 			latest := gallery()
 			group := if which == 'tips' { latest.tips } else { latest.info }
 			apply_tooltip(which, group.timer_fired(generation))
@@ -971,31 +971,31 @@ fn apply_tooltip(which string, step ui2.TooltipStep) {
 fn scroll_files_to(offset f64) {
 	mut app := gallery()
 	app.files_offset = offset
-	ui2.scroll_to_offset(ui2.scrollable_scroll_id('files'), offset)
+	ui.scroll_to_offset(ui.scrollable_scroll_id('files'), offset)
 }
 
 // files_scrolled shows a .scrolling bar for a moment after each move.
 fn files_scrolled() {
 	mut app := gallery()
 	app.files_active = true
-	ui2.cancel_timer(app.files_timer)
-	app.files_timer = ui2.after(1.0, fn () {
+	ui.cancel_timer(app.files_timer)
+	app.files_timer = ui.after(1.0, fn () {
 		mut latest := gallery()
 		latest.files_active = false
 	})
 }
 
 fn (mut app Gallery) handle(event string) bool {
-	if step := ui2.tooltip_step('tips', app.tips, event) {
+	if step := ui.tooltip_step('tips', app.tips, event) {
 		apply_tooltip('tips', step)
 		return true
 	}
-	if step := ui2.tooltip_step('info', app.info, event) {
+	if step := ui.tooltip_step('info', app.info, event) {
 		apply_tooltip('info', step)
 		return true
 	}
-	theme := ui2.component_theme(app.dark)
-	if step := ui2.scrollbar_step(files_bar(app, theme), app.bar_drag, event) {
+	theme := ui.component_theme(app.dark)
+	if step := ui.scrollbar_step(files_bar(app, theme), app.bar_drag, event) {
 		app.bar_drag = step.drag
 		app.bar_hovered = step.hovered
 		if math.abs(step.offset - app.files_offset) > 0.01 {
@@ -1004,7 +1004,7 @@ fn (mut app Gallery) handle(event string) bool {
 		}
 		return true
 	}
-	if pointer := ui2.parse_pointer_event(event) {
+	if pointer := ui.parse_pointer_event(event) {
 		if pointer.action == 'files-area' {
 			app.files_hover = pointer.phase == 'enter'
 			return true
@@ -1028,19 +1028,19 @@ fn (mut app Gallery) handle(event string) bool {
 			app.dark = !app.dark
 		}
 		'query' {
-			app.query = ui2.text('query')
+			app.query = ui.text('query')
 		}
 		'mask' {
 			app.masked = !app.masked
 		}
 		'notes' {
-			app.notes = ui2.text('notes')
+			app.notes = ui.text('notes')
 		}
 		'message' {
-			app.message = ui2.textarea_limit(ui2.text('message'), 200)
+			app.message = ui.textarea_limit(ui.text('message'), 200)
 		}
 		'email' {
-			app.email = ui2.text('email')
+			app.email = ui.text('email')
 		}
 		'instant' {
 			apply_tooltip('tips', app.tips.pressed('instant'))
@@ -1057,7 +1057,7 @@ fn (mut app Gallery) handle(event string) bool {
 		}
 		'bar-mode' {
 			app.bar_mode = match app.bar_mode {
-				.always { ui2.ScrollbarMode.hover }
+				.always { ui.ScrollbarMode.hover }
 				.hover { .scrolling }
 				.scrolling { .always }
 			}
@@ -1072,35 +1072,35 @@ fn (mut app Gallery) handle(event string) bool {
 fn on_event(event string) {
 	mut app := gallery()
 	if app.handle(event) {
-		ui2.refresh()
+		ui.refresh()
 	}
 }
 
 fn on_scroll(id string) {
 	mut app := gallery()
-	if id != ui2.scrollable_scroll_id('files') {
+	if id != ui.scrollable_scroll_id('files') {
 		return
 	}
-	app.files_offset = ui2.scroll_offset(id)
+	app.files_offset = ui.scroll_offset(id)
 	files_scrolled()
-	ui2.refresh()
+	ui.refresh()
 }
 
-fn on_key(event ui2.KeyEvent) {
+fn on_key(event ui.KeyEvent) {
 	app := gallery()
 	if event.code != .escape || (!app.tips.open && !app.info.open) {
 		return
 	}
 	apply_tooltip('tips', app.tips.dismissed())
 	apply_tooltip('info', app.info.dismissed())
-	ui2.consume_key()
-	ui2.refresh()
+	ui.consume_key()
+	ui.refresh()
 }
 
 fn main() {
 	mut app := gallery()
 	app.dir = ensure_pictures()
-	ui2.on_scroll(on_scroll)
-	ui2.on_key_event(on_key)
-	ui2.run_window('GPUI Kit basics', window_width, window_height, build, on_event)
+	ui.on_scroll(on_scroll)
+	ui.on_key_event(on_key)
+	ui.run_window('GPUI Kit basics', window_width, window_height, build, on_event)
 }

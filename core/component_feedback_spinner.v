@@ -1,9 +1,9 @@
-module ui2
+module ui
 
 import math
 
 // LoadingSpinnerKind picks the look of a loading_spinner. GPUI turns a Loader or
-// LoaderCircle icon; ui2 cannot rotate views, so both are drawn from parts that
+// LoaderCircle icon; ui cannot rotate views, so both are drawn from parts that
 // light up in turn instead.
 pub enum LoadingSpinnerKind {
 	dots // GPUI's Loader: eight dots, the head bright and the ones behind it fading.
@@ -11,7 +11,7 @@ pub enum LoadingSpinnerKind {
 }
 
 // LoadingSpinnerConfig describes an indeterminate loading indicator. It is
-// named loading_spinner because ui2's spinner is a selection control.
+// named loading_spinner because ui's spinner is a selection control.
 pub struct LoadingSpinnerConfig {
 pub:
 	id    string // Required: the animation runs on its parts.

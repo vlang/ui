@@ -4,7 +4,7 @@
 //
 // RandR reports whole Hz, so a 60.01 Hz panel reads as 60. Callers that need
 // the exact rate refine it from their own presentation timing.
-module ui2
+module ui
 
 pub fn monitor_refresh_rate() f64 {
 	return native_monitor_refresh_rate()

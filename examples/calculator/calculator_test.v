@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 fn press_sequence(mut calculator Calculator, keys []string) {
 	for key in keys {
@@ -8,7 +8,7 @@ fn press_sequence(mut calculator Calculator, keys []string) {
 	}
 }
 
-fn find_calculator_element(element ui2.Element, id string) ?ui2.Element {
+fn find_calculator_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -55,8 +55,8 @@ fn test_clear_and_division_by_zero_recovery() {
 
 fn test_calculator_screen_contains_display_and_every_key() {
 	calculator := initial_calculator()
-	root := ui2.element_from_vml_model(calculator_vml_source, calculator, ui2.rect(0, 0, window_width, window_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(calculator_vml_source, calculator, ui.rect(0, 0, window_width, window_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	assert (find_calculator_element(root, 'display') or { panic('missing display') }).text == '0'
 	panel := find_calculator_element(root, 'calculator') or { panic('missing calculator panel') }
 	assert panel.children.len == 21

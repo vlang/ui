@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn fixed_width_column(_ SelectableTextLine, offset f64) int {
 	return int(offset / 10.0 + 0.5)

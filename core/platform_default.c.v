@@ -1,7 +1,7 @@
 // Fallback for targets with no integration this layer can drive. Every
 // desktop and mobile OS ships its own bridge file, so this only answers for
 // the platforms none of them covers.
-module ui2
+module ui
 
 fn native_haptic_supported() bool {
 	return false

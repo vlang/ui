@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 pub struct SpinnerConfig {
 pub:
@@ -21,7 +21,7 @@ pub fn spinner_selected_text(text string, values []string, text_autoupdate bool)
 	return text
 }
 
-// spinner creates a compact single-selection control backed by UI2's native
+// spinner creates a compact single-selection control backed by UI's native
 // or custom dropdown implementation.
 pub fn spinner(config SpinnerConfig) Element {
 	selected := spinner_selected_text(config.text, config.values, config.text_autoupdate)

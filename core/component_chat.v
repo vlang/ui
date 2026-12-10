@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import hash.fnv1a
 import math

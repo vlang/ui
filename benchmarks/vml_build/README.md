@@ -1,17 +1,17 @@
 # VML build benchmark
 
 This benchmark compares steady-state tree construction through a parsed,
-typed `VmlApp` with the direct `ui2.Element` code emitted by `$vml`. The runtime
+typed `VmlApp` with the direct `ui.Element` code emitted by `$vml`. The runtime
 baseline parses `form.vml` once before timing, matching `run_vml`; parsing time
 is not included in either measurement.
 
-From the UI2 repository root, using a v3 compiler that contains `$vml` support:
+From the UI repository root, using a v3 compiler that contains `$vml` support:
 
 ```sh
 /path/to/vnew -nocache -prod \
     -path "$(dirname "$PWD")|@vlib|@vmodules" \
-    -o /tmp/ui2-vml-build-bench benchmarks/vml_build/main.v
-/tmp/ui2-vml-build-bench
+    -o /tmp/ui-vml-build-bench benchmarks/vml_build/main.v
+/tmp/ui-vml-build-bench
 ```
 
 On an Apple M5 Max (arm64 macOS), seven runs of 10,000 builds produced a median

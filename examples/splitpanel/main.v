@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const splitpanel_width = 800
 const splitpanel_height = 600
@@ -77,7 +77,7 @@ pub fn (mut app SplitPanelDemo) reset_splits() {
 }
 
 fn main() {
-	ui2.run_vml[SplitPanelDemo](
+	ui.run_vml[SplitPanelDemo](
 		source: splitpanel_vml_source
 		model:  initial_splitpanel()
 		title:  'Split Panel'

@@ -1,6 +1,6 @@
 import math
 import time
-import ui2
+import ui
 import sokol.gfx
 
 // The example declares every GL entry point it uses itself. Including the
@@ -69,8 +69,8 @@ fn (mut s Surface) resize(w int, h int) {
 }
 
 // draw paints the surface with a colour that cycles over time and hands the texture
-// to ui2. It runs before each frame, with the GL context current.
-fn (mut s Surface) draw(id string, frame ui2.Rect, scale f64, _ f64) {
+// to ui. It runs before each frame, with the GL context current.
+fn (mut s Surface) draw(id string, frame ui.Rect, scale f64, _ f64) {
 	if id != 'gl_surface' {
 		return
 	}
@@ -86,33 +86,33 @@ fn (mut s Surface) draw(id string, frame ui2.Rect, scale f64, _ f64) {
 		f32(0.5 + 0.5 * math.sin(t + 4.2)), 1)
 	C.glClear(gl_color_buffer_bit)
 	C.glBindFramebuffer(gl_framebuffer, 0)
-	ui2.set_gl_surface_texture(id, s.tex, w, h)
+	ui.set_gl_surface_texture(id, s.tex, w, h)
 	// GL changed state behind sokol's back; make sokol set its state again.
 	gfx.reset_state_cache()
 }
 
-fn build() ui2.Element {
-	return ui2.screen(0x1a1a2e, [
-		ui2.label('', 'OpenGL surface', ui2.rect(20, 20, 360, 30), ui2.TextStyle{
+fn build() ui.Element {
+	return ui.screen(0x1a1a2e, [
+		ui.label('', 'OpenGL surface', ui.rect(20, 20, 360, 30), ui.TextStyle{
 			color: 0xffffff
 			size:  18
 			bold:  true
 		}),
-		ui2.opengl('gl_surface', ui2.rect(20, 100, 300, 300)),
+		ui.opengl('gl_surface', ui.rect(20, 100, 300, 300)),
 	])
 }
 
 fn main() {
 	mut surface := &Surface{}
-	ui2.set_gl_surface_renderer(fn [mut surface] (id string, frame ui2.Rect, scale f64, height f64) {
+	ui.set_gl_surface_renderer(fn [mut surface] (id string, frame ui.Rect, scale f64, height f64) {
 		surface.draw(id, frame, scale, height)
 	})
 	// WindowOptions and the GL surface loop belong to the immediate backend,
 	// which is only compiled in for custom rendering on Windows and macOS.
-	$if (windows || macos) && !ui2_custom_rendering ? {
-		ui2.run_window('OpenGL Surface', 400, 500, build, fn (_ string) {})
+	$if (windows || macos) && !ui_custom_rendering ? {
+		ui.run_window('OpenGL Surface', 400, 500, build, fn (_ string) {})
 	} $else {
-		ui2.run_window_with_options(ui2.WindowOptions{
+		ui.run_window_with_options(ui.WindowOptions{
 			title: 'OpenGL Surface'
 			width: 400
 			height: 500

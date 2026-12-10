@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_toggle_element(element ui2.Element, id string) ?ui2.Element {
+fn find_toggle_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -16,7 +16,7 @@ fn find_toggle_element(element ui2.Element, id string) ?ui2.Element {
 
 fn test_toggle_button_demo_reflects_pressed_state() {
 	mut app := ToggleButtonDemo{}
-	released := ui2.element_from_vml_model(toggle_vml_source, app, ui2.rect(0, 0, toggle_width, toggle_height)) or { panic(err) }
+	released := ui.element_from_vml_model(toggle_vml_source, app, ui.rect(0, 0, toggle_width, toggle_height)) or { panic(err) }
 	button := find_toggle_element(released, 'bold') or { panic('missing toggle button') }
 	assert button.kind == .toggle_button
 	assert button.checked
@@ -24,7 +24,7 @@ fn test_toggle_button_demo_reflects_pressed_state() {
 
 	app.bold = false
 	app.italic = true
-	pressed := ui2.element_from_vml_model(toggle_vml_source, app, ui2.rect(0, 0, toggle_width, toggle_height)) or { panic(err) }
+	pressed := ui.element_from_vml_model(toggle_vml_source, app, ui.rect(0, 0, toggle_width, toggle_height)) or { panic(err) }
 	assert !(find_toggle_element(pressed, 'bold') or { panic('missing toggle button') }).checked
 	assert (find_toggle_element(pressed, 'italic') or { panic('missing toggle button') }).checked
 	assert (find_toggle_element(pressed, 'state') or { panic('missing state') }).text == 'Italic'

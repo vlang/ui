@@ -2,7 +2,7 @@ module main
 
 import math
 import os
-import ui2
+import ui
 
 // A dashboard of the special charts: a doughnut with leader-line labels, a pie
 // with a hovered slice and a legend, a radar comparing three people, a daily
@@ -18,9 +18,9 @@ mut:
 	replays       int
 	browser       string
 	source        string = 'Direct'
-	radar         ui2.RadarChartHover
+	radar         ui.RadarChartHover
 	candle        string
-	flow          ui2.SankeyChartHover
+	flow          ui.SankeyChartHover
 }
 
 const dashboard = &Dashboard{}
@@ -31,7 +31,7 @@ const window_height = 900
 // Screenshots are taken on the first frame, before a chart has drawn in, so
 // a screenshot run shows the charts whole.
 fn screenshot_run() bool {
-	return os.getenv('UI2_SCREENSHOT_PATH') != '' || os.getenv('VGG_SCREENSHOT_FOLDER') != ''
+	return os.getenv('UI_SCREENSHOT_PATH') != '' || os.getenv('VGG_SCREENSHOT_FOLDER') != ''
 }
 
 fn appear_key(state Dashboard) string {
@@ -40,73 +40,73 @@ fn appear_key(state Dashboard) string {
 
 // ── Data ──────────────────────────────────────────────────────────
 
-fn browser_slices() []ui2.PieSlice {
+fn browser_slices() []ui.PieSlice {
 	return [
-		ui2.PieSlice{
+		ui.PieSlice{
 			label: 'Chrome'
 			value: 275
 		},
-		ui2.PieSlice{
+		ui.PieSlice{
 			label: 'Safari'
 			value: 200
 		},
-		ui2.PieSlice{
+		ui.PieSlice{
 			label: 'Firefox'
 			value: 187
 		},
-		ui2.PieSlice{
+		ui.PieSlice{
 			label: 'Edge'
 			value: 173
 		},
-		ui2.PieSlice{
+		ui.PieSlice{
 			label: 'Other'
 			value: 90
 		},
 	]
 }
 
-fn source_slices() []ui2.PieSlice {
+fn source_slices() []ui.PieSlice {
 	return [
-		ui2.PieSlice{
+		ui.PieSlice{
 			label: 'Search'
 			value: 412
 		},
-		ui2.PieSlice{
+		ui.PieSlice{
 			label: 'Direct'
 			value: 236
 		},
-		ui2.PieSlice{
+		ui.PieSlice{
 			label: 'Referral'
 			value: 158
 		},
-		ui2.PieSlice{
+		ui.PieSlice{
 			label: 'Social'
 			value: 121
 		},
-		ui2.PieSlice{
+		ui.PieSlice{
 			label: 'Email'
 			value: 73
 		},
 	]
 }
 
-fn skill_axes() []ui2.RadarAxis {
-	return ['Design', 'Frontend', 'Backend', 'Testing', 'DevOps', 'Docs'].map(ui2.RadarAxis{
+fn skill_axes() []ui.RadarAxis {
+	return ['Design', 'Frontend', 'Backend', 'Testing', 'DevOps', 'Docs'].map(ui.RadarAxis{
 		label: it
 	})
 }
 
-fn skill_series() []ui2.RadarSeries {
+fn skill_series() []ui.RadarSeries {
 	return [
-		ui2.RadarSeries{
+		ui.RadarSeries{
 			name:   'Alice'
 			values: [82.0, 94, 58, 70, 45, 86]
 		},
-		ui2.RadarSeries{
+		ui.RadarSeries{
 			name:   'Bob'
 			values: [52.0, 68, 92, 78, 90, 48]
 		},
-		ui2.RadarSeries{
+		ui.RadarSeries{
 			name:   'Carol'
 			values: [90.0, 60, 72, 95, 62, 74]
 		},
@@ -148,12 +148,12 @@ fn (mut g Lcg) next() f64 {
 
 // candles is a deterministic random walk, so the chart is the same on every
 // run.
-fn candles() []ui2.Candle {
+fn candles() []ui.Candle {
 	days := trading_days(64)
 	mut rng := Lcg{
 		state: 20260302
 	}
-	mut out := []ui2.Candle{}
+	mut out := []ui.Candle{}
 	mut close := 182.0
 	for i, label in days {
 		open := close + (rng.next() - 0.5) * 1.6
@@ -162,7 +162,7 @@ fn candles() []ui2.Candle {
 		high := math.max(open, close) + rng.next() * 2.4
 		low := math.min(open, close) - rng.next() * 2.4
 		volume := 1.8e6 + rng.next() * 2.6e6 + math.abs(close - open) * 3.0e5
-		out << ui2.Candle{
+		out << ui.Candle{
 			label:  label
 			open:   math.round(open * 100) / 100
 			high:   math.round(high * 100) / 100
@@ -174,55 +174,55 @@ fn candles() []ui2.Candle {
 	return out
 }
 
-fn energy_nodes() []ui2.SankeyNode {
+fn energy_nodes() []ui.SankeyNode {
 	return [
-		ui2.SankeyNode{
+		ui.SankeyNode{
 			label: 'Coal'
 			color: u32(0x64748b)
 		},
-		ui2.SankeyNode{
+		ui.SankeyNode{
 			label: 'Natural gas'
 		},
-		ui2.SankeyNode{
+		ui.SankeyNode{
 			label: 'Nuclear'
 		},
-		ui2.SankeyNode{
+		ui.SankeyNode{
 			label: 'Wind'
 		},
-		ui2.SankeyNode{
+		ui.SankeyNode{
 			label: 'Solar'
 		},
-		ui2.SankeyNode{
+		ui.SankeyNode{
 			label: 'Oil'
 		},
-		ui2.SankeyNode{
+		ui.SankeyNode{
 			label: 'Electricity'
 		},
-		ui2.SankeyNode{
+		ui.SankeyNode{
 			label: 'Homes'
 		},
-		ui2.SankeyNode{
+		ui.SankeyNode{
 			label: 'Industry'
 		},
-		ui2.SankeyNode{
+		ui.SankeyNode{
 			label: 'Transport'
 		},
-		ui2.SankeyNode{
+		ui.SankeyNode{
 			label: 'Losses'
 			color: u32(0x94a3b8)
 		},
 	]
 }
 
-fn flow(source string, target string, value f64) ui2.SankeyLink {
-	return ui2.SankeyLink{
+fn flow(source string, target string, value f64) ui.SankeyLink {
+	return ui.SankeyLink{
 		source: source
 		target: target
 		value:  value
 	}
 }
 
-fn energy_links() []ui2.SankeyLink {
+fn energy_links() []ui.SankeyLink {
 	return [
 		flow('Coal', 'Electricity', 60),
 		flow('Natural gas', 'Electricity', 110),
@@ -259,12 +259,12 @@ const card_sankey = Card{728, 414, 496, 470, 'Energy flow', 'Primary sources to 
 
 // chart_frame is where a card's chart goes, under its title and caption, in
 // the card's coordinates.
-fn chart_frame(card Card) ui2.Rect {
-	return ui2.rect(16, 60, card.width - 32, card.height - 76)
+fn chart_frame(card Card) ui.Rect {
+	return ui.rect(16, 60, card.width - 32, card.height - 76)
 }
 
-fn doughnut_config(state Dashboard, theme ui2.ComponentTheme) ui2.PieChartConfig {
-	return ui2.PieChartConfig{
+fn doughnut_config(state Dashboard, theme ui.ComponentTheme) ui.PieChartConfig {
+	return ui.PieChartConfig{
 		id:             'browsers'
 		frame:          chart_frame(card_doughnut)
 		slices:         browser_slices()
@@ -283,8 +283,8 @@ fn doughnut_config(state Dashboard, theme ui2.ComponentTheme) ui2.PieChartConfig
 	}
 }
 
-fn pie_config(state Dashboard, theme ui2.ComponentTheme) ui2.PieChartConfig {
-	return ui2.PieChartConfig{
+fn pie_config(state Dashboard, theme ui.ComponentTheme) ui.PieChartConfig {
+	return ui.PieChartConfig{
 		id:            'sources'
 		frame:         chart_frame(card_pie)
 		slices:        source_slices()
@@ -302,8 +302,8 @@ fn pie_config(state Dashboard, theme ui2.ComponentTheme) ui2.PieChartConfig {
 	}
 }
 
-fn radar_config(state Dashboard, theme ui2.ComponentTheme) ui2.RadarChartConfig {
-	return ui2.RadarChartConfig{
+fn radar_config(state Dashboard, theme ui.ComponentTheme) ui.RadarChartConfig {
+	return ui.RadarChartConfig{
 		id:            'skills'
 		frame:         chart_frame(card_radar)
 		axes:          skill_axes()
@@ -319,8 +319,8 @@ fn radar_config(state Dashboard, theme ui2.ComponentTheme) ui2.RadarChartConfig 
 	}
 }
 
-fn candle_config(state Dashboard, theme ui2.ComponentTheme) ui2.CandlestickChartConfig {
-	return ui2.CandlestickChartConfig{
+fn candle_config(state Dashboard, theme ui.ComponentTheme) ui.CandlestickChartConfig {
+	return ui.CandlestickChartConfig{
 		id:              'acme'
 		frame:           chart_frame(card_candles)
 		candles:         candles()
@@ -335,8 +335,8 @@ fn candle_config(state Dashboard, theme ui2.ComponentTheme) ui2.CandlestickChart
 	}
 }
 
-fn sankey_config(state Dashboard, theme ui2.ComponentTheme) ui2.SankeyChartConfig {
-	return ui2.SankeyChartConfig{
+fn sankey_config(state Dashboard, theme ui.ComponentTheme) ui.SankeyChartConfig {
+	return ui.SankeyChartConfig{
 		id:            'energy'
 		frame:         chart_frame(card_sankey)
 		nodes:         energy_nodes()
@@ -354,8 +354,8 @@ fn sankey_config(state Dashboard, theme ui2.ComponentTheme) ui2.SankeyChartConfi
 
 // ── Page ──────────────────────────────────────────────────────────
 
-fn card_view(card Card, chart ui2.Element, theme ui2.ComponentTheme) ui2.Element {
-	return ui2.view('', ui2.rect(card.x, card.y, card.width, card.height), ui2.BoxStyle{
+fn card_view(card Card, chart ui.Element, theme ui.ComponentTheme) ui.Element {
+	return ui.view('', ui.rect(card.x, card.y, card.width, card.height), ui.BoxStyle{
 		bg:            theme.background
 		radius:        10
 		border_color:  theme.border
@@ -364,12 +364,12 @@ fn card_view(card Card, chart ui2.Element, theme ui2.ComponentTheme) ui2.Element
 		border_right:  1
 		border_bottom: 1
 	}, [
-		ui2.label('', card.title, ui2.rect(16, 14, card.width - 32, 20), ui2.TextStyle{
+		ui.label('', card.title, ui.rect(16, 14, card.width - 32, 20), ui.TextStyle{
 			color: theme.foreground
 			size:  14
 			bold:  true
 		}),
-		ui2.label('', card.caption, ui2.rect(16, 34, card.width - 32, 18), ui2.TextStyle{
+		ui.label('', card.caption, ui.rect(16, 34, card.width - 32, 18), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  12
 		}),
@@ -377,8 +377,8 @@ fn card_view(card Card, chart ui2.Element, theme ui2.ComponentTheme) ui2.Element
 	])
 }
 
-fn toolbar_button(id string, text string, x f64, width f64, theme ui2.ComponentTheme, active bool) ui2.Element {
-	return ui2.button(id, text, ui2.rect(x, 20, width, 30), ui2.BoxStyle{
+fn toolbar_button(id string, text string, x f64, width f64, theme ui.ComponentTheme, active bool) ui.Element {
+	return ui.button(id, text, ui.rect(x, 20, width, 30), ui.BoxStyle{
 		bg:            if active { theme.primary } else { theme.background }
 		radius:        6
 		border_color:  theme.border
@@ -386,25 +386,25 @@ fn toolbar_button(id string, text string, x f64, width f64, theme ui2.ComponentT
 		border_top:    1
 		border_right:  1
 		border_bottom: 1
-	}, ui2.TextStyle{
+	}, ui.TextStyle{
 		color: if active { theme.primary_foreground } else { theme.foreground }
 		size:  13
 		align: .center
 	})
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	state := unsafe { dashboard }
-	theme := ui2.component_theme(state.dark)
+	theme := ui.component_theme(state.dark)
 	page := if state.dark { u32(0x0f172a) } else { u32(0xf1f5f9) }
 	mut children := [
-		ui2.label('', 'Charts', ui2.rect(20, 16, 300, 26), ui2.TextStyle{
+		ui.label('', 'Charts', ui.rect(20, 16, 300, 26), ui.TextStyle{
 			color: theme.foreground
 			size:  20
 			bold:  true
 		}),
-		ui2.label('', 'Pie, radar, candlestick and sankey charts drawn with vector shapes',
-			ui2.rect(20, 42, 560, 18), ui2.TextStyle{
+		ui.label('', 'Pie, radar, candlestick and sankey charts drawn with vector shapes',
+			ui.rect(20, 42, 560, 18), ui.TextStyle{
 				color: theme.muted_foreground
 				size:  12
 			}),
@@ -412,26 +412,26 @@ fn build() ui2.Element {
 		toolbar_button('motion', 'Reduce motion', 980, 120, theme, state.reduce_motion),
 		toolbar_button('theme', 'Dark theme', 1108, 116, theme, state.dark),
 	]
-	children << card_view(card_doughnut, ui2.pie_chart(doughnut_config(state, theme)) or {
+	children << card_view(card_doughnut, ui.pie_chart(doughnut_config(state, theme)) or {
 		panic(err)
 	}, theme)
-	children << card_view(card_pie, ui2.pie_chart(pie_config(state, theme)) or { panic(err) },
+	children << card_view(card_pie, ui.pie_chart(pie_config(state, theme)) or { panic(err) },
 		theme)
-	children << card_view(card_radar, ui2.radar_chart(radar_config(state, theme)) or {
+	children << card_view(card_radar, ui.radar_chart(radar_config(state, theme)) or {
 		panic(err)
 	}, theme)
-	children << card_view(card_candles, ui2.candlestick_chart(candle_config(state, theme)) or {
+	children << card_view(card_candles, ui.candlestick_chart(candle_config(state, theme)) or {
 		panic(err)
 	}, theme)
-	children << card_view(card_sankey, ui2.sankey_chart(sankey_config(state, theme)) or {
+	children << card_view(card_sankey, ui.sankey_chart(sankey_config(state, theme)) or {
 		panic(err)
 	}, theme)
-	return ui2.screen(page, children)
+	return ui.screen(page, children)
 }
 
 fn on_event(event string) {
 	mut state := unsafe { dashboard }
-	theme := ui2.component_theme(state.dark)
+	theme := ui.component_theme(state.dark)
 	match event {
 		'theme' {
 			state.dark = !state.dark
@@ -443,26 +443,26 @@ fn on_event(event string) {
 			state.replays++
 		}
 		else {
-			if next := ui2.pie_chart_hover_from_event(doughnut_config(state, theme), event) {
+			if next := ui.pie_chart_hover_from_event(doughnut_config(state, theme), event) {
 				state.browser = next
-			} else if next := ui2.pie_chart_hover_from_event(pie_config(state, theme), event) {
+			} else if next := ui.pie_chart_hover_from_event(pie_config(state, theme), event) {
 				state.source = next
-			} else if next := ui2.radar_chart_hover_from_event(radar_config(state, theme), event) {
+			} else if next := ui.radar_chart_hover_from_event(radar_config(state, theme), event) {
 				state.radar = next
-			} else if next := ui2.candlestick_chart_hover_from_event(candle_config(state, theme),
+			} else if next := ui.candlestick_chart_hover_from_event(candle_config(state, theme),
 				event)
 			{
 				state.candle = next
-			} else if next := ui2.sankey_chart_hover_from_event(sankey_config(state, theme), event) {
+			} else if next := ui.sankey_chart_hover_from_event(sankey_config(state, theme), event) {
 				state.flow = next
 			} else {
 				return
 			}
 		}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
-	ui2.run_window('UI2 Charts', window_width, window_height, build, on_event)
+	ui.run_window('UI Charts', window_width, window_height, build, on_event)
 }

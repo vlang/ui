@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_fontchooser_element(element ui2.Element, id string) ?ui2.Element {
+fn find_fontchooser_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -38,8 +38,8 @@ fn test_fontchooser_vml_forwards_dynamic_text_style() {
 	app.color_choice = 'Purple'
 	app.italic = true
 	app.style_changed()
-	root := ui2.element_from_vml_model(fontchooser_vml_source, app, ui2.rect(0, 0, fontchooser_width, fontchooser_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(fontchooser_vml_source, app, ui.rect(0, 0, fontchooser_width, fontchooser_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	preview := find_fontchooser_element(root, 'preview_editor') or { panic('missing preview') }
 	assert preview.text_style.font_family == 'Times New Roman'
 	assert preview.text_style.size == 36

@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const modal_view_width = 460
 const modal_view_height = 340
@@ -28,7 +28,7 @@ pub fn (mut app ModalViewDemo) confirm() {
 }
 
 fn main() {
-	ui2.run_vml[ModalViewDemo](
+	ui.run_vml[ModalViewDemo](
 		source: modal_view_vml_source
 		model:  ModalViewDemo{}
 		title:  'Modal View'

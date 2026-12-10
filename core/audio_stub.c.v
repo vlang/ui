@@ -1,6 +1,6 @@
-module ui2
+module ui
 
-// Linux, Windows and the BSDs have no audio bridge in ui2 yet:
+// Linux, Windows and the BSDs have no audio bridge in ui yet:
 // audio_supported() is false and every call does nothing.
 $if !macos && !ios && !android {
 	fn native_audio_supported() bool {

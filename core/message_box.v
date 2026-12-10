@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // MessageBoxStyle selects the platform alert's severity: it drives the icon
 // and, on macOS, whether the alert is rendered as a critical one.

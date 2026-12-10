@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // KeyModifiers are the modifier keys held at a moment. `cmd` is Command on Apple
 // platforms and the Windows key elsewhere, as in KeyEvent.

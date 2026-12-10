@@ -1,11 +1,11 @@
 module main
 
-import ui2
+import ui
 
 const queue_width = 560
 const queue_height = 470
 const queue_id = 'queue'
-const queue_frame = ui2.rect(24, 84, 512, 300)
+const queue_frame = ui.rect(24, 84, 512, 300)
 const queue_card_height = 52
 
 // Each job is keyed, so the queue keeps a job's native state as the job moves.
@@ -20,7 +20,7 @@ pub:
 pub struct QueueDemo {
 pub mut:
 	jobs   []PrintJob
-	state  ui2.ReorderState
+	state  ui.ReorderState
 	offset f64
 	status string
 }
@@ -70,9 +70,9 @@ fn initial_queue() QueueDemo {
 	}
 }
 
-fn job_card(job PrintJob) ui2.Element {
-	card := ui2.view('card_${job.key}', ui2.rect(0, 0, queue_frame.width, queue_card_height),
-		ui2.BoxStyle{
+fn job_card(job PrintJob) ui.Element {
+	card := ui.view('card_${job.key}', ui.rect(0, 0, queue_frame.width, queue_card_height),
+		ui.BoxStyle{
 			bg:            0xffffff
 			radius:        8
 			border_color:  0xcbd5e1
@@ -81,36 +81,36 @@ fn job_card(job PrintJob) ui2.Element {
 			border_right:  1
 			border_bottom: 1
 		}, [
-			ui2.label('', job.title, ui2.rect(16, 9, 340, 20), ui2.TextStyle{
+			ui.label('', job.title, ui.rect(16, 9, 340, 20), ui.TextStyle{
 				color: 0x172033
 				size:  14
 				bold:  true
 			}),
-			ui2.label('', '${job.pages} pages', ui2.rect(16, 29, 340, 18), ui2.TextStyle{
+			ui.label('', '${job.pages} pages', ui.rect(16, 29, 340, 18), ui.TextStyle{
 				color: 0x64748b
 				size:  12
 			}),
-			ui2.button('remove_${job.key}', 'Remove', ui2.rect(412, 12, 84, 28), ui2.BoxStyle{
+			ui.button('remove_${job.key}', 'Remove', ui.rect(412, 12, 84, 28), ui.BoxStyle{
 				bg:     0xfee2e2
 				radius: 6
-			}, ui2.TextStyle{
+			}, ui.TextStyle{
 				color: 0xb91c1c
 				size:  12
 				align: .center
 			}),
 		])
-	return ui2.Element{
+	return ui.Element{
 		...card
 		key: job.key
 	}
 }
 
-fn (app QueueDemo) config() ui2.ReorderConfig {
-	mut items := []ui2.Element{cap: app.jobs.len}
+fn (app QueueDemo) config() ui.ReorderConfig {
+	mut items := []ui.Element{cap: app.jobs.len}
 	for job in app.jobs {
 		items << job_card(job)
 	}
-	return ui2.ReorderConfig{
+	return ui.ReorderConfig{
 		id:                  queue_id
 		frame:               queue_frame
 		items:               items
@@ -137,7 +137,7 @@ fn (mut app QueueDemo) remove(key string) {
 			app.jobs.delete(index)
 			app.status = 'Removed ${job.title}.'
 			if app.state.active == key {
-				app.state = ui2.ReorderState{}
+				app.state = ui.ReorderState{}
 			}
 			return
 		}
@@ -145,10 +145,10 @@ fn (mut app QueueDemo) remove(key string) {
 }
 
 // apply stores a step from the queue. The caller rebuilds afterwards.
-fn (mut app QueueDemo) apply(step ui2.ReorderStep) {
+fn (mut app QueueDemo) apply(step ui.ReorderStep) {
 	app.state = step.state
 	if step.moved {
-		app.jobs = ui2.reorder_move(app.jobs, step.from, step.to)
+		app.jobs = ui.reorder_move(app.jobs, step.from, step.to)
 		app.status = 'Moved ${app.title_of(step.state.active)} to position ${step.to + 1}.'
 	} else if step.clicked.len > 0 {
 		app.status = 'Selected ${app.title_of(step.clicked)}. Alt+Up and Alt+Down move it.'
@@ -160,36 +160,36 @@ fn (mut app QueueDemo) handle_event(event string) {
 		app.remove(event['remove_'.len..])
 		return
 	}
-	if step := ui2.reorder_update(app.config(), event) {
+	if step := ui.reorder_update(app.config(), event) {
 		app.apply(step)
 	}
 }
 
-fn (mut app QueueDemo) handle_key(event ui2.KeyEvent) ?ui2.ReorderStep {
-	step := ui2.reorder_key(app.config(), event)?
+fn (mut app QueueDemo) handle_key(event ui.KeyEvent) ?ui.ReorderStep {
+	step := ui.reorder_key(app.config(), event)?
 	app.apply(step)
 	return step
 }
 
-fn build_queue_screen() ui2.Element {
+fn build_queue_screen() ui.Element {
 	app := unsafe { queue_demo_state }
-	container := ui2.reorder_container(app.config()) or {
+	container := ui.reorder_container(app.config()) or {
 		eprintln('queue failed: ${err}')
-		return ui2.screen(0xf1f5f9, [])
+		return ui.screen(0xf1f5f9, [])
 	}
-	return ui2.screen(0xf1f5f9, [
-		ui2.label('title', 'Print queue', ui2.rect(24, 20, 512, 28), ui2.TextStyle{
+	return ui.screen(0xf1f5f9, [
+		ui.label('title', 'Print queue', ui.rect(24, 20, 512, 28), ui.TextStyle{
 			color: 0x172033
 			size:  20
 			bold:  true
 		}),
-		ui2.label('hint', 'Drag a job to reorder it. Remove takes it out of the queue.',
-			ui2.rect(24, 52, 512, 20), ui2.TextStyle{
+		ui.label('hint', 'Drag a job to reorder it. Remove takes it out of the queue.',
+			ui.rect(24, 52, 512, 20), ui.TextStyle{
 				color: 0x64748b
 				size:  12
 			}),
 		container,
-		ui2.label('status', app.status, ui2.rect(24, 402, 512, 20), ui2.TextStyle{
+		ui.label('status', app.status, ui.rect(24, 402, 512, 20), ui.TextStyle{
 			color: 0x172033
 			size:  13
 		}),
@@ -199,25 +199,25 @@ fn build_queue_screen() ui2.Element {
 fn handle_queue_event(event string) {
 	mut app := unsafe { queue_demo_state }
 	app.handle_event(event)
-	ui2.refresh()
+	ui.refresh()
 }
 
-fn handle_queue_key(event ui2.KeyEvent) {
+fn handle_queue_key(event ui.KeyEvent) {
 	mut app := unsafe { queue_demo_state }
 	step := app.handle_key(event) or { return }
-	ui2.consume_key()
+	ui.consume_key()
 	if step.reveal {
-		if offset := ui2.reorder_reveal_offset(app.config(), app.state.active) {
-			ui2.scroll_to_offset(ui2.reorder_scroll_id(queue_id), offset)
+		if offset := ui.reorder_reveal_offset(app.config(), app.state.active) {
+			ui.scroll_to_offset(ui.reorder_scroll_id(queue_id), offset)
 		}
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn handle_queue_scroll(id string) {
-	if id == ui2.reorder_scroll_id(queue_id) {
+	if id == ui.reorder_scroll_id(queue_id) {
 		mut app := unsafe { queue_demo_state }
-		app.offset = ui2.scroll_offset(id)
+		app.offset = ui.scroll_offset(id)
 	}
 }
 
@@ -226,8 +226,8 @@ fn main() {
 	unsafe {
 		*app = initial_queue()
 	}
-	ui2.on_scroll(handle_queue_scroll)
-	ui2.on_key_event(handle_queue_key)
-	ui2.run_window('Print Queue', queue_width, queue_height, build_queue_screen,
+	ui.on_scroll(handle_queue_scroll)
+	ui.on_key_event(handle_queue_key)
+	ui.run_window('Print Queue', queue_width, queue_height, build_queue_screen,
 		handle_queue_event)
 }

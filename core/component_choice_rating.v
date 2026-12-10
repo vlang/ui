@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Adapted from gpui-kit crates/component/src/rating.rs. The rule that turns a
 // click on a star into the new value is ported to V; rendering, validation,
-// keyboard stepping and action decoding are new UI2 implementations. See
+// keyboard stepping and action decoding are new UI implementations. See
 // third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 

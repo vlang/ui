@@ -1,6 +1,6 @@
 module main
 
-$if !ui2_custom_rendering ? {
+$if !ui_custom_rendering ? {
 	#flag windows -luser32
 	#include <windows.h>
 

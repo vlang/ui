@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const label_justify_width = 520
 const label_justify_height = 330
@@ -9,7 +9,7 @@ const label_justify_vml_source = $embed_file('label_justify.vml').to_string()
 pub struct LabelJustifyDemo {}
 
 fn main() {
-	ui2.run_vml[LabelJustifyDemo](
+	ui.run_vml[LabelJustifyDemo](
 		source: label_justify_vml_source
 		model:  LabelJustifyDemo{}
 		title:  'Label Justify'

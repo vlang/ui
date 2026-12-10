@@ -6,9 +6,9 @@
 // dock stays as a strip of tabs that opens it again, a group of one panel shows
 // a title bar instead of tabs, zooming is offered in the panel menu with a
 // toolbar button to zoom back out, and a dock's last panel offers no close. The
-// controlled model, geometry, events and drawing are new UI2 code. See
+// controlled model, geometry, events and drawing are new UI code. See
 // third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 

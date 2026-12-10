@@ -1,13 +1,13 @@
 module main
 
-import ui2
+import ui
 
 fn test_column_browser_is_a_sideways_strip_of_vertically_scrolling_columns() {
 	browser := &ColumnBrowser{
 		selected: [3, 2]
 	}
-	root := browser_screen(browser, ui2.rect(0, 0, 720, 440))
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := browser_screen(browser, ui.rect(0, 0, 720, 440))
+	ui.validate_element_tree(root) or { panic(err) }
 	strip := root.children.last()
 	assert strip.kind == .scroll
 	assert strip.id == 'columns'

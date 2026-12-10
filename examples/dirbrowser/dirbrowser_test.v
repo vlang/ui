@@ -1,9 +1,9 @@
 module main
 
 import os
-import ui2
+import ui
 
-fn find_dirbrowser_element(element ui2.Element, id string) ?ui2.Element {
+fn find_dirbrowser_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -16,7 +16,7 @@ fn find_dirbrowser_element(element ui2.Element, id string) ?ui2.Element {
 }
 
 fn test_dirbrowser_lists_only_folders_and_navigates() {
-	root_path := os.join_path(os.temp_dir(), 'ui2-dirbrowser-${os.getpid()}')
+	root_path := os.join_path(os.temp_dir(), 'ui-dirbrowser-${os.getpid()}')
 	os.mkdir_all(os.join_path(root_path, 'bravo')) or { panic(err) }
 	os.mkdir_all(os.join_path(root_path, 'alpha', 'nested')) or { panic(err) }
 	os.write_file(os.join_path(root_path, 'ignored.txt'), 'file') or { panic(err) }
@@ -37,8 +37,8 @@ fn test_dirbrowser_lists_only_folders_and_navigates() {
 
 fn test_dirbrowser_vml_builds_keyed_native_folder_rows() {
 	app := directory_browser_at(os.getwd())
-	root := ui2.element_from_vml_model(dirbrowser_vml_source, app, ui2.rect(0, 0, dirbrowser_width, dirbrowser_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(dirbrowser_vml_source, app, ui.rect(0, 0, dirbrowser_width, dirbrowser_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	list := find_dirbrowser_element(root, 'folder_list') or { panic('missing folder list') }
 	assert list.children.len == app.entries.len + 1
 	if app.entries.len > 0 {

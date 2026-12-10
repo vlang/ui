@@ -1,7 +1,7 @@
 module main
 
 import math
-import ui2
+import ui
 
 const gradient_texture_width = 700
 const gradient_texture_height = 500
@@ -103,7 +103,7 @@ pub fn (mut app GradientTextureDemo) next_hue() {
 }
 
 fn main() {
-	ui2.run_vml[GradientTextureDemo](
+	ui.run_vml[GradientTextureDemo](
 		source: gradient_texture_vml_source
 		model:  gradient_demo(0)
 		title:  'Gradient Texture'

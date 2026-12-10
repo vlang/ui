@@ -5,14 +5,14 @@
 // itself repeated, and the alpha written only while translucent) follow
 // parse_hex and hex_string in gpui-kit crates/base/src/color_picker.rs. Alpha
 // is rounded rather than truncated here. The HSV/HSL model, the conversions
-// and the palettes are new UI2 implementations. See third_party/gpui-kit.
-module ui2
+// and the palettes are new UI implementations. See third_party/gpui-kit.
+module ui
 
 import math
 
 // The color model behind the color picker: HSV with alpha as the picker's own
 // state, and conversions to and from RGB, HSL, hex and CSS notation. Every
-// function here is pure. Colors elsewhere in ui2 are 0xRRGGBB u32 values;
+// function here is pure. Colors elsewhere in ui are 0xRRGGBB u32 values;
 // `rgb()` and `color_from_rgb` move between the two.
 
 // ColorHsva is a color as the picker holds it: hue in degrees, saturation,

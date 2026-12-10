@@ -1,10 +1,10 @@
 module main
 
 import os
-import ui2
+import ui
 
 fn users_test_data_path(name string) string {
-	return os.join_path(os.temp_dir(), 'ui2-users-example-test-${os.getpid()}-${name}.json')
+	return os.join_path(os.temp_dir(), 'ui-users-example-test-${os.getpid()}-${name}.json')
 }
 
 fn reset_test_users_data(path string) {
@@ -23,7 +23,7 @@ fn test_limited_text_counts_unicode_characters() {
 	assert limited_text('Kate', 20) == 'Kate'
 }
 
-fn find_element_by_id(element ui2.Element, id string) ?ui2.Element {
+fn find_element_by_id(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -35,7 +35,7 @@ fn find_element_by_id(element ui2.Element, id string) ?ui2.Element {
 	return none
 }
 
-fn find_element_by_text(element ui2.Element, text string) ?ui2.Element {
+fn find_element_by_text(element ui.Element, text string) ?ui.Element {
 	if element.text == text {
 		return element
 	}
@@ -55,12 +55,12 @@ fn test_users_screen_is_evaluated_from_model_vml() {
 	}
 	app := app_with_data_path(data_path)
 	assert os.exists(data_path)
-	bounds := ui2.rect(0, 0, window_width, window_height)
+	bounds := ui.rect(0, 0, window_width, window_height)
 	assert users_vml_source.contains('bind.text: app.first_name')
 	assert users_vml_source.contains('Repeater {')
 	assert !users_vml_source.contains('__USER_ROWS__')
-	root := ui2.element_from_vml_model(users_vml_source, app, bounds) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(users_vml_source, app, bounds) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 
 	add_user := find_element_by_id(root, 'add-user') or { panic('missing Add user button') }
 	assert add_user.text == 'Add user'
@@ -75,7 +75,7 @@ fn test_users_screen_is_evaluated_from_model_vml() {
 	logo := find_element_by_id(root, 'v_logo') or { panic('missing V logo') }
 	assert logo.image_path == app.logo_path
 	assert os.exists(logo.image_path)
-	assert logo.frame == ui2.rect(window_width - 66, window_height - 66, 50, 50)
+	assert logo.frame == ui.rect(window_width - 66, window_height - 66, 50, 50)
 	country := find_element_by_text(root, 'United States') or { panic('missing country dropdown') }
 	assert country.menu.len == 4
 	assert country.menu[1].title == 'Canada'
@@ -89,8 +89,8 @@ fn test_users_screen_keeps_table_beside_form_at_minimum_width() {
 	}
 	mut app := app_with_data_path(data_path)
 	app.show_help = true
-	resized := ui2.rect(0, 0, window_min_width, 300)
-	root := ui2.element_from_vml_model(users_vml_source, app, resized) or { panic(err) }
+	resized := ui.rect(0, 0, window_min_width, 300)
+	root := ui.element_from_vml_model(users_vml_source, app, resized) or { panic(err) }
 	page := find_element_by_id(root, 'users_page') or { panic('missing users page scroll') }
 	table := find_element_by_id(page, 'users_table') or { panic('missing users table') }
 	dialog := find_element_by_id(root, 'help_dialog') or { panic('missing help dialog') }
@@ -98,7 +98,7 @@ fn test_users_screen_keeps_table_beside_form_at_minimum_width() {
 	assert table.frame.x == 244
 	assert table.frame.y == 16
 	assert table.frame.width == window_min_width - 260
-	assert dialog.frame == ui2.rect(190, 118, 320, 145)
+	assert dialog.frame == ui.rect(190, 118, 320, 145)
 	assert !dialog.hidden
 	assert find_element_by_id(page, 'help_dialog') == none
 }

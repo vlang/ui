@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn finish_scheduler_test_frame(mut coordinator FrameCoordinator, now i64) FrameWork {
 	work := coordinator.begin_frame(now) or { panic('expected a frame') }

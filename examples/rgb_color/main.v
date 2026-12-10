@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const rgb_color_width = 380
 const rgb_color_height = 330
@@ -62,7 +62,7 @@ pub fn (mut app RgbColorDemo) show_color() {
 }
 
 fn main() {
-	ui2.run_vml[RgbColorDemo](
+	ui.run_vml[RgbColorDemo](
 		source: rgb_color_vml_source
 		model:  RgbColorDemo{}
 		title:  'RGB Color'

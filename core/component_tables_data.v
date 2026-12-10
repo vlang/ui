@@ -1,10 +1,10 @@
-module ui2
+module ui
 
 import math
 
 // DataTable: GPUI Kit's DataTable for large row counts. The header stays put
 // over a body that scrolls both ways, and only the rows in view are built. Like
-// every ui2 component it is controlled: the application owns the sort, the
+// every ui component it is controlled: the application owns the sort, the
 // selection, the column widths and the scroll offsets, passes them in, and turns
 // what the table emits back into new values with data_table_event.
 
@@ -275,7 +275,7 @@ pub fn data_table(config DataTableConfig) !Element {
 }
 
 // data_table_strip shows a header or footer band moved sideways with the body.
-// ui2 views do not clip, so the band is an id-less Scroll element, which clips
+// ui views do not clip, so the band is an id-less Scroll element, which clips
 // and, with nothing reaching past its right edge, has nothing to scroll: its
 // one child starts scroll_x to the left and ends exactly at that edge, and
 // carries the cells at their content positions. `lift` moves the cells up when

@@ -1,7 +1,7 @@
 module main
 
 import os
-import ui2
+import ui
 
 const dirbrowser_width = 720
 const dirbrowser_height = 480
@@ -70,7 +70,7 @@ pub fn (mut app DirectoryBrowserDemo) choose_current() {
 }
 
 fn main() {
-	ui2.run_vml[DirectoryBrowserDemo](
+	ui.run_vml[DirectoryBrowserDemo](
 		source: dirbrowser_vml_source
 		model:  directory_browser_at(os.getwd())
 		title:  'Directory Browser'

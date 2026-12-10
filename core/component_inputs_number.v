@@ -4,9 +4,9 @@
 // not parse, clamp to the bounds, keep the decimals of the text, step and
 // bound, and do nothing unless the value moves the way it was asked to) are
 // adapted from step_value in gpui-kit crates/base/src/number_input.rs.
-// Parsing, sanitizing, formatting, rendering and action decoding are new UI2
+// Parsing, sanitizing, formatting, rendering and action decoding are new UI
 // implementations. See third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 import strconv

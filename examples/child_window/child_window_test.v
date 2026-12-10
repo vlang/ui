@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_child_element(element ui2.Element, id string) ?ui2.Element {
+fn find_child_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -62,18 +62,18 @@ fn test_child_window_drag_keeps_the_panel_inside_the_card() {
 }
 
 fn test_child_window_vml_hides_the_panel_until_it_is_created() {
-	frame := ui2.rect(0, 0, child_window_width, child_window_height)
-	closed := ui2.element_from_vml_model(child_window_vml_source, ChildWindowDemo{}, frame) or {
+	frame := ui.rect(0, 0, child_window_width, child_window_height)
+	closed := ui.element_from_vml_model(child_window_vml_source, ChildWindowDemo{}, frame) or {
 		panic(err)
 	}
-	ui2.validate_element_tree(closed) or { panic(err) }
+	ui.validate_element_tree(closed) or { panic(err) }
 	assert (find_child_element(closed, 'child_panel') or { panic('missing panel') }).hidden
 
 	mut app := ChildWindowDemo{}
 	app.create_window()
 	app.toggle_woman()
-	open := ui2.element_from_vml_model(child_window_vml_source, app, frame) or { panic(err) }
-	ui2.validate_element_tree(open) or { panic(err) }
+	open := ui.element_from_vml_model(child_window_vml_source, app, frame) or { panic(err) }
+	ui.validate_element_tree(open) or { panic(err) }
 	panel := find_child_element(open, 'child_panel') or { panic('missing panel') }
 	assert !panel.hidden
 	assert panel.frame.x == 40 && panel.frame.y == 96

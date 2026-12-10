@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // Coverage for the menu bar and notification-area scenarios an embedder needs:
 // a menu bar that can be replaced at runtime, a command that reaches the app's
@@ -24,7 +24,7 @@ fn test_menu_bar_declaration_round_trips() {
 	assert menu_bar().len == previous.len
 }
 
-$if windows && !ui2_custom_rendering ? {
+$if windows && !ui_custom_rendering ? {
 	fn menu_command_test_handler(id string) {
 		// Report through the menu state so the test needs no globals.
 		set_menu_bar([Menu{

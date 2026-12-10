@@ -7,7 +7,7 @@ mut:
 	events  []string
 }
 
-fn probe_build(data voidptr) &C.ui2_node {
+fn probe_build(data voidptr) &C.ui_node {
 	mut probe := unsafe { &Probe(data) }
 	probe.builds++
 	root := create(0, unsafe { nil }, 0, 0, 0, 0)
@@ -16,7 +16,7 @@ fn probe_build(data voidptr) &C.ui2_node {
 	set_text(text, unsafe { &char(buffer.data) })
 	buffer[0] = `X`
 	set_action(text, c'label-action')
-	style := C.ui2_text_style{
+	style := C.ui_text_style{
 		color:       0x123456
 		size:        22
 		font_family: c'Helvetica'
@@ -41,7 +41,7 @@ fn probe_event(data voidptr, id &char) {
 
 fn test_tree_copies_foreign_buffers_and_preserves_last_valid_build() {
 	mut probe := &Probe{}
-	config := C.ui2_config{
+	config := C.ui_config{
 		build:     probe_build
 		user_data: probe
 		width:     640
@@ -82,7 +82,7 @@ fn test_tree_copies_foreign_buffers_and_preserves_last_valid_build() {
 
 fn test_callbacks_forward_userdata_and_utf8_then_release_foreign_roots() {
 	mut probe := &Probe{}
-	config := C.ui2_config{
+	config := C.ui_config{
 		build:     probe_build
 		event:     probe_event
 		key:       probe_event

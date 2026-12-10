@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const row_layout_width = 760
 const row_layout_height = 420
@@ -40,7 +40,7 @@ pub fn (mut app RowLayoutDemo) reset_layout() {
 }
 
 fn main() {
-	ui2.run_vml[RowLayoutDemo](
+	ui.run_vml[RowLayoutDemo](
 		source: row_layout_vml_source
 		model:  RowLayoutDemo{}
 		title:  'Row Layout'

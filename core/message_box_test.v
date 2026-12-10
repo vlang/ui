@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_every_button_set_maps_titles_onto_results() {
 	sets := [MessageBoxButtons.ok, .ok_cancel, .yes_no, .yes_no_cancel, .retry_cancel]

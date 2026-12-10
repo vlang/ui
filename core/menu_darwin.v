@@ -4,7 +4,7 @@
 // views, so this file stays outside the appkit/ backend and only needs the
 // bridge — which also lets a custom-rendered macOS build fall back to the
 // drawn bar without a second copy of the declaration handling.
-module ui2
+module ui
 
 import macos
 
@@ -53,7 +53,7 @@ fn native_menu_bar_supported() bool {
 fn native_tray_supported() bool {
 	// The custom renderer draws inside its own window and owns nothing outside
 	// it, so a macOS build using it has no status area to dock into.
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		return false
 	} $else {
 		return true
@@ -61,7 +61,7 @@ fn native_tray_supported() bool {
 }
 
 fn native_set_menu_bar(menus []Menu) {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		// Rebuild bounds and paint after replacing the menu declaration.
 		close_menu_bar()
 		refresh()
@@ -71,13 +71,13 @@ fn native_set_menu_bar(menus []Menu) {
 }
 
 fn native_set_tray(cfg TrayConfig) {
-	$if !ui2_custom_rendering ? {
+	$if !ui_custom_rendering ? {
 		macos_install_status_item(cfg)
 	}
 }
 
 fn native_remove_tray() {
-	$if !ui2_custom_rendering ? {
+	$if !ui_custom_rendering ? {
 		macos_remove_status_item()
 	}
 }
@@ -85,7 +85,7 @@ fn native_remove_tray() {
 // macos_install_menu_bar rebuilds the whole main menu. The application menu
 // with its "Quit <app>" item always comes first — macOS reads the first
 // submenu as the application one, and without it AppKit has nothing to handle
-// the Cmd+Q key equivalent, so a ui2 window could not be quit from the
+// the Cmd+Q key equivalent, so a ui window could not be quit from the
 // keyboard. The Quit item has no explicit target, so its terminate: action
 // travels the responder chain to NSApp, honoring any applicationShouldTerminate:
 // the app's delegate installs.
@@ -211,7 +211,7 @@ fn macos_status_image(icon string) macos.Id {
 
 fn macos_build_menu(title string, items []MenuItem, mut ids map[u64]string) macos.Id {
 	menu := macos.msg_id1(macos.alloc('NSMenu'), 'initWithTitle:', macos.nsstring(title))
-	// ui2 declares whether a row is enabled, so AppKit must not decide for
+	// ui declares whether a row is enabled, so AppKit must not decide for
 	// itself by asking the responder chain about each action.
 	macos.msg_void_bool(menu, 'setAutoenablesItems:', false)
 	for item in items {

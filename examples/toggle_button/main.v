@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const toggle_width = 340
 const toggle_height = 180
@@ -13,7 +13,7 @@ pub mut:
 }
 
 fn main() {
-	ui2.run_vml[ToggleButtonDemo](
+	ui.run_vml[ToggleButtonDemo](
 		source: toggle_vml_source
 		model:  ToggleButtonDemo{}
 		title:  'Toggle Button'

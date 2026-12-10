@@ -10,7 +10,7 @@
 // are offered as buttons in the window, bound to the very same action ids.
 module main
 
-import ui2
+import ui
 
 const tray_icon_width = 640
 const tray_icon_height = 460
@@ -36,26 +36,26 @@ const tray_demo_state = &TrayDemo{}
 // tray_config is a function of the model rather than a constant: the status
 // rows and the notifications row show their state as a check mark, so the
 // declaration is installed again whenever one of them changes.
-pub fn (app &TrayDemo) tray_config() ui2.TrayConfig {
-	mut statuses := []ui2.MenuItem{cap: tray_statuses.len}
+pub fn (app &TrayDemo) tray_config() ui.TrayConfig {
+	mut statuses := []ui.MenuItem{cap: tray_statuses.len}
 	for status in tray_statuses {
-		statuses << ui2.menu_check_item('status_${status.to_lower()}', status, app.status == status)
+		statuses << ui.menu_check_item('status_${status.to_lower()}', status, app.status == status)
 	}
-	return ui2.TrayConfig{
+	return ui.TrayConfig{
 		// The title keeps the item visible even where the icon cannot be
 		// resolved; the id is only reached by a tray with no menu at all.
 		id:      'tray_clicked'
-		title:   'ui2'
+		title:   'ui'
 		icon:    'symbol:cup.and.saucer.fill'
-		tooltip: 'ui2 tray demo — ${app.status}'
+		tooltip: 'ui tray demo — ${app.status}'
 		menu:    [
-			ui2.menu_item('tray_status', 'Show current status'),
-			ui2.menu_separator(),
-			ui2.submenu('Set status', statuses),
-			ui2.menu_check_item('tray_notifications', 'Notifications', app.notifications),
-			ui2.menu_separator(),
-			ui2.menu_item('tray_hide', 'Hide tray icon'),
-			ui2.menu_item('tray_quit', 'Quit'),
+			ui.menu_item('tray_status', 'Show current status'),
+			ui.menu_separator(),
+			ui.submenu('Set status', statuses),
+			ui.menu_check_item('tray_notifications', 'Notifications', app.notifications),
+			ui.menu_separator(),
+			ui.menu_item('tray_hide', 'Hide tray icon'),
+			ui.menu_item('tray_quit', 'Quit'),
 		]
 	}
 }
@@ -133,11 +133,11 @@ fn on_off(value bool) string {
 	return if value { 'on' } else { 'off' }
 }
 
-fn build_tray_icon_screen() ui2.Element {
+fn build_tray_icon_screen() ui.Element {
 	state := unsafe { tray_demo_state }
-	return ui2.element_from_vml_model(tray_icon_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(tray_icon_vml_source, *state, ui.bounds()) or {
 		eprintln('tray VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
@@ -147,25 +147,25 @@ fn handle_tray_icon_event(event string) {
 		return
 	}
 	if event == 'tray_quit' {
-		ui2.remove_tray()
-		ui2.quit()
+		ui.remove_tray()
+		ui.quit()
 		return
 	}
 	// Docking and the check marks both live in the declaration, so re-install
 	// it rather than trying to patch the native menu in place.
 	if state.docked {
-		ui2.set_tray(state.tray_config())
+		ui.set_tray(state.tray_config())
 	} else {
-		ui2.remove_tray()
+		ui.remove_tray()
 	}
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
 	mut state := unsafe { tray_demo_state }
-	state.supported = ui2.tray_supported()
+	state.supported = ui.tray_supported()
 	state.backend_note = if state.supported {
-		'Click the ui2 item in the status area to open its menu.'
+		'Click the ui item in the status area to open its menu.'
 	} else {
 		'This backend has no status area, so the same rows are offered below.'
 	}
@@ -176,8 +176,8 @@ fn main() {
 	// Declaring the tray before the window exists is fine: it is docked as
 	// soon as the application is up.
 	if state.docked {
-		ui2.set_tray(state.tray_config())
+		ui.set_tray(state.tray_config())
 	}
-	ui2.run_window('Tray Icon', tray_icon_width, tray_icon_height, build_tray_icon_screen,
+	ui.run_window('Tray Icon', tray_icon_width, tray_icon_height, build_tray_icon_screen,
 		handle_tray_icon_event)
 }

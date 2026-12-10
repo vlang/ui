@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_spinner_autoselects_first_value_when_requested() {
 	assert spinner_selected_text('', ['Home', 'Work'], true) == 'Home'

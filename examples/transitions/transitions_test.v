@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_transitions_element(element ui2.Element, id string) ?ui2.Element {
+fn find_transitions_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -25,8 +25,8 @@ fn test_transition_selects_each_canvas_target() {
 
 fn test_transitions_vml_has_moving_logo_and_native_slide_button() {
 	app := TransitionsDemo{}
-	root := ui2.element_from_vml_model(transitions_vml_source, app, ui2.rect(0, 0, transitions_width, transitions_height)) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	root := ui.element_from_vml_model(transitions_vml_source, app, ui.rect(0, 0, transitions_width, transitions_height)) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	stage := find_transitions_element(root, 'stage') or { panic('missing stage') }
 	assert stage.children.len == 2
 	assert stage.children[1].frame.x == 24

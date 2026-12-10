@@ -12,7 +12,7 @@ with working state handling, and `core/component_dialogs_test.v` covers the logi
 
 ## How these relate to message boxes, `modal_view` and `popup`
 
-ui2 already had three kinds of overlay, and these components sit beside them:
+ui already had three kinds of overlay, and these components sit beside them:
 
 | API | What it is |
 | --- | --- |
@@ -35,14 +35,14 @@ panel against one edge whose first child is a transparent surface button that
 keeps clicks inside the panel off the backdrop.
 
 Use `message_box` when the platform's look and blocking behavior are wanted,
-and these when the dialog has to hold arbitrary ui2 content, follow a
+and these when the dialog has to hold arbitrary ui content, follow a
 `ComponentTheme`, or must not block.
 
 ## Conventions
 
 - Every builder takes a config and returns `!Element`. `frame` is the area the
-  overlay covers, normally the window: `ui2.rect(0, 0, b.width, b.height)` with
-  `b := ui2.bounds()`. Add the overlay as the **last** child of the screen so it
+  overlay covers, normally the window: `ui.rect(0, 0, b.width, b.height)` with
+  `b := ui.bounds()`. Add the overlay as the **last** child of the screen so it
   is drawn over the page; several open overlays stack in the order added.
 - Every one needs a non-empty `id`. Internal parts use ids under
   `${id}:component:`; body children must not use that namespace.
@@ -56,20 +56,20 @@ and these when the dialog has to hold arbitrary ui2 content, follow a
 - Body children are positioned relative to the body content, which is
   `dialog_body_width(config)` wide for a dialog and `sheet_layout(config).content_width`
   for a sheet. The body is always a `scroll` element: it only scrolls when its
-  content is taller than the room it has, and like every ui2 scroll it keeps 16
+  content is taller than the room it has, and like every ui scroll it keeps 16
   points of blank space below the content, which the layout counts as the
   padding under the body.
 - Text is not measured by the backends, so titles and descriptions are wrapped
   against an estimate of their width that comes out a little wider than SF Pro
   and Roboto draw. A wrapped label is given room for every line it is expected
   to need.
-- ui2 colors are opaque, so there is no translucent scrim. `backdrop` chooses
+- ui colors are opaque, so there is no translucent scrim. `backdrop` chooses
   between `.clear` (the default: the page stays visible but cannot be clicked),
   `.solid` (a fill of `dialog_backdrop_color(theme)`, the theme background
   darkened, which hides the page) and `.none` (no backdrop at all, so the page
   stays interactive).
 - Components cannot capture keys. Each overlay has a pure key helper for
-  `on_key_event`; call `ui2.consume_key()` when it returns something.
+  `on_key_event`; call `ui.consume_key()` when it returns something.
 
 ### Which keys reach the application while a text field has focus
 
@@ -89,34 +89,34 @@ trap, and route the fields' `submit_id` to the same answer as Enter.
 ## Dialog
 
 ```v
-fn profile_config(m &Model) ui2.DialogConfig {
-	b := ui2.bounds()
-	base := ui2.DialogConfig{
+fn profile_config(m &Model) ui.DialogConfig {
+	b := ui.bounds()
+	base := ui.DialogConfig{
 		id:          'profile'
-		frame:       ui2.rect(0, 0, b.width, b.height)
+		frame:       ui.rect(0, 0, b.width, b.height)
 		open:        m.profile_open
 		title:       'Edit profile'
 		description: 'Make changes to your profile here.'
 		buttons:     [
-			ui2.DialogButton{ id: 'cancel', text: 'Cancel', role: .cancel },
-			ui2.DialogButton{ id: 'save', text: 'Save changes', role: .confirm },
+			ui.DialogButton{ id: 'cancel', text: 'Cancel', role: .cancel },
+			ui.DialogButton{ id: 'save', text: 'Save changes', role: .confirm },
 		]
 	}
-	width := ui2.dialog_body_width(base)
-	return ui2.DialogConfig{
+	width := ui.dialog_body_width(base)
+	return ui.DialogConfig{
 		...base
 		children: [
-			ui2.text_field_with_change_and_submit('name', 'profile-submit', 'Name', m.name,
-				ui2.rect(0, 0, width, 32), ui2.BoxStyle{}, ui2.TextStyle{}, 0),
+			ui.text_field_with_change_and_submit('name', 'profile-submit', 'Name', m.name,
+				ui.rect(0, 0, width, 32), ui.BoxStyle{}, ui.TextStyle{}, 0),
 		]
 	}
 }
 
 // build: the dialog goes last.
-children << ui2.modal_dialog(profile_config(m)) or { panic(err) }
+children << ui.modal_dialog(profile_config(m)) or { panic(err) }
 
 // on_event:
-if request := ui2.dialog_event_from_action(profile_config(m), action) {
+if request := ui.dialog_event_from_action(profile_config(m), action) {
 	if request.reason == .confirm {
 		save(m)
 	}
@@ -124,8 +124,8 @@ if request := ui2.dialog_event_from_action(profile_config(m), action) {
 }
 
 // on_key_event:
-if request := ui2.dialog_key_event(profile_config(m), event) {
-	ui2.consume_key()
+if request := ui.dialog_key_event(profile_config(m), event) {
+	ui.consume_key()
 	// the same handling as above
 }
 ```
@@ -178,11 +178,11 @@ close button is a `button` labelled `Close`.
 ## Alert dialog
 
 ```v
-fn delete_config(m &Model) ui2.AlertDialogConfig {
-	b := ui2.bounds()
-	return ui2.AlertDialogConfig{
+fn delete_config(m &Model) ui.AlertDialogConfig {
+	b := ui.bounds()
+	return ui.AlertDialogConfig{
 		id:             'delete'
-		frame:          ui2.rect(0, 0, b.width, b.height)
+		frame:          ui.rect(0, 0, b.width, b.height)
 		open:           m.confirming
 		title:          'Delete project?'
 		description:    'This action cannot be undone.'
@@ -194,7 +194,7 @@ fn delete_config(m &Model) ui2.AlertDialogConfig {
 }
 
 // on_event:
-if choice := ui2.alert_dialog_choice_from_action(delete_config(m), action) {
+if choice := ui.alert_dialog_choice_from_action(delete_config(m), action) {
 	m.confirming = false
 	if choice == .confirm {
 		delete_project(m)
@@ -202,8 +202,8 @@ if choice := ui2.alert_dialog_choice_from_action(delete_config(m), action) {
 }
 
 // on_key_event:
-if choice := ui2.alert_dialog_key_choice(delete_config(m), event) {
-	ui2.consume_key()
+if choice := ui.alert_dialog_key_choice(delete_config(m), event) {
+	ui.consume_key()
 	// the same handling as above
 }
 ```
@@ -227,33 +227,33 @@ button hidden Enter can only confirm. The root's role is `alertdialog`.
 ## Sheet
 
 ```v
-fn settings_config(m &Model) ui2.SheetConfig {
-	b := ui2.bounds()
-	return ui2.SheetConfig{
+fn settings_config(m &Model) ui.SheetConfig {
+	b := ui.bounds()
+	return ui.SheetConfig{
 		id:         'settings'
-		frame:      ui2.rect(0, 0, b.width, b.height)
+		frame:      ui.rect(0, 0, b.width, b.height)
 		open:       m.settings_open
 		side:       .right
 		panel_size: m.settings_width
 		resizable:  true
 		title:      'Settings'
-		buttons:    [ui2.DialogButton{ id: 'apply', text: 'Apply', role: .confirm }]
+		buttons:    [ui.DialogButton{ id: 'apply', text: 'Apply', role: .confirm }]
 	}
 }
 
 // Opening, with the optional slide:
 m.settings_open = true
-(ui2.sheet_open_animation(settings_config(m)) or { panic(err) }).start(ui2.sheet_panel_id('settings'))
+(ui.sheet_open_animation(settings_config(m)) or { panic(err) }).start(ui.sheet_panel_id('settings'))
 
 // on_event:
 cfg := settings_config(m)
-if size := ui2.sheet_size_from_pointer(cfg, action) {
+if size := ui.sheet_size_from_pointer(cfg, action) {
 	m.settings_width = size // a drag on the resize handle
-} else if request := ui2.sheet_event_from_action(cfg, action) {
-	slide := ui2.sheet_close_animation(cfg, fn [mut m] () {
+} else if request := ui.sheet_event_from_action(cfg, action) {
+	slide := ui.sheet_close_animation(cfg, fn [mut m] () {
 		m.settings_open = false
 	}) or { panic(err) }
-	slide.start(ui2.sheet_panel_id('settings'))
+	slide.start(ui.sheet_panel_id('settings'))
 }
 ```
 
@@ -286,31 +286,31 @@ slide starts from.
 
 ```v
 // The trap of the overlay on top: the text inputs in its body.
-fn trap(m &Model) ?ui2.FocusTrap {
+fn trap(m &Model) ?ui.FocusTrap {
 	if !m.profile_open {
 		return none
 	}
-	return ui2.FocusTrap{
-		ids: ui2.focus_trap_ids(profile_config(m).children)
+	return ui.FocusTrap{
+		ids: ui.focus_trap_ids(profile_config(m).children)
 	}
 }
 
 fn tab(backwards bool) {
 	t := trap(model) or { return }
-	ui2.consume_key() // Tab never reaches the page behind the overlay
-	if next := ui2.focus_trap_target([t], ui2.focused_id(), backwards) {
-		ui2.focus(next)
+	ui.consume_key() // Tab never reaches the page behind the overlay
+	if next := ui.focus_trap_target([t], ui.focused_id(), backwards) {
+		ui.focus(next)
 	}
 }
 
-ui2.on_key_event(fn (event ui2.KeyEvent) {
-	if backwards := ui2.focus_trap_direction(event) {
+ui.on_key_event(fn (event ui.KeyEvent) {
+	if backwards := ui.focus_trap_direction(event) {
 		tab(backwards)
 	}
 })
 // AppKit reports Tab in a focused field only here.
-ui2.on_key(fn (key string) {
-	if backwards := ui2.focus_trap_key_direction(key) {
+ui.on_key(fn (key string) {
+	if backwards := ui.focus_trap_key_direction(key) {
 		tab(backwards)
 	}
 })
@@ -340,9 +340,9 @@ the trap is a set of pure helpers the application calls from its key handlers.
   every backend (the custom renderer focuses only text inputs, and AppKit
   buttons take focus only with Full Keyboard Access).
 
-To focus the first field when an overlay opens, call `ui2.focus(trap.first())`
-once the overlay has been rendered, e.g. from `ui2.after(0.05, ...)`. The
-gallery does this, and also calls `ui2.dismiss_keyboard()` before opening an
+To focus the first field when an overlay opens, call `ui.focus(trap.first())`
+once the overlay has been rendered, e.g. from `ui.after(0.05, ...)`. The
+gallery does this, and also calls `ui.dismiss_keyboard()` before opening an
 overlay that has no fields of its own over one that does.
 
 ## Parity with GPUI Kit
@@ -359,13 +359,13 @@ overlay that has no fields of its own over one that does.
 | Dialog with an icon | Implemented: `icon`, `icon_tone` in the header. |
 | `on_ok`/`on_cancel` returning `false` to stay open, `on_close` | By design the decoders report what was chosen and the application decides whether to close; there are no callbacks. |
 | `DialogAction`/`DialogClose` wrappers, `DialogChangeReason` | Replaced by `DialogButtonRole` and `DialogReason`. |
-| Entrance animations (`SlideDown`, `Fade`, `FadeSlide`, `None`) | Partial: `dialog_open_animation` slides; ui2 has no opacity to fade with. Reduced motion is the application's choice of whether to start it. |
+| Entrance animations (`SlideDown`, `Fade`, `FadeSlide`, `None`) | Partial: `dialog_open_animation` slides; ui has no opacity to fade with. Reduced motion is the application's choice of whether to start it. |
 | Nested dialogs | Supported by adding several overlays in order. Upstream's 16 px offset per layer is omitted because `modal_view` always centers. |
 | `margin_top` (top offset instead of centering) | Omitted: dialogs are centered by `modal_view`. |
 | Declarative `trigger`, `content` builder, `DialogHeader`/`Title`/`Description`/`Footer` parts, `WindowExt::open_dialog`/`close_dialog` | Not applicable: any element opens a dialog by setting `open`, and the parts are config fields. Footers hold buttons only, not arbitrary elements. |
 | Custom styling (`bg`, `rounded`, padding) | Through `ComponentTheme` and `size` only. |
 | Initial focus, built-in focus trap | Application-wired with the focus-trap helpers. |
-| Shadow, translucent overlay, window drag area on the overlay | Not available in ui2 (no shadows, opaque colors only). |
+| Shadow, translucent overlay, window drag area on the overlay | Not available in ui (no shadows, opaque colors only). |
 
 ### Alert dialog
 
@@ -385,7 +385,7 @@ overlay that has no fields of its own over one that does.
 | Upstream feature | Status |
 | --- | --- |
 | Left, right (default), top and bottom placement | Implemented. |
-| `size` (350 default), `margin_top` | Implemented as `panel_size` and `margin_top` (default 0, since a ui2 window's content has no title bar in it). |
+| `size` (350 default), `margin_top` | Implemented as `panel_size` and `margin_top` (default 0, since a ui window's content has no title bar in it). |
 | Title, body, footer, close button | Implemented; a `description` is added, and footers hold buttons only. |
 | `overlay`, `overlay_closable`, Escape | Implemented as `backdrop`, `close_on_backdrop`, `close_on_escape`. |
 | `resizable` | Implemented, but off by default because the application has to store the size. |
@@ -406,9 +406,9 @@ overlay that has no fields of its own over one that does.
 
 ```sh
 v test core/component_dialogs_test.v
-v -d ui2_custom_rendering test core/component_dialogs_test.v
+v -d ui_custom_rendering test core/component_dialogs_test.v
 v run examples/gpui_dialogs/main.v
-v -d ui2_custom_rendering run examples/gpui_dialogs/main.v
+v -d ui_custom_rendering run examples/gpui_dialogs/main.v
 ```
 
 The tests cover layout (centering, presets, window margins, scrolling bodies,

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import dl
 import macos
@@ -155,7 +155,7 @@ fn native_set_view_rotation(view View, degrees f64) {
 // ── Hidden, enabled and accessibility state ────────────────────────
 
 // Association keys only need stable addresses, so the fields of this global
-// double as the four keys used to remember the state a view had before ui2
+// double as the four keys used to remember the state a view had before ui
 // overrode it.
 struct AccessibilityKeys {
 mut:

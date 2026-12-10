@@ -1,8 +1,8 @@
 // vfmt off
 // The Win32 clipboard needs nothing from the view backend, so unlike
-// windows/ui_windows.v this file stays outside the ui2_custom_rendering
+// windows/ui_windows.v this file stays outside the ui_custom_rendering
 // switch: custom-rendered Windows apps get the same clipboard.
-module ui2
+module ui
 
 #flag windows -luser32
 

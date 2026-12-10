@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_popup_geometry_splits_title_separator_and_body() {
 	geometry := popup_geometry(

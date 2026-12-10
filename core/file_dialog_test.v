@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_file_dialog_normalizes_extensions_and_deduplicates_them() {
 	filters := [

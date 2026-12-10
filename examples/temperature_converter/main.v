@@ -2,7 +2,7 @@ module main
 
 import math
 import strconv
-import ui2
+import ui
 
 const temperature_width = 600
 const temperature_height = 168
@@ -68,7 +68,7 @@ pub fn (mut app TemperatureConverter) update_from_fahrenheit() {
 }
 
 fn main() {
-	ui2.run_vml[TemperatureConverter](
+	ui.run_vml[TemperatureConverter](
 		source: temperature_vml_source
 		model:  TemperatureConverter{}
 		title:  'Temperature Converter'

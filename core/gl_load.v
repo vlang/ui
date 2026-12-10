@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import os
 
@@ -18,7 +18,7 @@ pub enum GlLoad {
 // ui2_gl_vendor_env_var names the environment variable that overrides the
 // GlLoad an application compiled in. It lets the measurement harness, CI and
 // packagers pick a GL stack without recompiling.
-const ui2_gl_vendor_env_var = 'UI2_GL_VENDOR'
+const ui2_gl_vendor_env_var = 'UI_GL_VENDOR'
 
 // egl_vendor_dirs lists the directories glvnd reads vendor ICD manifests
 // from, in glvnd's own search order.
@@ -87,7 +87,7 @@ pub fn pick_egl_vendor_json(dirs []string, want_mesa bool) ?string {
 	return none
 }
 
-// configure_gl_libraries applies load before the first EGL call. UI2_GL_VENDOR
+// configure_gl_libraries applies load before the first EGL call. UI_GL_VENDOR
 // overrides load, and explicit glvnd vendor lists or directories take precedence.
 pub fn configure_gl_libraries(load GlLoad) {
 	configure_window_gl_libraries(load, 1)
@@ -114,7 +114,7 @@ fn select_egl_vendor(dirs []string, mode GlLoad, probe fn (string) bool) ?string
 }
 
 fn configure_window_gl_libraries(load GlLoad, samples int) {
-	$if linux && !ui2_headless ? {
+	$if linux && !ui_headless ? {
 		// An empty list is meaningful to glvnd, too.
 		if os.getenv_opt('__EGL_VENDOR_LIBRARY_FILENAMES') != none
 			|| os.getenv_opt('__EGL_VENDOR_LIBRARY_DIRS') != none {

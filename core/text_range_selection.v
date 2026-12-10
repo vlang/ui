@@ -1,9 +1,9 @@
-module ui2
+module ui
 
 import math
 
 // Pointer selection for read-only text that the caller lays out and paints
-// itself, such as a chat transcript drawn on a canvas. UI2's text controls
+// itself, such as a chat transcript drawn on a canvas. UI's text controls
 // keep their own editor selection (TextSelection); this covers the rest:
 //
 // 1. Each frame, register the lines you paint as SelectableTextLine values,

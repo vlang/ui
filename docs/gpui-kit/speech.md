@@ -25,7 +25,7 @@ insertion helpers and the C bridge) is new V code.
 
 ## Model
 
-GPUI Kit's `SpeechState` is an entity that emits `SpeechEvent`s. In ui2 the
+GPUI Kit's `SpeechState` is an entity that emits `SpeechEvent`s. In ui the
 application owns a `&SpeechSession` (keep it in heap-allocated app state: its
 timer holds its address) and draws a `SpeechSnapshot` of it, so the views stay
 controlled like every other component:
@@ -149,24 +149,24 @@ both at once.
 ## Example
 
 ```v
-import ui2
+import ui
 
 @[heap]
 struct App {
 mut:
-	session   &ui2.SpeechSession = unsafe { nil }
+	session   &ui.SpeechSession = unsafe { nil }
 	message   string
-	insertion ui2.SpeechInsertion
+	insertion ui.SpeechInsertion
 }
 
 const app = &App{}
 
-fn on_speech(event ui2.SpeechEvent) {
+fn on_speech(event ui.SpeechEvent) {
 	mut a := unsafe { app }
 	match event.kind {
 		.started {
-			a.insertion = ui2.speech_insertion(a.message, ui2.text_area_caret('message'),
-				ui2.text_area_selection_length('message'))
+			a.insertion = ui.speech_insertion(a.message, ui.text_area_caret('message'),
+				ui.text_area_selection_length('message'))
 		}
 		.final {
 			a.message = a.insertion.text_with(event.text)
@@ -175,37 +175,37 @@ fn on_speech(event ui2.SpeechEvent) {
 	}
 }
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	a := unsafe { app }
-	theme := ui2.component_theme(false)
-	return ui2.screen(theme.background, [
-		ui2.text_input(id: 'message', action_id: 'edit', frame: ui2.rect(20, 20, 400, 120), text: a.message) or {
+	theme := ui.component_theme(false)
+	return ui.screen(theme.background, [
+		ui.text_input(id: 'message', action_id: 'edit', frame: ui.rect(20, 20, 400, 120), text: a.message) or {
 			panic(err)
 		},
-		ui2.speech_button(
+		ui.speech_button(
 			id:     'mic'
-			frame:  ui2.rect(428, 20, 32, 32)
+			frame:  ui.rect(428, 20, 32, 32)
 			speech: a.session.snapshot()
 			theme:  theme
 		) or { panic(err) },
-		ui2.label('', a.session.transcript(), ui2.rect(20, 148, 440, 40), ui2.TextStyle{}),
+		ui.label('', a.session.transcript(), ui.rect(20, 148, 440, 40), ui.TextStyle{}),
 	])
 }
 
 fn on_event(event string) {
 	mut a := unsafe { app }
 	if a.session.handle_action('mic', event) {
-		ui2.refresh()
+		ui.refresh()
 	} else if event == 'edit' {
-		a.message = ui2.text('message')
+		a.message = ui.text('message')
 	}
 }
 
 fn main() {
 	mut a := unsafe { app }
-	a.session = ui2.new_speech_session(ui2.system_speech_recognizer(ui2.SystemSpeechRecognizerConfig{}),
+	a.session = ui.new_speech_session(ui.system_speech_recognizer(ui.SystemSpeechRecognizerConfig{}),
 		on_event: on_speech)
-	ui2.run_window('Dictation', 480, 200, build, on_event)
+	ui.run_window('Dictation', 480, 200, build, on_event)
 }
 ```
 
@@ -291,7 +291,7 @@ normally, as upstream.
 
 ## Implemented and omitted
 
-| GPUI Kit feature | ui2 |
+| GPUI Kit feature | ui |
 | --- | --- |
 | `SpeechState`: start, stop, cancel, toggle, status, transcript, levels | `SpeechSession`, plus the pure `SpeechSessionState` |
 | `Started`, `Partial`, `Final`, `Cancelled`, `Error` events with the whole transcript | Implemented, with the session number; `on_event` or `take_events` |
@@ -305,7 +305,7 @@ normally, as upstream.
 | `levels()`: 80 ms levels, dB scale, noise gate, fast attack and slow release | Implemented (`SpeechLevelMeter`); keeps 128 levels instead of 256 |
 | `SpeechWaveform`: bars from the trailing edge, dots for silence, height sets the bar size | Implemented; it steps one bar per level instead of GPUI Kit's smoothly scrolling playhead, which needs a per-frame clock |
 | `SpeechButton`: ghost icon button, stop glyph while capturing, spinner and ignored clicks while stopping, hidden without a recognizer, `show_when_unsupported`, disabled with a tooltip when unavailable, `.disabled()`, sizes | Implemented, plus permission, error and connecting looks, `round`, `filled`, a pulse while listening and `reduce_motion` |
-| A status indicator with a cancel button, Escape to cancel | New in ui2 (`speech_indicator`, `speech_command_from_key`) |
+| A status indicator with a cancel button, Escape to cancel | New in ui (`speech_indicator`, `speech_command_from_key`) |
 | Inserting the final text into an input | `speech_insertion`/`speech_dictate`: caret or selection, UTF-16 offsets, script-aware spacing |
 | Localized tooltip and accessible name | English strings; `tooltip` and `accessibility_label` replace them |
 
@@ -313,7 +313,7 @@ normally, as upstream.
 
 ```sh
 v test core/component_speech_test.v
-v -d ui2_custom_rendering test core/component_speech_test.v
+v -d ui_custom_rendering test core/component_speech_test.v
 v run examples/gpui_speech
-v -d ui2_custom_rendering run examples/gpui_speech
+v -d ui_custom_rendering run examples/gpui_speech
 ```

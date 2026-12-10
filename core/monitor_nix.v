@@ -5,9 +5,9 @@
 // thread; before that, this is the process's only X connection.
 // The _nix file suffix keeps the file out of Windows builds only, so the X11
 // scope is spelled out here: macOS has no X11 and reads its own file, monitor_darwin.v.
-module ui2
+module ui
 
-$if (linux || freebsd || openbsd || netbsd || dragonfly || solaris) && !ui2_headless ? {
+$if (linux || freebsd || openbsd || netbsd || dragonfly || solaris) && !ui_headless ? {
 	#flag -lXrandr
 	#include <X11/extensions/Xrandr.h>
 
@@ -47,6 +47,6 @@ $if (linux || freebsd || openbsd || netbsd || dragonfly || solaris) && !ui2_head
 	}
 }
 
-$if (linux || freebsd || openbsd || netbsd || dragonfly || solaris) && ui2_headless ? {
+$if (linux || freebsd || openbsd || netbsd || dragonfly || solaris) && ui_headless ? {
 	fn native_monitor_refresh_rate() f64 { return 0 }
 }

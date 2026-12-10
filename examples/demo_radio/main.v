@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const radio_width = 680
 const radio_height = 370
@@ -38,7 +38,7 @@ pub fn (mut app RadioDemo) select_country(country string) {
 }
 
 fn main() {
-	ui2.run_vml[RadioDemo](
+	ui.run_vml[RadioDemo](
 		source: radio_vml_source
 		model:  initial_radio_demo()
 		title:  'Radio Choices'

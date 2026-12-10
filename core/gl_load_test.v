@@ -1,6 +1,6 @@
 // Tests for the GlLoad flag: env parsing, vendor manifest picking and the
 // env wiring configure_gl_libraries performs before sokol opens a display.
-module ui2
+module ui
 
 import os
 import time
@@ -136,7 +136,7 @@ fn test_configure_gl_libraries_sets_env_and_respects_explicit_lists() {
 	mesa := pick_egl_vendor_json(egl_vendor_dirs, true)
 	assert os.getenv('__EGL_VENDOR_LIBRARY_FILENAMES') in [mesa or { '' }, '']
 	// Without the env override the option field drives the setting. The pin
-	// the last block left behind is cleared and UI2_GL_VENDOR unset, so the
+	// the last block left behind is cleared and UI_GL_VENDOR unset, so the
 	// option field is the only thing left to consult.
 	os.unsetenv(ui2_gl_vendor_env_var)
 	os.unsetenv('__EGL_VENDOR_LIBRARY_FILENAMES')

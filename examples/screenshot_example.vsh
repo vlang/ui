@@ -33,7 +33,7 @@ mut example := ''
 // The first frames still have the window sizing itself, so wait for a settled
 // one before reading the framebuffer.
 mut frame := u64(5)
-mut out_dir := join_path(temp_dir(), 'ui2-screenshots')
+mut out_dir := join_path(temp_dir(), 'ui-screenshots')
 mut extra_flags := []string{}
 
 mut i := 1
@@ -76,7 +76,7 @@ if !exists(join_path(example_dir, 'main.v')) {
 
 mkdir_all(out_dir)!
 
-build_dir := join_path(temp_dir(), 'ui2-screenshot-build')
+build_dir := join_path(temp_dir(), 'ui-screenshot-build')
 mkdir_all(build_dir)!
 defer {
 	rmdir_all(build_dir) or {}
@@ -87,7 +87,7 @@ exe := join_path(build_dir, example + $if windows { '.exe' } $else { '' })
 // gg_record adds the recorder to the frame callback; the custom renderer is
 // what the recorder can read, since the native backends draw with the platform
 // toolkit instead of gg.
-mut flags := ['-d ui2_custom_rendering', '-d gg_record']
+mut flags := ['-d ui_custom_rendering', '-d gg_record']
 $if macos {
 	// The recorder reads the presented framebuffer back, which only the GL
 	// backend implements, so keep macOS off its default Metal backend.

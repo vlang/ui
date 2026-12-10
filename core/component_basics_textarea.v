@@ -1,21 +1,21 @@
-module ui2
+module ui
 
 import math
 
-// textarea is GPUI Kit's Textarea on top of ui2's text_area element: a fixed
+// textarea is GPUI Kit's Textarea on top of ui's text_area element: a fixed
 // number of rows or auto-grow between min_rows and max_rows, a placeholder, a
 // character counter with a maximum length, sizes, a border, and disabled,
 // read-only and invalid looks. The editing itself (wrapping, selection,
 // clipboard, undo, scrolling) stays the backend's native text area.
 //
 // State is the application's, as for text_area: the text area's id is the
-// config's id, its change events carry that id, and ui2.text(id) reads what
+// config's id, its change events carry that id, and ui.text(id) reads what
 // was typed. Store it (through textarea_limit when there is a max_length) and
 // rebuild: the height, the placeholder and the counter follow the text.
 
 pub struct TextareaConfig {
 pub:
-	id          string // Required: the text area's own id, for ui2.text and its change events.
+	id          string // Required: the text area's own id, for ui.text and its change events.
 	frame       Rect   // Position and width; the box's height too when neither rows nor max_rows is set.
 	text        string
 	placeholder string
@@ -36,7 +36,7 @@ pub:
 }
 
 // textarea_limit cuts text to at most max_length characters (runes); a
-// max_length of zero or less leaves it whole. Apply it to what ui2.text reads
+// max_length of zero or less leaves it whole. Apply it to what ui.text reads
 // before storing it.
 pub fn textarea_limit(text string, max_length int) string {
 	if max_length <= 0 {
@@ -76,7 +76,7 @@ fn textarea_padding(size ComponentSize) (f64, f64) {
 // Elsewhere the text area is clear and sits inset in a box drawn beneath it,
 // with the placeholder showing through.
 fn textarea_painted() bool {
-	$if android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ui2_custom_rendering ? {
+	$if android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ui_custom_rendering ? {
 		return true
 	} $else {
 		return false

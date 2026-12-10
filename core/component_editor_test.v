@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -128,7 +128,7 @@ fn editor_primary(code KeyCode, shift bool, alt bool) KeyEvent {
 	}
 }
 
-const editor_v_sample = "module main\n\nfn main() {\n\tname := 'ui2'\n\tprintln('hi \${name}')\n}\n"
+const editor_v_sample = "module main\n\nfn main() {\n\tname := 'ui'\n\tprintln('hi \${name}')\n}\n"
 
 fn editor_config(text string) CodeEditorConfig {
 	return CodeEditorConfig{

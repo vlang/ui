@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // WindowChrome is how much of the platform's window frame a window keeps.
 pub enum WindowChrome {

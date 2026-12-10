@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 
@@ -32,7 +32,7 @@ pub enum BarItemKind {
 // BarItem is one item of a toolbar, status bar or title bar. Build it with
 // bar_command, bar_icon_command, bar_label, bar_separator, bar_spacer,
 // bar_custom or toolbar_group, and spread it to set the other fields:
-// `ui2.BarItem{ ...ui2.bar_icon_command('bold', 'textformat', 'Bold'), selected: true }`.
+// `ui.BarItem{ ...ui.bar_icon_command('bold', 'textformat', 'Bold'), selected: true }`.
 pub struct BarItem {
 pub:
 	kind     BarItemKind

@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_color_channel_extracts_srgb_channels() {
 	assert color_channel(0x102030, 16) == 0x10

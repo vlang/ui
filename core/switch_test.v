@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_switch_constructor_exposes_state_style_and_accessibility() {
 	el := switch_control(

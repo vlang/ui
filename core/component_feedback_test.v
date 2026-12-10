@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Includes shimmer spread, band and highlight tests adapted from GPUI Kit
 // (Longbridge, copyright 2024 - 2026); other tests are new. See third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 
@@ -214,7 +214,7 @@ fn test_linear_progress_loading_follows_gpui_curve() {
 }
 
 fn test_ring_cells_and_strips_cover_the_ring() {
-	$if ui2_custom_rendering ? {
+	$if ui_custom_rendering ? {
 		assert feedback_draws_strips()
 		assert !feedback_parent_clips()
 	} $else $if macos {

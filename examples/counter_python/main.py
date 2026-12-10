@@ -1,4 +1,4 @@
-"""A ui2 app using only Python's standard library and the C ABI.
+"""A ui app using only Python's standard library and the C ABI.
 
 Build the library with `make c-api`, then run this file. Pass --validate to
 exercise the Python callbacks and foreign handles without opening a window.
@@ -9,8 +9,8 @@ from pathlib import Path
 import sys
 
 root = Path(__file__).resolve().parents[2]
-name = {"darwin": "libui2.dylib", "win32": "ui2.dll"}.get(sys.platform, "libui2.so")
-ui2 = C.CDLL(str(root / "build" / "c" / name))
+name = {"darwin": "libui.dylib", "win32": "ui.dll"}.get(sys.platform, "libui.so")
+ui = C.CDLL(str(root / "build" / "c" / name))
 
 Build = C.CFUNCTYPE(C.c_void_p, C.c_void_p)
 Event = C.CFUNCTYPE(None, C.c_void_p, C.c_char_p)
@@ -24,34 +24,34 @@ class Config(C.Structure):
     ]
 
 
-ui2.ui2_create.argtypes = [C.c_int, C.c_char_p] + [C.c_double] * 4
-ui2.ui2_create.restype = C.c_void_p
-ui2.ui2_add.argtypes = [C.c_void_p, C.c_void_p]
-ui2.ui2_add.restype = None
-ui2.ui2_set_text.argtypes = [C.c_void_p, C.c_char_p]
-ui2.ui2_set_text.restype = None
-ui2.ui2_set_flags.argtypes = [C.c_void_p, C.c_uint32]
-ui2.ui2_set_flags.restype = None
-ui2.ui2_run.argtypes = [C.POINTER(Config)]
-ui2.ui2_run.restype = C.c_int
-ui2.ui2_validate.argtypes = [C.POINTER(Config)]
-ui2.ui2_validate.restype = C.c_int
-ui2.ui2_last_error.argtypes = []
-ui2.ui2_last_error.restype = C.c_char_p
+ui.ui_create.argtypes = [C.c_int, C.c_char_p] + [C.c_double] * 4
+ui.ui_create.restype = C.c_void_p
+ui.ui_add.argtypes = [C.c_void_p, C.c_void_p]
+ui.ui_add.restype = None
+ui.ui_set_text.argtypes = [C.c_void_p, C.c_char_p]
+ui.ui_set_text.restype = None
+ui.ui_set_flags.argtypes = [C.c_void_p, C.c_uint32]
+ui.ui_set_flags.restype = None
+ui.ui_run.argtypes = [C.POINTER(Config)]
+ui.ui_run.restype = C.c_int
+ui.ui_validate.argtypes = [C.POINTER(Config)]
+ui.ui_validate.restype = C.c_int
+ui.ui_last_error.argtypes = []
+ui.ui_last_error.restype = C.c_char_p
 
 count = 0
 
 
 @Build
 def build(_user_data):
-    screen = ui2.ui2_create(0, None, 0, 0, 0, 0)
-    label = ui2.ui2_create(2, b"count", 20, 16, 240, 30)
-    ui2.ui2_set_text(label, f"Count: {count}".encode("utf-8"))
-    button = ui2.ui2_create(4, b"increment", 20, 56, 240, 40)
-    ui2.ui2_set_text(button, b"Increment")
-    ui2.ui2_set_flags(button, 1)  # UI2_NATIVE
-    ui2.ui2_add(screen, label)
-    ui2.ui2_add(screen, button)
+    screen = ui.ui_create(0, None, 0, 0, 0, 0)
+    label = ui.ui_create(2, b"count", 20, 16, 240, 30)
+    ui.ui_set_text(label, f"Count: {count}".encode("utf-8"))
+    button = ui.ui_create(4, b"increment", 20, 56, 240, 40)
+    ui.ui_set_text(button, b"Increment")
+    ui.ui_set_flags(button, 1)  # UI_NATIVE
+    ui.ui_add(screen, label)
+    ui.ui_add(screen, button)
     return screen
 
 
@@ -62,9 +62,9 @@ def event(_user_data, event_id):
         count += 1
 
 
-# Keep the callbacks and config alive for the entire ui2_run call.
+# Keep the callbacks and config alive for the entire ui_run call.
 config = Config(title=b"Counter from Python", width=280, height=120,
                 build=build, event=event)
-entry = ui2.ui2_validate if "--validate" in sys.argv else ui2.ui2_run
+entry = ui.ui_validate if "--validate" in sys.argv else ui.ui_run
 if entry(C.byref(config)) != 0:
-    raise RuntimeError(ui2.ui2_last_error().decode("utf-8"))
+    raise RuntimeError(ui.ui_last_error().decode("utf-8"))

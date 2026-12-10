@@ -29,7 +29,7 @@ static inline bool ui2_example_configure_custom_window(int width, int height) {
 	SetWindowLongPtrW(window, GWL_STYLE, WS_POPUP | WS_CLIPCHILDREN | WS_CLIPSIBLINGS);
 	SetWindowLongPtrW(window, GWL_EXSTYLE,
 		GetWindowLongPtrW(window, GWL_EXSTYLE) | WS_EX_LAYERED | WS_EX_APPWINDOW);
-	// ui2 paints #010203 outside the cards. The layered host removes precisely
+	// ui paints #010203 outside the cards. The layered host removes precisely
 	// those pixels, leaving the independent rounded surfaces visible.
 	SetLayeredWindowAttributes(window, RGB(1, 2, 3), 0, LWA_COLORKEY);
 	SetWindowPos(window, NULL, 0, 0, width, height,

@@ -1,11 +1,11 @@
-module ui2
+module ui
 
 import math
 
 // select_box is GPUI Kit's Select: a trigger showing the chosen option (or
 // several, as tags, a count or a list) that opens a popup of options below
 // it, optionally with a search field. `select` is a V keyword, hence the name.
-// It is drawn by ui2 on every backend; `dropdown` remains the platform's own
+// It is drawn by ui on every backend; `dropdown` remains the platform's own
 // pop-up button (see docs/gpui-kit/pickers.md for when to use which).
 //
 // Like a popover, the popup is an overlay: build select_popup last, as one of
@@ -32,7 +32,7 @@ pub:
 	id     string
 	frame  Rect // The trigger, in its parent's coordinates.
 	anchor Rect // The trigger in window coordinates, for the popup; zero means frame.
-	window Rect // Pass ui2.bounds().
+	window Rect // Pass ui.bounds().
 	// Controlled: the application stores what select_update returns and rebuilds.
 	options  []PickerOption
 	selected []string // Values of the chosen options; at most one unless multiple.

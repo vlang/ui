@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const popup_width = 460
 const popup_height = 340
@@ -25,7 +25,7 @@ pub fn (mut app PopupDemo) save_editor() {
 }
 
 fn main() {
-	ui2.run_vml[PopupDemo](
+	ui.run_vml[PopupDemo](
 		source: popup_vml_source
 		model:  PopupDemo{}
 		title:  'Popup'

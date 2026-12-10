@@ -1,8 +1,8 @@
 // Keep AppKit imports behind the native backend switch so custom builds do not
 // mix AppKit's MRC bridge with Sokol's ARC sources.
-module ui2
+module ui
 
-$if macos && !ui2_custom_rendering ?&& !ui2_headless ? {
+$if macos && !ui_custom_rendering ?&& !ui_headless ? {
 	import macos
 
 	fn layout_measure_appkit_text(text string, style TextStyle, max_width f64) !LayoutSize {

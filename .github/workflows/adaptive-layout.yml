@@ -25,10 +25,10 @@ jobs:
     env:
       VJOBS: '1'
     steps:
-      # The checkout directory name is used to resolve `import ui2`.
+      # The checkout directory name is used to resolve `import ui`.
       - uses: actions/checkout@v4
         with:
-          path: ui2
+          path: ui
           persist-credentials: false
 
       - name: Install V 0.5.2
@@ -49,13 +49,13 @@ jobs:
             libxfixes-dev libgl1-mesa-dev libegl-dev libasound2-dev
 
       - name: Check the IDE
-        run: v -check ui2/ide
+        run: v -check ui/ide
 
       - name: Test layout geometry
-        run: v test ui2/adaptive_layout_test.v
+        run: v test ui/adaptive_layout_test.v
 
       - name: Test adaptive VML
-        run: v test ui2/vml_adaptive_test.v
+        run: v test ui/vml_adaptive_test.v
 
       - name: Test designer and generated companion
-        run: v test ui2/ide
+        run: v test ui/ide

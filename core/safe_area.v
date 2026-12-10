@@ -1,11 +1,11 @@
-module ui2
+module ui
 
 import math
 
 // safe_area_insets reports the current window's display intrusions in logical
 // units. Backends without a cutout API and headless builds return zero insets.
 pub fn safe_area_insets() SafeInsets {
-	$if ui2_headless ? {
+	$if ui_headless ? {
 		return SafeInsets{}
 	} $else {
 		return native_safe_insets() or { SafeInsets{} }

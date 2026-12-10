@@ -1,8 +1,8 @@
 module main
 
-import ui2
+import ui
 
-fn find_text_input_element(element ui2.Element, id string) ?ui2.Element {
+fn find_text_input_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -15,7 +15,7 @@ fn find_text_input_element(element ui2.Element, id string) ?ui2.Element {
 }
 
 fn test_text_input_demo_builds_single_and_multiline_editors() {
-	root := ui2.element_from_vml_model(text_input_vml_source, TextInputDemo{}, ui2.rect(0, 0,
+	root := ui.element_from_vml_model(text_input_vml_source, TextInputDemo{}, ui.rect(0, 0,
 		text_input_width, text_input_height)) or { panic(err) }
 	title := find_text_input_element(root, 'title') or { panic('missing title input') }
 	notes := find_text_input_element(root, 'notes') or { panic('missing notes input') }

@@ -4,9 +4,9 @@
 // module behind Select and Combobox. As upstream, the default match is a
 // case-insensitive substring of the title, a section whose title matches
 // stays, and a new query moves the highlight to the first result. The fuzzy
-// matcher, the controlled state and the rendering are new UI2 code. See
+// matcher, the controlled state and the rendering are new UI code. See
 // third_party/gpui-kit.
-module ui2
+module ui
 
 import math
 

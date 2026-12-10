@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const change_title_width = 520
 const change_title_height = 250
@@ -29,7 +29,7 @@ pub fn (mut app ChangeTitleDemo) apply_title() {
 }
 
 fn main() {
-	ui2.run_vml[ChangeTitleDemo](
+	ui.run_vml[ChangeTitleDemo](
 		source: change_title_vml_source
 		model:  ChangeTitleDemo{}
 		title:  'Name'

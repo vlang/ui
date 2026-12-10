@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn flex_intrinsic_fixture_measure(_text string, _style TextStyle, width f64) !LayoutSize {
 	return if width < 0 {

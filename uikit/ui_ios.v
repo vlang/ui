@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import ios
 import macos
@@ -555,7 +555,7 @@ type IosPathCubicFn = fn (path voidptr, transform voidptr, c1x f64, c1y f64, c2x
 
 type IosPathOneFn = fn (path voidptr)
 
-// cg_path builds a CGPath from ui2 path commands; the caller releases it.
+// cg_path builds a CGPath from ui path commands; the caller releases it.
 // CoreGraphics is reached through its exported symbols, as the constants are.
 fn cg_path(commands []PathCommand) voidptr {
 	create := unsafe { IosPathCreateFn(extern_symbol('CGPathCreateMutable')) }
@@ -1348,7 +1348,7 @@ fn remember_scroll_offsets() {
 fn render_root(declared Element) {
 	root := apply_widget_animations(declared)
 	validate_element_tree(root) or {
-		eprintln('ui2: ${err}')
+		eprintln('ui: ${err}')
 		return
 	}
 	remember_scroll_offsets()

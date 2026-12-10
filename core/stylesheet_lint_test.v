@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn test_stylesheet_lint_clean_sheet() {
 	notes := stylesheet_lint_source('Button { background: #123456; color: white; }')!

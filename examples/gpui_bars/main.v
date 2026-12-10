@@ -2,7 +2,7 @@ module main
 
 import math
 import time
-import ui2
+import ui
 
 // An editor window drawn the way GPUI Kit apps draw theirs: an application
 // title bar in place of the platform's, a toolbar under it, the document, and a
@@ -14,7 +14,7 @@ struct Demo {
 mut:
 	dark          bool
 	chrome_hidden bool // set_window_chrome(.hidden_titlebar) succeeded
-	last_click    ui2.TitleBarClick
+	last_click    ui.TitleBarClick
 	hover         map[string]string // Bar id -> the command under the pointer.
 	tool_focus    string            // Keyboard focus in the main toolbar (F6 enters it).
 	gallery_focus string = 'crop'
@@ -24,11 +24,11 @@ mut:
 	show_status   bool = true
 	search        string
 	status        string = 'Ready'
-	file_menu     ui2.DropdownMenuState
-	edit_menu     ui2.DropdownMenuState
-	view_menu     ui2.DropdownMenuState
-	insert_menu   ui2.DropdownMenuState
-	more_menu     ui2.DropdownMenuState
+	file_menu     ui.DropdownMenuState
+	edit_menu     ui.DropdownMenuState
+	view_menu     ui.DropdownMenuState
+	insert_menu   ui.DropdownMenuState
+	more_menu     ui.DropdownMenuState
 }
 
 const demo_state = &Demo{}
@@ -39,8 +39,8 @@ fn demo() &Demo {
 
 const gallery_width = 460.0
 
-fn theme_of(app &Demo) ui2.ComponentTheme {
-	return ui2.component_theme(app.dark)
+fn theme_of(app &Demo) ui.ComponentTheme {
+	return ui.component_theme(app.dark)
 }
 
 fn hover_of(app &Demo, bar string) string {
@@ -61,10 +61,10 @@ struct Layout {
 }
 
 fn layout_of(app &Demo) Layout {
-	win := ui2.bounds()
-	title_h := ui2.bar_metrics(.title_bar, .medium).height
+	win := ui.bounds()
+	title_h := ui.bar_metrics(.title_bar, .medium).height
 	toolbar_h := if app.show_toolbar { 40.0 } else { 0.0 }
-	status_h := if app.show_status { ui2.bar_metrics(.status_bar, .medium).height } else { 0.0 }
+	status_h := if app.show_status { ui.bar_metrics(.status_bar, .medium).height } else { 0.0 }
 	return Layout{
 		width:     win.width
 		height:    win.height
@@ -81,7 +81,7 @@ fn layout_of(app &Demo) Layout {
 
 const menu_ids = ['menu-file', 'menu-edit', 'menu-view', 'menu-insert', 'menu-more']
 
-fn menu_state(app &Demo, id string) ui2.DropdownMenuState {
+fn menu_state(app &Demo, id string) ui.DropdownMenuState {
 	return match id {
 		'menu-file' { app.file_menu }
 		'menu-edit' { app.edit_menu }
@@ -91,7 +91,7 @@ fn menu_state(app &Demo, id string) ui2.DropdownMenuState {
 	}
 }
 
-fn (mut app Demo) set_menu(id string, value ui2.DropdownMenuState) {
+fn (mut app Demo) set_menu(id string, value ui.DropdownMenuState) {
 	match id {
 		'menu-file' { app.file_menu = value }
 		'menu-edit' { app.edit_menu = value }
@@ -101,29 +101,29 @@ fn (mut app Demo) set_menu(id string, value ui2.DropdownMenuState) {
 	}
 }
 
-fn menu_items(app &Demo, id string) []ui2.DropdownMenuItem {
+fn menu_items(app &Demo, id string) []ui.DropdownMenuItem {
 	// Named returns avoid a V 0.5.2 C-backend bug: array literals containing
 	// struct spreads inside a match expression generate malformed C.
 	if id == 'menu-file' {
 		return [
-			ui2.DropdownMenuItem{
-				...ui2.dropdown_menu_item('new', 'New')
+			ui.DropdownMenuItem{
+				...ui.dropdown_menu_item('new', 'New')
 				icon:     'doc.badge.plus'
 				shortcut: 'cmd+n'
 			},
-			ui2.DropdownMenuItem{
-				...ui2.dropdown_menu_item('open', 'Open…')
+			ui.DropdownMenuItem{
+				...ui.dropdown_menu_item('open', 'Open…')
 				icon:     'folder'
 				shortcut: 'cmd+o'
 			},
-			ui2.DropdownMenuItem{
-				...ui2.dropdown_menu_item('save', 'Save')
+			ui.DropdownMenuItem{
+				...ui.dropdown_menu_item('save', 'Save')
 				icon:     'square.and.arrow.down'
 				shortcut: 'cmd+s'
 			},
-			ui2.dropdown_menu_separator(),
-			ui2.DropdownMenuItem{
-				...ui2.dropdown_menu_item('quit', 'Quit')
+			ui.dropdown_menu_separator(),
+			ui.DropdownMenuItem{
+				...ui.dropdown_menu_item('quit', 'Quit')
 				icon:     'power'
 				shortcut: 'cmd+q'
 			},
@@ -131,22 +131,22 @@ fn menu_items(app &Demo, id string) []ui2.DropdownMenuItem {
 	}
 	if id == 'menu-edit' {
 		return [
-			ui2.DropdownMenuItem{
-				...ui2.dropdown_menu_item('undo', 'Undo')
+			ui.DropdownMenuItem{
+				...ui.dropdown_menu_item('undo', 'Undo')
 				shortcut: 'cmd+z'
 			},
-			ui2.DropdownMenuItem{
-				...ui2.dropdown_menu_item('redo', 'Redo')
+			ui.DropdownMenuItem{
+				...ui.dropdown_menu_item('redo', 'Redo')
 				shortcut: 'cmd+shift+z'
 			},
-			ui2.dropdown_menu_separator(),
-			ui2.DropdownMenuItem{
-				...ui2.dropdown_menu_item('cut', 'Cut')
+			ui.dropdown_menu_separator(),
+			ui.DropdownMenuItem{
+				...ui.dropdown_menu_item('cut', 'Cut')
 				icon:     'scissors'
 				shortcut: 'cmd+x'
 			},
-			ui2.DropdownMenuItem{
-				...ui2.dropdown_menu_item('copy', 'Copy')
+			ui.DropdownMenuItem{
+				...ui.dropdown_menu_item('copy', 'Copy')
 				icon:     'doc.on.doc'
 				shortcut: 'cmd+c'
 			},
@@ -154,43 +154,43 @@ fn menu_items(app &Demo, id string) []ui2.DropdownMenuItem {
 	}
 	if id == 'menu-view' {
 		return [
-			ui2.dropdown_menu_checkbox('show-toolbar', 'Show toolbar', app.show_toolbar),
-			ui2.dropdown_menu_checkbox('show-status', 'Show status bar', app.show_status),
-			ui2.dropdown_menu_separator(),
-			ui2.dropdown_menu_radio('light', 'Light', !app.dark),
-			ui2.dropdown_menu_radio('dark', 'Dark', app.dark),
+			ui.dropdown_menu_checkbox('show-toolbar', 'Show toolbar', app.show_toolbar),
+			ui.dropdown_menu_checkbox('show-status', 'Show status bar', app.show_status),
+			ui.dropdown_menu_separator(),
+			ui.dropdown_menu_radio('light', 'Light', !app.dark),
+			ui.dropdown_menu_radio('dark', 'Dark', app.dark),
 		]
 	}
 	if id == 'menu-insert' {
 		return [
-			ui2.DropdownMenuItem{
-				...ui2.dropdown_menu_item('image', 'Image…')
+			ui.DropdownMenuItem{
+				...ui.dropdown_menu_item('image', 'Image…')
 				icon: 'photo'
 			},
-			ui2.DropdownMenuItem{
-				...ui2.dropdown_menu_item('table', 'Table')
+			ui.DropdownMenuItem{
+				...ui.dropdown_menu_item('table', 'Table')
 				icon: 'tablecells'
 			},
-			ui2.DropdownMenuItem{
-				...ui2.dropdown_menu_item('link', 'Link')
+			ui.DropdownMenuItem{
+				...ui.dropdown_menu_item('link', 'Link')
 				icon:     'link'
 				shortcut: 'cmd+k'
 			},
 		]
 	}
 	return [
-		ui2.DropdownMenuItem{
-			...ui2.dropdown_menu_item('export', 'Export as PDF')
+		ui.DropdownMenuItem{
+			...ui.dropdown_menu_item('export', 'Export as PDF')
 			icon: 'doc.badge.arrow.up'
 		},
-		ui2.DropdownMenuItem{
-			...ui2.dropdown_menu_item('print', 'Print…')
+		ui.DropdownMenuItem{
+			...ui.dropdown_menu_item('print', 'Print…')
 			icon:     'printer'
 			shortcut: 'cmd+p'
 		},
-		ui2.dropdown_menu_separator(),
-		ui2.DropdownMenuItem{
-			...ui2.dropdown_menu_item('info', 'Document info')
+		ui.dropdown_menu_separator(),
+		ui.DropdownMenuItem{
+			...ui.dropdown_menu_item('info', 'Document info')
 			icon: 'info.circle'
 		},
 	]
@@ -198,42 +198,42 @@ fn menu_items(app &Demo, id string) []ui2.DropdownMenuItem {
 
 // A menu-bar button: a command whose action opens a dropdown menu, drawn
 // pressed while the menu is open.
-fn menu_button(app &Demo, id string, caption string, menu string) ui2.BarItem {
-	return ui2.BarItem{
-		...ui2.bar_command(id, caption, '')
-		action_id: ui2.dropdown_menu_toggle_action(menu)
+fn menu_button(app &Demo, id string, caption string, menu string) ui.BarItem {
+	return ui.BarItem{
+		...ui.bar_command(id, caption, '')
+		action_id: ui.dropdown_menu_toggle_action(menu)
 		selected:  menu_state(app, menu).open
 	}
 }
 
 // ── Bars ────────────────────────────────────────────────────────────
 
-fn title_config(app &Demo) ui2.TitleBarConfig {
+fn title_config(app &Demo) ui.TitleBarConfig {
 	theme := theme_of(app)
 	l := layout_of(app)
-	m := ui2.bar_metrics(.title_bar, .medium)
-	logo := ui2.view('', ui2.rect(0, 1, 22, 22), ui2.BoxStyle{
+	m := ui.bar_metrics(.title_bar, .medium)
+	logo := ui.view('', ui.rect(0, 1, 22, 22), ui.BoxStyle{
 		bg:     theme.primary
 		radius: 6
 	}, [
-		ui2.Element{
-			...ui2.image('', 'symbol:bolt', ui2.rect(4, 4, 14, 14))
-			text_style: ui2.TextStyle{
+		ui.Element{
+			...ui.image('', 'symbol:bolt', ui.rect(4, 4, 14, 14))
+			text_style: ui.TextStyle{
 				color: theme.primary_foreground
 			}
 		},
 	])
-	search := ui2.input_group(search_config(app, m.control)) or { panic(err) }
-	return ui2.TitleBarConfig{
+	search := ui.input_group(search_config(app, m.control)) or { panic(err) }
+	return ui.TitleBarConfig{
 		id:       'titlebar'
-		frame:    ui2.rect(0, 0, l.width, l.title_h)
+		frame:    ui.rect(0, 0, l.width, l.title_h)
 		title:    'Quarterly report.md'
-		leading:  [ui2.bar_custom('logo', 22, [logo]), menu_button(app, 'file', 'File', 'menu-file'),
+		leading:  [ui.bar_custom('logo', 22, [logo]), menu_button(app, 'file', 'File', 'menu-file'),
 			menu_button(app, 'edit', 'Edit', 'menu-edit'),
 			menu_button(app, 'view', 'View', 'menu-view')]
-		trailing: [ui2.bar_custom('search', 200, [search]),
-			ui2.bar_icon_command('notifications', 'bell', 'Notifications'),
-			ui2.bar_icon_command('settings', 'gearshape', 'Settings'), ui2.bar_icon_command('theme', if app.dark {
+		trailing: [ui.bar_custom('search', 200, [search]),
+			ui.bar_icon_command('notifications', 'bell', 'Notifications'),
+			ui.bar_icon_command('settings', 'gearshape', 'Settings'), ui.bar_icon_command('theme', if app.dark {
 				'sun.max'
 			} else {
 				'moon'
@@ -242,20 +242,20 @@ fn title_config(app &Demo) ui2.TitleBarConfig {
 			} else {
 				'Dark theme'
 			})]
-		window:   ui2.title_bar_window(app.chrome_hidden)
+		window:   ui.title_bar_window(app.chrome_hidden)
 		hovered:  hover_of(app, 'titlebar')
 		theme:    theme
 	}
 }
 
-fn search_config(app &Demo, height f64) ui2.InputGroupConfig {
-	return ui2.InputGroupConfig{
+fn search_config(app &Demo, height f64) ui.InputGroupConfig {
+	return ui.InputGroupConfig{
 		id:          'search'
-		frame:       ui2.rect(0, 0, 200, height)
+		frame:       ui.rect(0, 0, 200, height)
 		text:        app.search
 		placeholder: 'Search'
 		addons:      [
-			ui2.InputGroupAddon{
+			ui.InputGroupAddon{
 				id:                  'icon'
 				kind:                .icon
 				icon:                'magnifyingglass'
@@ -267,72 +267,72 @@ fn search_config(app &Demo, height f64) ui2.InputGroupConfig {
 	}
 }
 
-fn align_command(app &Demo, value string, icon string, tooltip string) ui2.BarItem {
-	return ui2.BarItem{
-		...ui2.bar_icon_command('align-${value}', icon, tooltip)
+fn align_command(app &Demo, value string, icon string, tooltip string) ui.BarItem {
+	return ui.BarItem{
+		...ui.bar_icon_command('align-${value}', icon, tooltip)
 		selected: app.align == value
 	}
 }
 
-fn toolbar_config(app &Demo) ui2.ToolbarConfig {
+fn toolbar_config(app &Demo) ui.ToolbarConfig {
 	theme := theme_of(app)
 	l := layout_of(app)
-	return ui2.ToolbarConfig{
+	return ui.ToolbarConfig{
 		id:      'toolbar'
-		frame:   ui2.rect(0, l.toolbar_y, l.width, l.toolbar_h)
+		frame:   ui.rect(0, l.toolbar_y, l.width, l.toolbar_h)
 		label:   'Document'
 		items:   [
-			ui2.bar_command('new', 'New', 'plus'),
-			ui2.bar_command('open', 'Open', 'folder'),
-			ui2.bar_icon_command('save', 'square.and.arrow.down', 'Save'),
-			ui2.bar_separator(),
-			ui2.toolbar_group('history', 'History', [
-				ui2.bar_icon_command('undo', 'arrow.uturn.backward', 'Undo'),
-				ui2.bar_icon_command('redo', 'arrow.uturn.forward', 'Redo'),
+			ui.bar_command('new', 'New', 'plus'),
+			ui.bar_command('open', 'Open', 'folder'),
+			ui.bar_icon_command('save', 'square.and.arrow.down', 'Save'),
+			ui.bar_separator(),
+			ui.toolbar_group('history', 'History', [
+				ui.bar_icon_command('undo', 'arrow.uturn.backward', 'Undo'),
+				ui.bar_icon_command('redo', 'arrow.uturn.forward', 'Redo'),
 			]),
-			ui2.bar_separator(),
-			ui2.toolbar_group('clipboard', 'Clipboard', [
-				ui2.bar_icon_command('cut', 'scissors', 'Cut'),
-				ui2.bar_icon_command('copy', 'doc.on.doc', 'Copy'),
-				ui2.BarItem{
-					...ui2.bar_icon_command('paste', 'doc.on.clipboard', 'Paste')
+			ui.bar_separator(),
+			ui.toolbar_group('clipboard', 'Clipboard', [
+				ui.bar_icon_command('cut', 'scissors', 'Cut'),
+				ui.bar_icon_command('copy', 'doc.on.doc', 'Copy'),
+				ui.BarItem{
+					...ui.bar_icon_command('paste', 'doc.on.clipboard', 'Paste')
 					enabled: false
 				},
 			]),
-			ui2.bar_separator(),
-			ui2.toolbar_group('alignment', 'Alignment', [
+			ui.bar_separator(),
+			ui.toolbar_group('alignment', 'Alignment', [
 				align_command(app, 'left', 'text.alignleft', 'Align left'),
 				align_command(app, 'center', 'align.horizontal.center', 'Center'),
 				align_command(app, 'right', 'text.alignright', 'Align right'),
 			]),
-			ui2.bar_separator(),
-			ui2.BarItem{
-				...ui2.bar_command('insert', 'Insert', 'plus.rectangle')
+			ui.bar_separator(),
+			ui.BarItem{
+				...ui.bar_command('insert', 'Insert', 'plus.rectangle')
 				dropdown:  true
-				action_id: ui2.dropdown_menu_toggle_action('menu-insert')
+				action_id: ui.dropdown_menu_toggle_action('menu-insert')
 				selected:  app.insert_menu.open
 			},
-			ui2.BarItem{
-				...ui2.bar_command('preview', 'Preview', 'eye')
+			ui.BarItem{
+				...ui.bar_command('preview', 'Preview', 'eye')
 				selected: app.preview
 			},
-			ui2.bar_spacer(),
-			ui2.BarItem{
-				...ui2.bar_label('Saved')
+			ui.bar_spacer(),
+			ui.BarItem{
+				...ui.bar_label('Saved')
 				icon:  'checkmark.circle'
 				muted: true
 			},
-			ui2.bar_separator(),
-			ui2.bar_command('share', 'Share', 'square.and.arrow.up'),
-			ui2.BarItem{
-				...ui2.bar_icon_command('more', 'ellipsis', 'More options')
-				action_id: ui2.dropdown_menu_toggle_action('menu-more')
+			ui.bar_separator(),
+			ui.bar_command('share', 'Share', 'square.and.arrow.up'),
+			ui.BarItem{
+				...ui.bar_icon_command('more', 'ellipsis', 'More options')
+				action_id: ui.dropdown_menu_toggle_action('menu-more')
 				selected:  app.more_menu.open
 			},
 		]
 		hovered: hover_of(app, 'toolbar')
 		focused: app.tool_focus
-		style:   ui2.BarStyle{
+		style:   ui.BarStyle{
 			background: theme.background
 			edges:      .bottom
 		}
@@ -341,34 +341,34 @@ fn toolbar_config(app &Demo) ui2.ToolbarConfig {
 	}
 }
 
-fn status_config(app &Demo) ui2.StatusBarConfig {
+fn status_config(app &Demo) ui.StatusBarConfig {
 	l := layout_of(app)
-	return ui2.StatusBarConfig{
+	return ui.StatusBarConfig{
 		id:       'status'
-		frame:    ui2.rect(0, l.status_y, l.width, l.status_h)
+		frame:    ui.rect(0, l.status_y, l.width, l.status_h)
 		leading:  [
-			ui2.bar_command('branch', 'main', 'arrow.triangle.2.circlepath'),
-			ui2.bar_separator(),
-			ui2.BarItem{
-				...ui2.bar_label('0 problems')
+			ui.bar_command('branch', 'main', 'arrow.triangle.2.circlepath'),
+			ui.bar_separator(),
+			ui.BarItem{
+				...ui.bar_label('0 problems')
 				icon: 'checkmark.circle'
 			},
 		]
 		center:   [
-			ui2.BarItem{
-				...ui2.bar_label(app.status)
+			ui.BarItem{
+				...ui.bar_label(app.status)
 				muted: true
 			},
 		]
 		trailing: [
-			ui2.BarItem{
-				...ui2.bar_command('position', 'Ln 12, Col 4', '')
+			ui.BarItem{
+				...ui.bar_command('position', 'Ln 12, Col 4', '')
 				tooltip: 'Go to Line/Column'
 			},
-			ui2.bar_separator(),
-			ui2.bar_label('UTF-8'),
-			ui2.bar_label('Markdown'),
-			ui2.bar_icon_command('feedback', 'bubble.left', 'Send feedback'),
+			ui.bar_separator(),
+			ui.bar_label('UTF-8'),
+			ui.bar_label('Markdown'),
+			ui.bar_icon_command('feedback', 'bubble.left', 'Send feedback'),
 		]
 		hovered:  hover_of(app, 'status')
 		theme:    theme_of(app)
@@ -381,39 +381,39 @@ fn gallery_x(l Layout) f64 {
 	return l.width - gallery_width + 20
 }
 
-fn gallery_toolbar(app &Demo, id string, y f64, size ui2.ComponentSize) ui2.ToolbarConfig {
+fn gallery_toolbar(app &Demo, id string, y f64, size ui.ComponentSize) ui.ToolbarConfig {
 	theme := theme_of(app)
 	l := layout_of(app)
-	return ui2.ToolbarConfig{
+	return ui.ToolbarConfig{
 		id:      id
-		frame:   ui2.rect(gallery_x(l), y, gallery_width - 40, ui2.bar_metrics(.toolbar,
+		frame:   ui.rect(gallery_x(l), y, gallery_width - 40, ui.bar_metrics(.toolbar,
 			size).height)
 		items:   [
-			ui2.BarItem{
-				...ui2.bar_icon_command('pointer', 'cursorarrow', 'Select')
+			ui.BarItem{
+				...ui.bar_icon_command('pointer', 'cursorarrow', 'Select')
 				selected: true
 			},
-			ui2.bar_icon_command('crop', 'crop', 'Crop'),
-			ui2.bar_icon_command('brush', 'paintbrush', 'Brush'),
-			ui2.bar_separator(),
-			ui2.BarItem{
-				...ui2.bar_command('zoom', '100%', '')
+			ui.bar_icon_command('crop', 'crop', 'Crop'),
+			ui.bar_icon_command('brush', 'paintbrush', 'Brush'),
+			ui.bar_separator(),
+			ui.BarItem{
+				...ui.bar_command('zoom', '100%', '')
 				dropdown: true
 			},
-			ui2.bar_spacer(),
-			ui2.BarItem{
-				...ui2.bar_label(match size {
+			ui.bar_spacer(),
+			ui.BarItem{
+				...ui.bar_label(match size {
 					.small { 'Small' }
 					.medium { 'Medium' }
 					.large { 'Large' }
 				})
 				muted: true
 			},
-			ui2.bar_icon_command('adjust', 'slider.horizontal.3', 'Adjust'),
+			ui.bar_icon_command('adjust', 'slider.horizontal.3', 'Adjust'),
 		]
 		hovered: hover_of(app, id)
 		focused: if size == .medium { app.gallery_focus } else { '' }
-		style:   ui2.BarStyle{
+		style:   ui.BarStyle{
 			background: theme.background
 			edges:      .all
 			radius:     8
@@ -423,28 +423,28 @@ fn gallery_toolbar(app &Demo, id string, y f64, size ui2.ComponentSize) ui2.Tool
 	}
 }
 
-fn gallery_vertical(app &Demo, y f64) ui2.ToolbarConfig {
+fn gallery_vertical(app &Demo, y f64) ui.ToolbarConfig {
 	theme := theme_of(app)
 	l := layout_of(app)
-	return ui2.ToolbarConfig{
+	return ui.ToolbarConfig{
 		id:          'tb-vertical'
-		frame:       ui2.rect(gallery_x(l), y, 40, 196)
+		frame:       ui.rect(gallery_x(l), y, 40, 196)
 		orientation: .vertical
 		items:       [
-			ui2.BarItem{
-				...ui2.bar_icon_command('v-pointer', 'cursorarrow', 'Select')
+			ui.BarItem{
+				...ui.bar_icon_command('v-pointer', 'cursorarrow', 'Select')
 				selected: true
 			},
-			ui2.bar_icon_command('v-pencil', 'pencil', 'Draw'),
-			ui2.bar_icon_command('v-text', 'textformat', 'Text'),
-			ui2.bar_separator(),
-			ui2.bar_icon_command('v-photo', 'photo', 'Image'),
-			ui2.bar_spacer(),
-			ui2.bar_icon_command('v-trash', 'trash', 'Delete'),
+			ui.bar_icon_command('v-pencil', 'pencil', 'Draw'),
+			ui.bar_icon_command('v-text', 'textformat', 'Text'),
+			ui.bar_separator(),
+			ui.bar_icon_command('v-photo', 'photo', 'Image'),
+			ui.bar_spacer(),
+			ui.bar_icon_command('v-trash', 'trash', 'Delete'),
 		]
 		hovered:     hover_of(app, 'tb-vertical')
 		label:       'Tools'
-		style:       ui2.BarStyle{
+		style:       ui.BarStyle{
 			background: theme.background
 			edges:      .all
 			radius:     8
@@ -453,49 +453,49 @@ fn gallery_vertical(app &Demo, y f64) ui2.ToolbarConfig {
 	}
 }
 
-fn gallery_status(app &Demo, index int, y f64) ui2.StatusBarConfig {
+fn gallery_status(app &Demo, index int, y f64) ui.StatusBarConfig {
 	theme := theme_of(app)
 	l := layout_of(app)
 	x := gallery_x(l) + 56
 	width := gallery_width - 40 - 56
-	card := ui2.BarStyle{
+	card := ui.BarStyle{
 		edges:  .all
 		radius: 6
 	}
 	return match index {
 		0 {
-			ui2.StatusBarConfig{
+			ui.StatusBarConfig{
 				id:       'sb-small'
-				frame:    ui2.rect(x, y, width, ui2.bar_metrics(.status_bar, .small).height)
-				leading:  [ui2.bar_label('Ready')]
-				trailing: [ui2.bar_label('Spaces: 4'), ui2.bar_label('UTF-8'), ui2.bar_label('LF')]
+				frame:    ui.rect(x, y, width, ui.bar_metrics(.status_bar, .small).height)
+				leading:  [ui.bar_label('Ready')]
+				trailing: [ui.bar_label('Spaces: 4'), ui.bar_label('UTF-8'), ui.bar_label('LF')]
 				style:    card
 				size:     .small
 				theme:    theme
 			}
 		}
 		1 {
-			ui2.StatusBarConfig{
+			ui.StatusBarConfig{
 				id:     'sb-medium'
-				frame:  ui2.rect(x, y, width, ui2.bar_metrics(.status_bar, .medium).height)
+				frame:  ui.rect(x, y, width, ui.bar_metrics(.status_bar, .medium).height)
 				center: [
-					ui2.BarItem{
-						...ui2.bar_label('Indexing')
+					ui.BarItem{
+						...ui.bar_label('Indexing')
 						icon: 'clock'
 					},
-					ui2.bar_custom('progress', 96, [
-						ui2.view('', ui2.rect(0, 7, 96, 6), ui2.BoxStyle{
+					ui.bar_custom('progress', 96, [
+						ui.view('', ui.rect(0, 7, 96, 6), ui.BoxStyle{
 							bg:     theme.border
 							radius: 3
 						}, [
-							ui2.view('', ui2.rect(0, 0, 58, 6), ui2.BoxStyle{
+							ui.view('', ui.rect(0, 0, 58, 6), ui.BoxStyle{
 								bg:     theme.primary
 								radius: 3
-							}, []ui2.Element{}),
+							}, []ui.Element{}),
 						]),
 					]),
-					ui2.BarItem{
-						...ui2.bar_label('60%')
+					ui.BarItem{
+						...ui.bar_label('60%')
 						muted: true
 					},
 				]
@@ -504,18 +504,18 @@ fn gallery_status(app &Demo, index int, y f64) ui2.StatusBarConfig {
 			}
 		}
 		else {
-			ui2.StatusBarConfig{
+			ui.StatusBarConfig{
 				id:      'sb-large'
-				frame:   ui2.rect(x, y, width, ui2.bar_metrics(.status_bar, .large).height)
-				leading: [ui2.bar_command('sync', 'Sync', 'arrow.clockwise')]
+				frame:   ui.rect(x, y, width, ui.bar_metrics(.status_bar, .large).height)
+				leading: [ui.bar_command('sync', 'Sync', 'arrow.clockwise')]
 				center:  [
-					ui2.BarItem{
-						...ui2.bar_label('All changes saved')
+					ui.BarItem{
+						...ui.bar_label('All changes saved')
 						icon: 'icloud.and.arrow.up'
 					},
 				]
 				hovered: hover_of(app, 'sb-large')
-				style:   ui2.BarStyle{
+				style:   ui.BarStyle{
 					...card
 					background: theme.primary
 					foreground: theme.primary_foreground
@@ -528,24 +528,24 @@ fn gallery_status(app &Demo, index int, y f64) ui2.StatusBarConfig {
 	}
 }
 
-fn gallery_title(app &Demo, styled bool, y f64) ui2.TitleBarConfig {
+fn gallery_title(app &Demo, styled bool, y f64) ui.TitleBarConfig {
 	theme := theme_of(app)
 	l := layout_of(app)
-	size := if styled { ui2.ComponentSize.medium } else { ui2.ComponentSize.small }
+	size := if styled { ui.ComponentSize.medium } else { ui.ComponentSize.small }
 	id := if styled { 'tt-styled' } else { 'tt-linux' }
-	mut config := ui2.TitleBarConfig{
+	mut config := ui.TitleBarConfig{
 		id:       id
-		frame:    ui2.rect(gallery_x(l), y, gallery_width - 40, ui2.bar_metrics(.title_bar,
+		frame:    ui.rect(gallery_x(l), y, gallery_width - 40, ui.bar_metrics(.title_bar,
 			size).height)
 		title:    if styled { 'Styled title bar' } else { 'Inbox — Mail' }
-		leading:  [ui2.bar_icon_command('${id}-menu', 'line.3.horizontal', 'Menu')]
-		trailing: [ui2.bar_icon_command('${id}-find', 'magnifyingglass', 'Search')]
-		window:   ui2.TitleBarWindow{
+		leading:  [ui.bar_icon_command('${id}-menu', 'line.3.horizontal', 'Menu')]
+		trailing: [ui.bar_icon_command('${id}-find', 'magnifyingglass', 'Search')]
+		window:   ui.TitleBarWindow{
 			controls:  true
 			maximized: styled
 		}
 		hovered:  hover_of(app, id)
-		style:    ui2.BarStyle{
+		style:    ui.BarStyle{
 			edges:  .all
 			radius: 8
 		}
@@ -553,9 +553,9 @@ fn gallery_title(app &Demo, styled bool, y f64) ui2.TitleBarConfig {
 		theme:    theme
 	}
 	if styled {
-		config = ui2.TitleBarConfig{
+		config = ui.TitleBarConfig{
 			...config
-			style: ui2.BarStyle{
+			style: ui.BarStyle{
 				background: theme.primary
 				foreground: theme.primary_foreground
 				border:     theme.primary
@@ -567,54 +567,54 @@ fn gallery_title(app &Demo, styled bool, y f64) ui2.TitleBarConfig {
 	return config
 }
 
-fn caption(text string, frame ui2.Rect, theme ui2.ComponentTheme, bold bool) ui2.Element {
-	return ui2.label('', text, frame, ui2.TextStyle{
+fn caption(text string, frame ui.Rect, theme ui.ComponentTheme, bold bool) ui.Element {
+	return ui.label('', text, frame, ui.TextStyle{
 		color: if bold { theme.foreground } else { theme.muted_foreground }
 		size:  if bold { 13 } else { 12 }
 		bold:  bold
 	})
 }
 
-fn gallery_elements(app &Demo, l Layout) []ui2.Element {
+fn gallery_elements(app &Demo, l Layout) []ui.Element {
 	theme := theme_of(app)
 	x := gallery_x(l)
 	width := gallery_width - 40
-	mut c := []ui2.Element{}
+	mut c := []ui.Element{}
 	mut y := l.content_y + 18
-	c << caption('Toolbar sizes', ui2.rect(x, y, width, 18), theme, true)
+	c << caption('Toolbar sizes', ui.rect(x, y, width, 18), theme, true)
 	y += 24
-	for size in [ui2.ComponentSize.small, .medium, .large] {
+	for size in [ui.ComponentSize.small, .medium, .large] {
 		cfg := gallery_toolbar(app, 'tb-${size}', y, size)
-		c << ui2.toolbar(cfg) or { panic(err) }
+		c << ui.toolbar(cfg) or { panic(err) }
 		y += cfg.frame.height + 10
 	}
 	c << caption('Medium shows keyboard focus; press F6 to focus the main toolbar.',
-		ui2.rect(x, y - 4, width, 18), theme, false)
+		ui.rect(x, y - 4, width, 18), theme, false)
 	y += 26
-	c << caption('Vertical toolbar and status bars', ui2.rect(x, y, width, 18), theme, true)
+	c << caption('Vertical toolbar and status bars', ui.rect(x, y, width, 18), theme, true)
 	y += 24
-	c << ui2.toolbar(gallery_vertical(app, y)) or { panic(err) }
+	c << ui.toolbar(gallery_vertical(app, y)) or { panic(err) }
 	mut sy := y
 	for index in 0 .. 3 {
 		cfg := gallery_status(app, index, sy)
-		c << ui2.status_bar(cfg) or { panic(err) }
+		c << ui.status_bar(cfg) or { panic(err) }
 		sy += cfg.frame.height + 8
 	}
-	c << ui2.label('', 'Small: items at both ends. Medium: center items only, from the start. Large: leading items only, so the center goes to the end.',
-		ui2.rect(x + 56, sy, width - 56, 196 - (sy - y)), ui2.TextStyle{
+	c << ui.label('', 'Small: items at both ends. Medium: center items only, from the start. Large: leading items only, so the center goes to the end.',
+		ui.rect(x + 56, sy, width - 56, 196 - (sy - y)), ui.TextStyle{
 			color:  theme.muted_foreground
 			size:   12
 			lines:  0
 			valign: .top
 		})
 	y += 196 + 22
-	c << caption('Title bars with drawn window buttons', ui2.rect(x, y, width, 18), theme,
+	c << caption('Title bars with drawn window buttons', ui.rect(x, y, width, 18), theme,
 		true)
 	y += 24
 	linux := gallery_title(app, false, y)
-	c << ui2.title_bar(linux) or { panic(err) }
+	c << ui.title_bar(linux) or { panic(err) }
 	y += linux.frame.height + 10
-	c << ui2.title_bar(gallery_title(app, true, y)) or { panic(err) }
+	c << ui.title_bar(gallery_title(app, true, y)) or { panic(err) }
 	return c
 }
 
@@ -624,18 +624,18 @@ fn gallery_toolbar_ids() []string {
 
 // ── Document ────────────────────────────────────────────────────────
 
-fn document_elements(app &Demo, l Layout) []ui2.Element {
+fn document_elements(app &Demo, l Layout) []ui.Element {
 	theme := theme_of(app)
 	// A narrow window leaves the page no room rather than a negative one.
-	page := ui2.rect(28, l.content_y + 24, math.max(l.width - gallery_width - 56, 0), math.max(l.status_y - l.content_y - 48,
+	page := ui.rect(28, l.content_y + 24, math.max(l.width - gallery_width - 56, 0), math.max(l.status_y - l.content_y - 48,
 		0))
 	align := match app.align {
-		'center' { ui2.Align.center }
-		'right' { ui2.Align.right }
-		else { ui2.Align.left }
+		'center' { ui.Align.center }
+		'right' { ui.Align.right }
+		else { ui.Align.left }
 	}
 	inner := math.max(page.width - 64, 0)
-	body := ui2.TextStyle{
+	body := ui.TextStyle{
 		color:  theme.foreground
 		size:   14
 		lines:  0
@@ -648,38 +648,38 @@ fn document_elements(app &Demo, l Layout) []ui2.Element {
 		'Next quarter we focus on onboarding: a guided setup, templates for common workflows, and in-product tips that disappear once used.',
 	]
 	mut children := [
-		ui2.label('', 'Quarterly report', ui2.rect(32, 28, inner, 32), ui2.TextStyle{
+		ui.label('', 'Quarterly report', ui.rect(32, 28, inner, 32), ui.TextStyle{
 			color: theme.foreground
 			size:  24
 			bold:  true
 			align: align
 		}),
-		ui2.label('', 'Draft · Edited 2 minutes ago', ui2.rect(32, 62, inner, 20), ui2.TextStyle{
+		ui.label('', 'Draft · Edited 2 minutes ago', ui.rect(32, 62, inner, 20), ui.TextStyle{
 			color: theme.muted_foreground
 			size:  13
 			align: align
 		}),
-		ui2.view('', ui2.rect(32, 96, inner, 1), ui2.BoxStyle{
+		ui.view('', ui.rect(32, 96, inner, 1), ui.BoxStyle{
 			bg: theme.border
-		}, []ui2.Element{}),
+		}, []ui.Element{}),
 	]
 	mut y := 112.0
 	for paragraph in paragraphs {
-		children << ui2.label('', paragraph, ui2.rect(32, y, inner, 64), body)
+		children << ui.label('', paragraph, ui.rect(32, y, inner, 64), body)
 		y += 76
 	}
 	if app.preview {
-		children << ui2.tag(
+		children << ui.tag(
 			id:    'preview-tag'
 			text:  'Preview'
-			frame: ui2.rect(math.max(page.width - 100, 0), 28, 72, 24)
+			frame: ui.rect(math.max(page.width - 100, 0), 28, 72, 24)
 			tone:  .primary
 			size:  .small
 			theme: theme
 		) or { panic(err) }
 	}
 	return [
-		ui2.view('page', page, ui2.BoxStyle{
+		ui.view('page', page, ui.BoxStyle{
 			bg:            theme.background
 			radius:        10
 			border_color:  theme.border
@@ -687,78 +687,78 @@ fn document_elements(app &Demo, l Layout) []ui2.Element {
 			border_top:    1
 			border_right:  1
 			border_bottom: 1
-			shadow:        ui2.component_card_shadow()
+			shadow:        ui.component_card_shadow()
 		}, children),
 	]
 }
 
 // ── Build ───────────────────────────────────────────────────────────
 
-fn build() ui2.Element {
+fn build() ui.Element {
 	app := demo()
 	theme := theme_of(app)
 	l := layout_of(app)
 	canvas := if app.dark { theme.background } else { u32(0xf6f7f9) }
-	mut children := []ui2.Element{}
-	children << ui2.view('', ui2.rect(0, l.content_y, l.width, math.max(l.status_y - l.content_y, 0)),
-		ui2.BoxStyle{
+	mut children := []ui.Element{}
+	children << ui.view('', ui.rect(0, l.content_y, l.width, math.max(l.status_y - l.content_y, 0)),
+		ui.BoxStyle{
 			bg: canvas
-		}, []ui2.Element{})
+		}, []ui.Element{})
 	children << document_elements(app, l)
-	children << ui2.view('', ui2.rect(l.width - gallery_width, l.content_y, gallery_width,
-		math.max(l.status_y - l.content_y, 0)), ui2.BoxStyle{
+	children << ui.view('', ui.rect(l.width - gallery_width, l.content_y, gallery_width,
+		math.max(l.status_y - l.content_y, 0)), ui.BoxStyle{
 		bg:           theme.background
 		border_color: theme.border
 		border_left:  1
 	}, gallery_shift(gallery_elements(app, l), l))
 	title := title_config(app)
-	children << ui2.title_bar(title) or { panic(err) }
+	children << ui.title_bar(title) or { panic(err) }
 	if app.show_toolbar {
-		children << ui2.toolbar(toolbar_config(app)) or { panic(err) }
+		children << ui.toolbar(toolbar_config(app)) or { panic(err) }
 	}
 	if app.show_status {
-		children << ui2.status_bar(status_config(app)) or { panic(err) }
+		children << ui.status_bar(status_config(app)) or { panic(err) }
 	}
 	// Menus last, so they open over everything else.
-	win := ui2.rect(0, 0, l.width, l.height)
+	win := ui.rect(0, 0, l.width, l.height)
 	for id in menu_ids {
 		state := menu_state(app, id)
 		if !state.open {
 			continue
 		}
 		anchor := menu_anchor(app, id) or { continue }
-		children << ui2.dropdown_menu(
+		children << ui.dropdown_menu(
 			id:     id
 			state:  state
 			items:  menu_items(app, id)
 			anchor: anchor
 			window: win
-			align:  if id == 'menu-more' { ui2.PopoverAlign.end } else { ui2.PopoverAlign.start }
+			align:  if id == 'menu-more' { ui.PopoverAlign.end } else { ui.PopoverAlign.start }
 			label:  id['menu-'.len..].capitalize()
 			theme:  theme
 		) or { panic(err) }
 	}
-	return ui2.screen(canvas, children)
+	return ui.screen(canvas, children)
 }
 
 // gallery_shift makes the gallery's window-coordinate frames relative to the
 // panel that holds them, which keeps every frame function in window space.
-fn gallery_shift(elements []ui2.Element, l Layout) []ui2.Element {
+fn gallery_shift(elements []ui.Element, l Layout) []ui.Element {
 	dx := l.width - gallery_width
 	dy := l.content_y
-	return elements.map(ui2.Element{
+	return elements.map(ui.Element{
 		...it
-		frame: ui2.rect(it.frame.x - dx, it.frame.y - dy, it.frame.width, it.frame.height)
+		frame: ui.rect(it.frame.x - dx, it.frame.y - dy, it.frame.width, it.frame.height)
 	})
 }
 
-fn menu_anchor(app &Demo, id string) ?ui2.Rect {
+fn menu_anchor(app &Demo, id string) ?ui.Rect {
 	return match id {
-		'menu-file' { ui2.title_bar_item_frame(title_config(app), 'file') }
-		'menu-edit' { ui2.title_bar_item_frame(title_config(app), 'edit') }
-		'menu-view' { ui2.title_bar_item_frame(title_config(app), 'view') }
-		'menu-insert' { ui2.toolbar_item_frame(toolbar_config(app), 'insert') }
-		else { ui2.toolbar_item_frame(toolbar_config(app), 'more') }
+		'menu-file' { ui.title_bar_item_frame(title_config(app), 'file') }
+		'menu-edit' { ui.title_bar_item_frame(title_config(app), 'edit') }
+		'menu-view' { ui.title_bar_item_frame(title_config(app), 'view') }
+		'menu-insert' { ui.toolbar_item_frame(toolbar_config(app), 'insert') }
+		else { ui.toolbar_item_frame(toolbar_config(app), 'more') }
 	}
 }
 
@@ -798,10 +798,10 @@ fn (mut app Demo) run(id string) {
 	}
 }
 
-fn (mut app Demo) chose(item ui2.DropdownMenuItem) {
+fn (mut app Demo) chose(item ui.DropdownMenuItem) {
 	match item.id {
 		'quit' {
-			ui2.quit()
+			ui.quit()
 		}
 		'show-toolbar' {
 			app.show_toolbar = !app.show_toolbar
@@ -829,11 +829,11 @@ fn (mut app Demo) hover_bar(id string, next ?string) bool {
 fn (mut app Demo) handle(event string) bool {
 	for id in menu_ids {
 		state := menu_state(app, id)
-		if step := ui2.dropdown_menu_update(id, menu_items(app, id), state, event) {
+		if step := ui.dropdown_menu_update(id, menu_items(app, id), state, event) {
 			// Opening one menu closes the others, as in a menu bar.
 			if step.state.open && !state.open {
 				for other in menu_ids {
-					app.set_menu(other, ui2.DropdownMenuState{})
+					app.set_menu(other, ui.DropdownMenuState{})
 				}
 			}
 			app.set_menu(id, step.state)
@@ -844,25 +844,25 @@ fn (mut app Demo) handle(event string) bool {
 		}
 	}
 	title := title_config(app)
-	if app.hover_bar('titlebar', ui2.title_bar_hover_from_event(title, event)) {
+	if app.hover_bar('titlebar', ui.title_bar_hover_from_event(title, event)) {
 		return true
 	}
-	if ev := ui2.title_bar_event(title, event, app.last_click, time.ticks()) {
+	if ev := ui.title_bar_event(title, event, app.last_click, time.ticks()) {
 		match ev.kind {
 			.drag {
 				app.last_click = ev.click
-				ui2.start_window_drag()
+				ui.start_window_drag()
 				return false
 			}
 			.toggle_maximize {
 				app.last_click = ev.click
-				ui2.toggle_maximize_window()
+				ui.toggle_maximize_window()
 			}
 			.minimize {
-				ui2.minimize_window()
+				ui.minimize_window()
 			}
 			.close {
-				ui2.quit()
+				ui.quit()
 			}
 			.command {
 				app.run(ev.item.id)
@@ -872,10 +872,10 @@ fn (mut app Demo) handle(event string) bool {
 	}
 	if app.show_toolbar {
 		tools := toolbar_config(app)
-		if app.hover_bar('toolbar', ui2.toolbar_hover_from_event(tools, event)) {
+		if app.hover_bar('toolbar', ui.toolbar_hover_from_event(tools, event)) {
 			return true
 		}
-		if item := ui2.toolbar_item_from_action(tools, event) {
+		if item := ui.toolbar_item_from_action(tools, event) {
 			app.tool_focus = ''
 			app.run(item.id)
 			return true
@@ -883,10 +883,10 @@ fn (mut app Demo) handle(event string) bool {
 	}
 	if app.show_status {
 		status := status_config(app)
-		if app.hover_bar('status', ui2.status_bar_hover_from_event(status, event)) {
+		if app.hover_bar('status', ui.status_bar_hover_from_event(status, event)) {
 			return true
 		}
-		if item := ui2.status_bar_item_from_action(status, event) {
+		if item := ui.status_bar_item_from_action(status, event) {
 			app.run(item.id)
 			return true
 		}
@@ -897,13 +897,13 @@ fn (mut app Demo) handle(event string) bool {
 fn (mut app Demo) handle_gallery(event string) bool {
 	l := layout_of(app)
 	mut y := l.content_y + 42
-	for index, size in [ui2.ComponentSize.small, .medium, .large] {
+	for index, size in [ui.ComponentSize.small, .medium, .large] {
 		cfg := gallery_toolbar(app, gallery_toolbar_ids()[index], y, size)
 		y += cfg.frame.height + 10
-		if app.hover_bar(cfg.id, ui2.toolbar_hover_from_event(cfg, event)) {
+		if app.hover_bar(cfg.id, ui.toolbar_hover_from_event(cfg, event)) {
 			return true
 		}
-		if item := ui2.toolbar_item_from_action(cfg, event) {
+		if item := ui.toolbar_item_from_action(cfg, event) {
 			if size == .medium {
 				app.gallery_focus = item.id
 			}
@@ -912,28 +912,28 @@ fn (mut app Demo) handle_gallery(event string) bool {
 		}
 	}
 	vertical := gallery_vertical(app, 0)
-	if app.hover_bar(vertical.id, ui2.toolbar_hover_from_event(vertical, event)) {
+	if app.hover_bar(vertical.id, ui.toolbar_hover_from_event(vertical, event)) {
 		return true
 	}
-	if item := ui2.toolbar_item_from_action(vertical, event) {
+	if item := ui.toolbar_item_from_action(vertical, event) {
 		app.status = '${item.tooltip} tool'
 		return true
 	}
 	large := gallery_status(app, 2, 0)
-	if app.hover_bar(large.id, ui2.status_bar_hover_from_event(large, event)) {
+	if app.hover_bar(large.id, ui.status_bar_hover_from_event(large, event)) {
 		return true
 	}
-	if _ := ui2.status_bar_item_from_action(large, event) {
+	if _ := ui.status_bar_item_from_action(large, event) {
 		app.status = 'Syncing…'
 		return true
 	}
 	for styled in [false, true] {
 		cfg := gallery_title(app, styled, 0)
-		if app.hover_bar(cfg.id, ui2.title_bar_hover_from_event(cfg, event)) {
+		if app.hover_bar(cfg.id, ui.title_bar_hover_from_event(cfg, event)) {
 			return true
 		}
 		// These bars only show what a title bar reports; they leave the window alone.
-		if ev := ui2.title_bar_event(cfg, event, ui2.TitleBarClick{}, time.ticks()) {
+		if ev := ui.title_bar_event(cfg, event, ui.TitleBarClick{}, time.ticks()) {
 			if ev.kind != .drag {
 				app.status = '${cfg.title}: ${ev.kind}'
 				return true
@@ -946,21 +946,21 @@ fn (mut app Demo) handle_gallery(event string) bool {
 fn on_event(event string) {
 	mut app := demo()
 	if app.handle(event) {
-		ui2.refresh()
+		ui.refresh()
 	}
 }
 
-fn on_key(event ui2.KeyEvent) {
+fn on_key(event ui.KeyEvent) {
 	mut app := demo()
 	for id in menu_ids {
 		state := menu_state(app, id)
-		if step := ui2.dropdown_menu_key(menu_items(app, id), state, event) {
+		if step := ui.dropdown_menu_key(menu_items(app, id), state, event) {
 			app.set_menu(id, step.state)
 			if step.chosen {
 				app.chose(step.item)
 			}
-			ui2.consume_key()
-			ui2.refresh()
+			ui.consume_key()
+			ui.refresh()
 			return
 		}
 	}
@@ -969,36 +969,36 @@ fn on_key(event ui2.KeyEvent) {
 	}
 	tools := toolbar_config(app)
 	if event.code == .f6 && !event.cmd && !event.ctrl && !event.alt {
-		order := ui2.toolbar_focus_order(tools)
+		order := ui.toolbar_focus_order(tools)
 		if order.len > 0 {
 			app.tool_focus = if app.tool_focus.len > 0 { '' } else { order[0] }
-			ui2.consume_key()
-			ui2.refresh()
+			ui.consume_key()
+			ui.refresh()
 		}
 		return
 	}
-	step := ui2.toolbar_key(tools, event) or { return }
+	step := ui.toolbar_key(tools, event) or { return }
 	app.tool_focus = step.focused
 	if step.activated {
 		// A command run from the keyboard does what its click does.
 		app.handle(if step.item.action_id.len > 0 {
 			step.item.action_id
 		} else {
-			ui2.bar_item_action(tools.id, step.item.id)
+			ui.bar_item_action(tools.id, step.item.id)
 		})
 		app.tool_focus = step.focused
 	}
-	ui2.consume_key()
-	ui2.refresh()
+	ui.consume_key()
+	ui.refresh()
 }
 
 fn main() {
 	// The window does not exist until run_window starts, so hide its title bar
 	// from the first build: a zero-second timer runs at the start of that build.
-	ui2.after(0, fn () {
+	ui.after(0, fn () {
 		mut app := demo()
-		app.chrome_hidden = ui2.set_window_chrome(.hidden_titlebar)
+		app.chrome_hidden = ui.set_window_chrome(.hidden_titlebar)
 	})
-	ui2.on_key_event(on_key)
-	ui2.run_window('Quarterly report', 1180, 780, build, on_event)
+	ui.on_key_event(on_key)
+	ui.run_window('Quarterly report', 1180, 780, build, on_event)
 }

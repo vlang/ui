@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn carousel_test_slides(count int) []Element {
 	mut slides := []Element{cap: count}

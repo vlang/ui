@@ -1,7 +1,7 @@
 module main
 
 import math
-import ui2
+import ui
 
 const circle_drawer_width = 680
 const circle_drawer_height = 520
@@ -166,20 +166,20 @@ fn (mut app CircleDrawerDemo) handle_event(event string) {
 	}
 }
 
-fn build_circle_drawer_screen() ui2.Element {
+fn build_circle_drawer_screen() ui.Element {
 	state := unsafe { circle_drawer_state }
-	return ui2.element_from_vml_model(circle_drawer_vml_source, *state, ui2.bounds()) or {
+	return ui.element_from_vml_model(circle_drawer_vml_source, *state, ui.bounds()) or {
 		eprintln('circle-drawer VML failed: ${err}')
-		ui2.screen(0xf1f5f9, [])
+		ui.screen(0xf1f5f9, [])
 	}
 }
 
 fn handle_circle_drawer_event(event string) {
 	mut state := unsafe { circle_drawer_state }
 	state.handle_event(event)
-	ui2.refresh()
+	ui.refresh()
 }
 
 fn main() {
-	ui2.run_window('Circle Drawer', circle_drawer_width, circle_drawer_height, build_circle_drawer_screen, handle_circle_drawer_event)
+	ui.run_window('Circle Drawer', circle_drawer_width, circle_drawer_height, build_circle_drawer_screen, handle_circle_drawer_event)
 }

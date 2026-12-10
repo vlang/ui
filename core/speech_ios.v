@@ -4,14 +4,14 @@
 // iOS backend cannot be built or run on the machine this was written on, so it
 // stays off rather than shipping untested capture code. Applications dictate
 // on iOS with their own SpeechRecognizer until it is.
-module ui2
+module ui
 
 fn native_speech_name() string {
 	return 'none'
 }
 
 fn native_speech_unsupported_reason() string {
-	return 'iOS dictation (SFSpeechRecognizer) is not wired up in ui2 yet; the application has to provide a recognizer.'
+	return 'iOS dictation (SFSpeechRecognizer) is not wired up in ui yet; the application has to provide a recognizer.'
 }
 
 fn native_speech_open(_locale string) (voidptr, SpeechNativeProblem) {

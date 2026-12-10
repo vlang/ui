@@ -2,13 +2,13 @@ module main
 
 import x.json2
 import os
-import ui2
+import ui
 
 const window_width = 780
 const window_height = 420
 const window_min_width = 700
 const maximum_users = 10
-const users_data_directory = 'ui2-users-example'
+const users_data_directory = 'ui-users-example'
 const users_data_filename = 'users.json'
 const users_vml_source = $embed_file('users.vml').to_string()
 
@@ -48,7 +48,7 @@ fn app_with_data_path(data_path string) App {
 	mut users := default_users()
 	if os.exists(data_path) {
 		users = load_users(data_path) or {
-			eprintln('ui2 users: could not load `${data_path}`: ${err}')
+			eprintln('ui users: could not load `${data_path}`: ${err}')
 			default_users()
 		}
 	}
@@ -107,7 +107,7 @@ fn (app &App) save_users() ! {
 }
 
 fn (app &App) persist_users() {
-	app.save_users() or { eprintln('ui2 users: could not save `${app.data_path}`: ${err}') }
+	app.save_users() or { eprintln('ui users: could not save `${app.data_path}`: ${err}') }
 }
 
 fn users_logo_path() string {
@@ -165,7 +165,7 @@ pub fn (mut app App) add_user() {
 	app.password = ''
 	app.is_error = false
 	app.persist_users()
-	ui2.focus('first_name')
+	ui.focus('first_name')
 }
 
 pub fn (mut app App) remove_user(id int) {
@@ -182,7 +182,7 @@ pub fn (mut app App) close_help() {
 }
 
 fn main() {
-	ui2.run_vml[App](
+	ui.run_vml[App](
 		source:    users_vml_source
 		model:     initial_app()
 		title:     'V UI Demo'

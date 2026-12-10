@@ -1,8 +1,8 @@
 // vfmt off
 @[has_globals]
-module ui2
+module ui
 
-$if (android || linux || ((macos || windows) && ui2_custom_rendering ?)) && !ui2_headless ? {
+$if (android || linux || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
 	import gg
 
 	// FakeClipboard stands in for the system clipboard so the tests can

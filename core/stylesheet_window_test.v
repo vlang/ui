@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 fn window_test_button(id string) Element {
 	return Element{

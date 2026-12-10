@@ -15,7 +15,7 @@ ndk = Path(sys.argv[1] if len(sys.argv) > 1 else
 headers = list(ndk.glob("toolchains/llvm/prebuilt/*/sysroot/usr/include/jni.h"))
 if not headers:
     sys.exit("Pass an Android NDK directory or set ANDROID_NDK_HOME.")
-with tempfile.TemporaryDirectory(prefix="ui2-platform-jni-") as directory:
+with tempfile.TemporaryDirectory(prefix="ui-platform-jni-") as directory:
     root = Path(directory)
     (root / "android").mkdir()
     # Only the fields used by the bridge are needed in this host-only fixture.

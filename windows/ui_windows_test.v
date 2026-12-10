@@ -1,7 +1,7 @@
-module ui2
+module ui
 
-$if !ui2_custom_rendering ? {
-	// Import the clipboard alongside ui2's native backend.
+$if !ui_custom_rendering ? {
+	// Import the clipboard alongside ui's native backend.
 	// V's Windows clipboard module declares C.DestroyWindow(HWND).  The native
 	// backend must not declare that symbol with a different V signature; it uses
 	// the ui2_win_destroy(voidptr) wrapper instead.

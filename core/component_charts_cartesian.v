@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 import math
 import time
@@ -6,7 +6,7 @@ import time
 // What line_chart, bar_chart and area_chart share: their series, legend,
 // hover layer and tooltip card, and the appear and glide motion.
 //
-// Hover works the way GPUI Kit's charts do, in ui2's controlled style: an
+// Hover works the way GPUI Kit's charts do, in ui's controlled style: an
 // invisible band over each category reports `pointer:enter` and
 // `pointer:leave`, the application turns those into a hovered index with
 // plot_hover_from_event and builds the chart with it, and the chart draws its

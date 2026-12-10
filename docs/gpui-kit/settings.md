@@ -35,36 +35,36 @@ that is itself a setting. `core/component_settings_test.v` covers the logic.
   a field's text was cleaned up.
 - **Live values through readers.** core/ cannot read a field, so the decoder
   takes the backend's readers and calls them only for the field or slider the
-  action came from: `ui2.SettingsInput{ text: ui2.text, number:
-  ui2.slider_value }`. (Calling `ui2.text` on an arbitrary action id is not
+  action came from: `ui.SettingsInput{ text: ui.text, number:
+  ui.slider_value }`. (Calling `ui.text` on an arbitrary action id is not
   safe on AppKit: most ids name views without text.)
 - **Rejection.** The decoders reject actions that belong to something else,
   are malformed or forged, name a page the search hides, a group row that is
   not shown, an item the selected page does not show, a disabled item, or
   change nothing.
 - **Keys.** Components cannot capture keys: call `settings_key(config,
-  ui2.focused_id(), event)` from `on_key_event` and `consume_key()` when it
+  ui.focused_id(), event)` from `on_key_event` and `consume_key()` when it
   returns a step. It drives the open dropdown menu (arrows, Home/End, Return,
   Escape), steps a focused number field with Up and Down, and clears the search
   with Escape. Focusing the search (Cmd+F, say) is the application's:
-  `ui2.focus(ui2.settings_search_field_id(id))`.
+  `ui.focus(ui.settings_search_field_id(id))`.
 - `size` is a `ComponentSize`, colors come from `ComponentTheme`.
 
 ## Usage
 
 ```v
-fn pages() []ui2.SettingPage {
+fn pages() []ui.SettingPage {
 	return [
-		ui2.SettingPage{
+		ui.SettingPage{
 			id:           'general'
 			title:        'General'
 			icon:         'gearshape'
 			default_open: true
 			groups:       [
-				ui2.SettingGroup{
+				ui.SettingGroup{
 					title: 'Appearance'
 					items: [
-						ui2.SettingItem{
+						ui.SettingItem{
 							key:           'dark'
 							title:         'Dark mode'
 							description:   'Switch between light and dark themes.'
@@ -72,19 +72,19 @@ fn pages() []ui2.SettingPage {
 						},
 					]
 				},
-				ui2.SettingGroup{
+				ui.SettingGroup{
 					title:  'Font'
 					footer: 'Applies to new windows.'
 					items:  [
-						ui2.SettingItem{
+						ui.SettingItem{
 							key:           'font'
 							title:         'Font family'
 							kind:          .dropdown
-							options:       [ui2.SettingOption{ value: 'Arial' },
-								ui2.SettingOption{ value: 'Helvetica' }]
+							options:       [ui.SettingOption{ value: 'Arial' },
+								ui.SettingOption{ value: 'Helvetica' }]
 							default_value: 'Arial'
 						},
-						ui2.SettingItem{
+						ui.SettingItem{
 							key:           'size'
 							title:         'Font size'
 							kind:          .number
@@ -99,39 +99,39 @@ fn pages() []ui2.SettingPage {
 	]
 }
 
-fn config(m &Model) ui2.SettingsConfig {
-	return ui2.SettingsConfig{
+fn config(m &Model) ui.SettingsConfig {
+	return ui.SettingsConfig{
 		id:            'prefs'
-		frame:         ui2.rect(0, 0, ui2.bounds().width, ui2.bounds().height)
+		frame:         ui.rect(0, 0, ui.bounds().width, ui.bounds().height)
 		pages:         pages()
 		values:        m.values
 		state:         m.state
 		group_variant: .outline
-		theme:         ui2.component_theme(ui2.setting_bool(m.values, 'dark'))
+		theme:         ui.component_theme(ui.setting_bool(m.values, 'dark'))
 	}
 }
 
-// main: m.values = ui2.settings_defaults(pages())
-//       m.state = ui2.settings_initial_state(pages())
-// build: ui2.settings(config(m))!
+// main: m.values = ui.settings_defaults(pages())
+//       m.state = ui.settings_initial_state(pages())
+// build: ui.settings(config(m))!
 
 fn on_event(event string) {
-	live := ui2.SettingsInput{
-		text:   ui2.text
-		number: ui2.slider_value
+	live := ui.SettingsInput{
+		text:   ui.text
+		number: ui.slider_value
 	}
-	step := ui2.settings_update(config(m), event, live) or { return }
+	step := ui.settings_update(config(m), event, live) or { return }
 	m.state = step.state
 	step.apply(mut m.values)
-	ui2.refresh()
+	ui.refresh()
 	if step.scroll {
-		ui2.scroll_to_offset(step.scroll_id, step.scroll_to)
+		ui.scroll_to_offset(step.scroll_id, step.scroll_to)
 	}
 	if step.focus.len > 0 {
-		ui2.focus(step.focus)
+		ui.focus(step.focus)
 	}
-	if step.sync_id.len > 0 && ui2.text(step.sync_id) != step.sync_text {
-		ui2.set_text(step.sync_id, step.sync_text)
+	if step.sync_id.len > 0 && ui.text(step.sync_id) != step.sync_text {
+		ui.set_text(step.sync_id, step.sync_text)
 	}
 }
 ```
@@ -202,8 +202,8 @@ in a frame `options.width` by `options.height`, with `options.disabled`,
 
 | Kind | Control | Value |
 | --- | --- | --- |
-| `.switch` | A switch drawn by ui2 in the theme's colors | bool |
-| `.checkbox` | A checkbox drawn by ui2 | bool |
+| `.switch` | A switch drawn by ui in the theme's colors | bool |
+| `.checkbox` | A checkbox drawn by ui | bool |
 | `.dropdown` | `dropdown_button` (outline) opening a `dropdown_menu` with the current option checked | string |
 | `.input` | A native text field | string |
 | `.number` | `number_input` from the input components | f64 |
@@ -255,7 +255,7 @@ empty search result is a `status`.
 
 ## GPUI Kit features
 
-| GPUI Kit | ui2 |
+| GPUI Kit | ui |
 | --- | --- |
 | `Settings`, `SettingPage`, `SettingGroup`, `SettingItem` | `SettingsConfig`, `SettingPage`, `SettingGroup`, `SettingItem` |
 | Search by title, description and keywords | Implemented; every word of the query must match somewhere (upstream matches the whole query as one substring, which is the one-word case) |
@@ -266,7 +266,7 @@ empty search result is a `status`.
 | Groups: title, description, single item, untitled, footer outside the surface | Implemented; the footer is text (upstream takes an element, documenting that text is enough) |
 | `with_group_variant`, `SettingGroup::variant` (Normal, Outline, Fill) | `group_variant`, `variant` |
 | Items: description, keywords, disabled, horizontal and vertical layout | Implemented |
-| Markdown description | Shown as plain text with emphasis, code spans and links reduced to their text (`settings_plain_text`); ui2 has no Markdown renderer yet. Bold, italic and links are not styled. |
+| Markdown description | Shown as plain text with emphasis, code spans and links reduced to their text (`settings_plain_text`); ui has no Markdown renderer yet. Bold, italic and links are not styled. |
 | `SettingField::switch`, `checkbox`, `input`, `dropdown`, `number_input` | `.switch`, `.checkbox`, `.input`, `.dropdown`, `.number` |
 | `scrollable_dropdown` | Every dropdown menu scrolls once it is taller than the page |
 | `NumberFieldOptions { min, max, step }` | `min`, `max`, `step`, plus `precision` |
@@ -278,7 +278,7 @@ empty search result is a `status`.
 | Sizes | `size`: small, medium, large (no extra small) |
 | Slider and button fields | Added as `.slider` and `.button`; upstream builds them with `render` |
 | Resizable sidebar (`sidebar_width`, `sidebar_size_range`) | `nav_width` only. Omitted: dragging the divider would need the resizable component, which is ported separately. |
-| `sidebar_style`, `header_style`, `Styled` refinements | Omitted: ui2 has no style refinement; colors come from the theme. |
+| `sidebar_style`, `header_style`, `Styled` refinements | Omitted: ui has no style refinement; colors come from the theme. |
 | Scroll bounce and virtualised page list | Omitted: the backend's own scroll is used, and settings pages are short. |
 | Highlighting the matched text | Omitted: labels cannot style part of their text. The navigation shows how many settings match on each page instead. |
 | Localised strings (`t!`) | Plain config fields: `search_placeholder`, `empty_title`, `empty_description`, `reset_all_text`. |
@@ -294,7 +294,7 @@ empty search result is a `status`.
 
 ```sh
 v test core/component_settings_test.v
-v -d ui2_custom_rendering test core/component_settings_test.v
+v -d ui_custom_rendering test core/component_settings_test.v
 v run examples/gpui_settings/main.v
-v -d ui2_custom_rendering run examples/gpui_settings/main.v
+v -d ui_custom_rendering run examples/gpui_settings/main.v
 ```

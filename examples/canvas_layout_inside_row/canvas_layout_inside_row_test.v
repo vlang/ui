@@ -1,9 +1,9 @@
 module main
 
 import os
-import ui2
+import ui
 
-fn find_inside_row_element(element ui2.Element, id string) ?ui2.Element {
+fn find_inside_row_element(element ui.Element, id string) ?ui.Element {
 	if element.id == id {
 		return element
 	}
@@ -73,9 +73,9 @@ fn test_inside_row_rotation_cycles_through_four_quarters() {
 fn test_inside_row_vml_builds_two_panes_and_a_draggable_image() {
 	mut app := inside_row_demo()
 	app.rotate()
-	frame := ui2.rect(0, 0, inside_row_width, inside_row_height)
-	root := ui2.element_from_vml_model(inside_row_vml_source, app, frame) or { panic(err) }
-	ui2.validate_element_tree(root) or { panic(err) }
+	frame := ui.rect(0, 0, inside_row_width, inside_row_height)
+	root := ui.element_from_vml_model(inside_row_vml_source, app, frame) or { panic(err) }
+	ui.validate_element_tree(root) or { panic(err) }
 	tray := find_inside_row_element(root, 'tray') or { panic('missing tray') }
 	canvas := find_inside_row_element(root, 'canvas') or { panic('missing canvas') }
 	assert tray.frame.x == tray_x
@@ -86,6 +86,6 @@ fn test_inside_row_vml_builds_two_panes_and_a_draggable_image() {
 	assert logo.draggable && logo.action_id == 'logo'
 	assert logo.rotation == 90
 	assert logo.tooltip == 'Drag me across the divider'
-	assert logo.cursor == ui2.cursor_pointing_hand
+	assert logo.cursor == ui.cursor_pointing_hand
 	assert os.exists(logo.image_path)
 }

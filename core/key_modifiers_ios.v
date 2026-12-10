@@ -1,4 +1,4 @@
-module ui2
+module ui
 
 // A touch screen holds no modifier keys; a hardware keyboard's are not tracked.
 fn native_key_modifiers() KeyModifiers {

@@ -1,6 +1,6 @@
 module main
 
-import ui2
+import ui
 
 const menu_window_width = 680
 const menu_window_height = 360
@@ -37,7 +37,7 @@ pub fn (mut app ResizableMenuDemo) add_user() {
 }
 
 fn main() {
-	ui2.run_vml[ResizableMenuDemo](
+	ui.run_vml[ResizableMenuDemo](
 		source: menu_window_vml_source
 		model:  ResizableMenuDemo{}
 		title:  'Resizable Menu Window'
