@@ -2,9 +2,10 @@ module ui
 
 import math
 
-// Pure validation helpers for forms. They check text values against rules
-// and return messages, which an application stores and passes back as each
-// field's `error`. Nothing here keeps state or reads controls.
+// Validation helpers for forms. Rules check text values and return messages,
+// and FormValidationState tracks per-field edit/commit visibility so an
+// application can pass the shown messages into each field's `error`. Nothing
+// here keeps global state or reads controls.
 
 pub enum FormCheck {
 	required     // Not empty or blank.
@@ -40,12 +41,14 @@ pub fn (rule FormRule) with_message(message string) FormRule {
 	}
 }
 
+// form_required rejects an empty or blank value.
 pub fn form_required() FormRule {
 	return FormRule{
 		check: .required
 	}
 }
 
+// form_min_length requires at least length characters.
 pub fn form_min_length(length int) FormRule {
 	return FormRule{
 		check:  .min_length
@@ -53,6 +56,7 @@ pub fn form_min_length(length int) FormRule {
 	}
 }
 
+// form_max_length allows at most length characters.
 pub fn form_max_length(length int) FormRule {
 	return FormRule{
 		check:  .max_length
@@ -60,18 +64,21 @@ pub fn form_max_length(length int) FormRule {
 	}
 }
 
+// form_email requires something shaped like an email address.
 pub fn form_email() FormRule {
 	return FormRule{
 		check: .email
 	}
 }
 
+// form_digits allows only the digits 0 to 9.
 pub fn form_digits() FormRule {
 	return FormRule{
 		check: .digits
 	}
 }
 
+// form_alphanumeric allows only ASCII letters and digits.
 pub fn form_alphanumeric() FormRule {
 	return FormRule{
 		check: .alphanumeric
@@ -87,6 +94,7 @@ pub fn form_number(min ?f64, max ?f64) FormRule {
 	}
 }
 
+// form_pattern requires a match for pattern; see form_pattern_matches.
 pub fn form_pattern(pattern string) FormRule {
 	return FormRule{
 		check:   .pattern
@@ -346,4 +354,113 @@ fn form_pattern_alternative(chars []rune, pattern []rune) bool {
 		p++
 	}
 	return i == chars.len
+}
+
+// FormValidationPhase tells live keystrokes apart from committed values so
+// forms can clear errors as soon as a field becomes valid without showing new
+// ones mid-edit.
+pub enum FormValidationPhase {
+	commit // Value accepted (Return, leaving a changed field, or form submit).
+	edit   // Buffer changed while typing.
+}
+
+// FormValidationState tracks which fields currently reveal their validation
+// error. Keep one per form, feed edits and commits into it, and pass the
+// resulting messages into FormField.error. Read-only methods take a reference
+// because the map makes the state non-Copy, so a by-value receiver would move
+// it out of the caller in ownership programs.
+pub struct FormValidationState {
+mut:
+	shown map[string]bool
+}
+
+// is_shown reports whether field currently reveals its validation message.
+pub fn (s &FormValidationState) is_shown(field string) bool {
+	return field != '' && (s.shown[field] or { false })
+}
+
+// shown_error returns message when field currently reveals its error, or ''.
+pub fn (s &FormValidationState) shown_error(field string, message string) string {
+	return if message != '' && s.is_shown(field) { message } else { '' }
+}
+
+// visible_errors filters raw down to non-empty messages whose fields are
+// currently revealed, without mutating validation state.
+pub fn (s &FormValidationState) visible_errors(raw map[string]string) map[string]string {
+	mut out := map[string]string{}
+	if s.shown.len == 0 {
+		return out
+	}
+	for field, message in raw {
+		if message != '' && s.is_shown(field) {
+			out[field] = message
+		}
+	}
+	return out
+}
+
+// record_error updates field's visibility for phase and returns the message to
+// show ('' when valid or still hidden). A commit reveals a non-empty message;
+// an edit keeps an already-shown field visible while invalid, clears it as
+// soon as message is empty, and never reveals an unshown field.
+pub fn (mut s FormValidationState) record_error(field string, message string, phase FormValidationPhase) string {
+	if field == '' {
+		return ''
+	}
+	was := s.shown[field] or { false }
+	if message != '' && (phase == .commit || was) {
+		s.shown[field] = true
+		return message
+	}
+	s.shown.delete(field)
+	return ''
+}
+
+// check_field evaluates item's rules, records its timing for phase, and
+// returns the message to show.
+pub fn (mut s FormValidationState) check_field(item FormValue, phase FormValidationPhase) string {
+	if item.field == '' {
+		return ''
+	}
+	return s.record_error(item.field, form_check(item.value, item.label, item.rules), phase)
+}
+
+// record_errors updates timing for each non-empty field in fields using
+// raw[field] (or '' when absent) and returns the visible errors among fields.
+pub fn (mut s FormValidationState) record_errors(fields []string, raw map[string]string, phase FormValidationPhase) map[string]string {
+	mut out := map[string]string{}
+	for field in fields {
+		if field == '' {
+			continue
+		}
+		shown := s.record_error(field, raw[field] or { '' }, phase)
+		if shown != '' {
+			out[field] = shown
+		}
+	}
+	return out
+}
+
+// validate checks every item through form_validate, updates timing for each
+// unique non-empty field at phase, and returns the visible errors for values.
+pub fn (mut s FormValidationState) validate(values []FormValue, phase FormValidationPhase) map[string]string {
+	raw := form_validate(values)
+	mut fields := []string{cap: values.len}
+	for item in values {
+		fields << item.field
+	}
+	return s.record_errors(fields, raw, phase)
+}
+
+// clear hides any shown error for field without touching other fields.
+pub fn (mut s FormValidationState) clear(field string) {
+	if field == '' {
+		return
+	}
+	s.shown.delete(field)
+}
+
+// reset clears revealed error state for every field in the form.
+pub fn (mut s FormValidationState) reset() {
+	s.shown.clear()
 }
