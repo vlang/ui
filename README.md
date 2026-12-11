@@ -1071,8 +1071,14 @@ renderer shortens the line itself. Text fields and text areas are the
 exception, since they place the caret by measuring the whole string.
 
 `TextEditor` positions are Unicode rune offsets. Native text-area selection APIs
-use UTF-16 code-unit offsets. This is intentional; grapheme-cluster editing is
-outside the portable editor's current contract.
+use UTF-16 code-unit offsets. This is intentional. `move_caret`, `backspace`,
+and `delete_forward` step over and delete whole Unicode 18.0.0 extended grapheme
+clusters (UAX #29), so they never split an accent, emoji sequence, flag, CRLF,
+or Indic conjunct; Backspace and Delete first widen a selection whose end lies
+inside a cluster. Word moves, Up, Down, and mouse clicks still place the caret
+by rune, so it can rest inside a cluster, where typing inserts at that rune.
+`grapheme_boundaries`, `prev_grapheme_rune`, and `next_grapheme_rune` expose the
+same segmentation.
 
 Read-only text that an application paints itself (a transcript on a canvas,
 say) can use `TextRangeSelection` for mouse selection. Register the lines you
