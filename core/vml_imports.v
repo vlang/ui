@@ -1,6 +1,107 @@
 module ui
 
+import encoding.utf8
 import os
+
+const vml_max_file_bytes = 4 * 1024 * 1024
+const vml_max_import_depth = 64
+const vml_max_expanded_nodes = 100_000
+
+struct VmlImportLimits {
+	max_file_bytes     int = vml_max_file_bytes
+	max_import_depth   int = vml_max_import_depth
+	max_expanded_nodes int = vml_max_expanded_nodes
+}
+
+struct VmlExpandBudget {
+	max_nodes int
+mut:
+	nodes int
+}
+
+struct CachedVmlModule {
+	module_name   string
+	root          &VNode = unsafe { nil }
+	subtree_depth int
+}
+
+fn (mut b VmlExpandBudget) take() ! {
+	b.nodes++
+	if b.nodes > b.max_nodes {
+		return error('VML document expansion exceeded ${b.max_nodes} nodes')
+	}
+}
+
+$if !windows {
+	fn C.fstat(fd i32, buf &C.stat) i32
+}
+
+fn read_bounded_vml_fd(fd int, file_path string, max_bytes int, initial_cap int) !string {
+	mut out := []u8{cap: if initial_cap > 0 { initial_cap } else { 0 }}
+	for {
+		remaining := max_bytes - out.len
+		read_len := if remaining < 65535 { remaining + 1 } else { 65536 }
+		chunk, n := os.fd_read(fd, read_len)
+		if n < 0 {
+			return error('could not read VML file `${file_path}`')
+		}
+		if n == 0 {
+			break
+		}
+		out << chunk.bytes()
+		if out.len > max_bytes {
+			return error('VML file `${file_path}` exceeds ${max_bytes} byte limit')
+		}
+	}
+	return out.bytestr()
+}
+
+fn read_vml_regular_file(file_path string, max_bytes int) !string {
+	if max_bytes < 0 {
+		return error('VML file `${file_path}` exceeds ${max_bytes} byte limit')
+	}
+	$if !windows {
+		// O_NONBLOCK keeps the open from waiting on a FIFO with no writer;
+		// child processes must not inherit the descriptor, and a terminal
+		// must not become the controlling terminal before fstat refuses it.
+		flags := C.O_RDONLY | C.O_NONBLOCK | C.O_CLOEXEC | C.O_NOCTTY
+		fd := C.open(&char(file_path.str), flags, 0)
+		if fd < 0 {
+			return error('could not read VML file `${file_path}`: ${os.posix_get_error_msg(C.errno)}')
+		}
+		defer {
+			os.fd_close(fd)
+		}
+		mut st := C.stat{}
+		if unsafe { C.fstat(fd, &st) } != 0 {
+			return error('could not read VML file `${file_path}`: ${os.posix_get_error_msg(C.errno)}')
+		}
+		if (u32(st.st_mode) & u32(C.S_IFMT)) != u32(C.S_IFREG) {
+			return error('VML file `${file_path}` is not a regular file')
+		}
+		if st.st_size < 0 || u64(st.st_size) > u64(max_bytes) {
+			return error('VML file `${file_path}` exceeds ${max_bytes} byte limit')
+		}
+		return read_bounded_vml_fd(fd, file_path, max_bytes, int(st.st_size))
+	} $else {
+		meta := os.stat(file_path) or {
+			return error('could not read VML file `${file_path}`: ${err}')
+		}
+		if meta.get_filetype() != .regular {
+			return error('VML file `${file_path}` is not a regular file')
+		}
+		if meta.size > u64(max_bytes) {
+			return error('VML file `${file_path}` exceeds ${max_bytes} byte limit')
+		}
+		mut file := os.open_file(file_path, 'rb') or {
+			return error('could not read VML file `${file_path}`: ${err}')
+		}
+		defer {
+			file.close()
+		}
+		return read_bounded_vml_fd(file.fd, file_path, max_bytes, int(meta.size))
+	}
+}
 
 // VmlDocument is the parsed file-level wrapper around a VML root. File-backed
 // documents may declare one module name and import sibling modules before the
@@ -21,7 +122,7 @@ fn (mut p Parser) parse_document() !VmlDocument {
 		directive := p.eat(.ident)!
 		name := p.eat(.ident)!
 		if directive.val == 'module' {
-			if module_name.len > 0 {
+			if module_name != '' {
 				return error('duplicate module declaration at line ${directive.line}')
 			}
 			module_name = name.val
@@ -46,21 +147,43 @@ fn (mut p Parser) parse_document() !VmlDocument {
 // names, so `import PrimaryScreen` loads `primary_screen.vml`. A module file
 // must start with the matching `module PrimaryScreen` declaration.
 pub fn parse_vml_file(path string) !&VNode {
+	return parse_vml_file_with_limits(path, VmlImportLimits{})
+}
+
+fn parse_vml_file_with_limits(path string, limits VmlImportLimits) !&VNode {
 	mut stack := []string{}
-	mut node := parse_vml_file_with_stack(path, '', mut stack)!
+	mut budget := VmlExpandBudget{
+		max_nodes: limits.max_expanded_nodes
+	}
+	mut cache := map[string]CachedVmlModule{}
+	mut node, _ := parse_vml_file_with_stack(path, '', mut stack, limits, mut budget, mut
+		cache)!
 	assign_vml_paths(mut node, '0')
 	return node
 }
 
-fn parse_vml_file_with_stack(path string, expected_module string, mut stack []string) !&VNode {
+fn parse_vml_file_with_stack(path string, expected_module string, mut stack []string, limits VmlImportLimits, mut budget VmlExpandBudget, mut cache map[string]CachedVmlModule) !(&VNode, int) {
 	file_path := os.abs_path(path)
 	if file_path in stack {
 		mut cycle := stack.clone()
 		cycle << file_path
 		return error('cyclic VML import: ${cycle.join(' -> ')}')
 	}
-	source := os.read_file(file_path) or {
-		return error('could not read VML file `${file_path}`: ${err}')
+	if stack.len >= limits.max_import_depth {
+		return error('VML import depth exceeded (${limits.max_import_depth}) at `${file_path}`')
+	}
+	if cached := cache[file_path] {
+		if stack.len + cached.subtree_depth > limits.max_import_depth {
+			return error('VML import depth exceeded (${limits.max_import_depth}) at `${file_path}`')
+		}
+		if expected_module != '' && cached.module_name != expected_module {
+			return error('VML import `${expected_module}` requires `${file_path}` to declare `module ${expected_module}`')
+		}
+		return cached.root, cached.subtree_depth
+	}
+	source := read_vml_regular_file(file_path, limits.max_file_bytes)!
+	if !utf8.validate_str(source) {
+		return error('VML file `${file_path}` is not valid UTF-8')
 	}
 	tokens := tokenize(source) or {
 		return error('could not parse VML file `${file_path}`: ${err}')
@@ -71,22 +194,39 @@ fn parse_vml_file_with_stack(path string, expected_module string, mut stack []st
 	document := parser.parse_document() or {
 		return error('could not parse VML file `${file_path}`: ${err}')
 	}
-	if expected_module.len > 0 && document.module_name != expected_module {
+	if expected_module != '' && document.module_name != expected_module {
 		return error('VML import `${expected_module}` requires `${file_path}` to declare `module ${expected_module}`')
 	}
 	mut next_stack := stack.clone()
 	next_stack << file_path
 	mut components := map[string]&VNode{}
+	mut max_child_depth := 0
 	for import_name in document.imports {
 		import_path := vml_import_path(os.dir(file_path), import_name)!
-		components[import_name] = parse_vml_file_with_stack(import_path, import_name, mut next_stack)!
+		component, child_depth := parse_vml_file_with_stack(import_path, import_name, mut
+			next_stack, limits, mut budget, mut cache)!
+		components[import_name] = component
+		if child_depth > max_child_depth {
+			max_child_depth = child_depth
+		}
 	}
 	mut root := document.root
-	expand_vml_imports(mut root, components)!
-	return root
+	budget.take()!
+	expand_vml_imports(mut root, components, mut budget)!
+	subtree_depth := max_child_depth + 1
+	cache[file_path] = CachedVmlModule{
+		module_name:   document.module_name
+		root:          root
+		subtree_depth: subtree_depth
+	}
+	return root, subtree_depth
 }
 
 fn vml_import_path(directory string, module_name string) !string {
+	if module_name == '' || module_name.contains('/') || module_name.contains('\\')
+		|| module_name.split('.').any(it.len == 0) {
+		return error('invalid VML import name `${module_name}`')
+	}
 	mut candidates := [os.join_path(directory, '${module_name}.vml')]
 	snake_name := vml_module_file_name(module_name)
 	if snake_name != module_name {
@@ -118,39 +258,53 @@ fn vml_module_file_name(module_name string) string {
 	return out
 }
 
-fn expand_vml_imports(mut node VNode, components map[string]&VNode) ! {
+fn expand_vml_imports(mut node VNode, components map[string]&VNode, mut budget VmlExpandBudget) ! {
 	mut children := []&VNode{cap: node.children.len}
 	for child in node.children {
-		if component := components[child.tag] {
-			mut replacement := clone_vml_import_node(component)
-			for key, value in child.props {
-				replacement.props[key] = value
-				if expression := child.expressions[key] {
-					replacement.expressions[key] = expression
-				}
-			}
-			if child.id.len > 0 {
-				replacement.id = child.id
-			}
-			for passed_child in child.children {
-				replacement.children << clone_vml_import_node(passed_child)
-			}
-			expand_vml_imports(mut replacement, components)!
-			children << replacement
-		} else {
-			mut expanded := clone_vml_import_node(child)
-			expand_vml_imports(mut expanded, components)!
-			children << expanded
-		}
+		children << expand_vml_child(child, components, mut budget)!
 	}
 	node.children = children
 }
 
-fn clone_vml_import_node(node &VNode) &VNode {
+fn expand_vml_child(child &VNode, components map[string]&VNode, mut budget VmlExpandBudget) !&VNode {
+	if component := components[child.tag] {
+		// Imported component bodies are already expanded in their own lexical
+		// scope; only caller-supplied children expand in the caller's scope.
+		mut replacement := clone_vml_import_node(component, mut budget)!
+		for key, value in child.props {
+			replacement.props[key] = value
+			if expression := child.expressions[key] {
+				replacement.expressions[key] = expression
+			}
+		}
+		if child.id.len > 0 {
+			replacement.id = child.id
+		}
+		for passed_child in child.children {
+			replacement.children << expand_vml_child(passed_child, components, mut budget)!
+		}
+		return replacement
+	}
+	budget.take()!
+	mut children := []&VNode{cap: child.children.len}
+	for grandchild in child.children {
+		children << expand_vml_child(grandchild, components, mut budget)!
+	}
+	return copy_vml_node(child, children)
+}
+
+fn clone_vml_import_node(node &VNode, mut budget VmlExpandBudget) !&VNode {
+	budget.take()!
 	mut children := []&VNode{cap: node.children.len}
 	for child in node.children {
-		children << clone_vml_import_node(child)
+		children << clone_vml_import_node(child, mut budget)!
 	}
+	return copy_vml_node(node, children)
+}
+
+// copy_vml_node gives every expanded instance its own maps, so caller props
+// applied to one instance never leak into the shared component template.
+fn copy_vml_node(node &VNode, children []&VNode) &VNode {
 	return &VNode{
 		tag:            node.tag
 		id:             node.id
