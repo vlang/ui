@@ -562,6 +562,8 @@ fill opacity and gradients with `AlphaBlend` and `GradientFill`, but not a
 gradient's per-stop opacity, and it draws no shadows: Win32 child windows cannot
 paint outside themselves. Screenshots taken with `UI_SCREENSHOT_PATH` on AppKit
 do not show CoreAnimation shadows, which `cacheDisplayInRect:` does not render.
+Set `UI_SCREENSHOT_DELAY` to a number of seconds to capture that long after
+launch instead of on the first frame, for content that loads asynchronously.
 
 ## Styling
 
