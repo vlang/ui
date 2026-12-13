@@ -931,3 +931,29 @@ fn test_scrollbar_geometry_visibility_and_drag() {
 		assert false, 'NaN offset accepted'
 	}
 }
+
+fn test_textarea_editor_keeps_its_identity_when_the_placeholder_goes() ! {
+	config := TextareaConfig{
+		id:          'note'
+		frame:       rect(0, 0, 200, 0)
+		placeholder: 'Write something'
+	}
+	empty := textarea(config)!
+	typed := textarea(TextareaConfig{
+		...config
+		text: 'a'
+	})!
+	assert textarea_editor_child_key(empty) == textarea_editor_child_key(typed)
+}
+
+// textarea_editor_child_key is how the renderer matches the text area inside
+// a textarea's box from one build to the next.
+fn textarea_editor_child_key(t Element) string {
+	box := t.children[0]
+	for i, child in box.children {
+		if child.kind == .text_area {
+			return reconciliation_child_key(box.id, i, child)
+		}
+	}
+	return ''
+}
