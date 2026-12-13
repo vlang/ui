@@ -3,6 +3,12 @@ module ui
 import math
 import time
 
+// These tests check animation timelines, so they run with full motion
+// whatever the reduce-motion setting of the machine is.
+fn testsuite_begin() {
+	set_reduced_motion_policy(.allow)
+}
+
 // ── Helpers ───────────────────────────────────────────────────────
 
 // special_chart_test_hover_at is the innermost hover action at (x, y), given in

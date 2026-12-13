@@ -176,9 +176,15 @@ fn component_parse_index(digits string, limit int) ?int {
 
 // component_keep_animating starts definition on id unless an animation is
 // already running there, so a component can ask for its looping animation on
-// every build without restarting it from the beginning.
+// every build without restarting it from the beginning. Under reduced motion a
+// loop ends on its first frame, and it is started again only for a changed
+// definition.
 pub fn component_keep_animating(id string, definition Animation) {
-	if id.len == 0 || animation_info(id).status == .running {
+	if id == '' {
+		return
+	}
+	status := animation_info(id).status
+	if status == .running || (effective_reduced_motion() && animation_reduced_loop_done(id, definition)) {
 		return
 	}
 	definition.start(id)

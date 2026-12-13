@@ -46,8 +46,9 @@ implementation of the documented behavior; no upstream code was adapted.
   `focused` fields draw the focus ring.
 - Animations are opt-in: call `accordion_animate(before, after)` or
   `carousel_animate(before, after)` with the config the component was built
-  with and the one it is about to be rebuilt with, before the rebuild. Not
-  calling them is how an application honours a reduced-motion preference.
+  with and the one it is about to be rebuilt with, before the rebuild. The
+  animation runtime follows `system_reduced_motion()` by default (overridable
+  via `set_reduced_motion_policy`), and applications may also skip calling them.
 - A ui view does not clip its children, so content that slides or unrolls sits
   in a `scroll` whose content fits it: a scroll always clips to its frame, and
   one with nothing to scroll hands the wheel to the pane around it.
@@ -255,7 +256,7 @@ pages, extent, step}`, `carousel_current`, `carousel_max_index`,
 | Pointer drag that settles on the nearest position | `draggable`, `drag_offset`, `carousel_drag_event` (follows the pointer, resists past the ends, moves as many positions as the drag covered) | Implemented; `carousel_index_after_swipe` remains |
 | Wheel and trackpad scrolling (a notch moves one item; an edge gesture scrolls the parent) | — | Omitted: views do not receive wheel events in ui |
 | Animated movement between positions | `carousel_animate` | Implemented (ease-out slide of the track) |
-| Reduced motion | the application does not call `carousel_animate` | Application's choice |
+| Reduced motion | runtime follows `system_reduced_motion()` (or skip `carousel_animate`) | Implemented via reduced-motion policy |
 | Accessibility: labelled region, item position | Root `group` labelled `accessibility_label`, valued "Slide n of N"; each slide labelled "Slide n of N" unless the application labelled it | Implemented (`group`, as AppKit has no `region` mapping) |
 | Autoplay | `after` + `carousel_autoplay_index`, pause on hover with `with_hover` | Not upstream; documented pattern |
 | `Styled`/`track_style` refinements | `box`, `gap`, `per_view` | Omitted: ui components take a theme, not style refinements |

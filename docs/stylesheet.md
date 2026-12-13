@@ -337,6 +337,7 @@ its children still cascade.
 @media (platform: windows), (platform: macos) { ... }
 @media not (pointer: coarse) { ... }
 @media (prefers-color-scheme: dark) { ... }
+@media (prefers-reduced-motion: reduce) { ... }
 @media (min-resolution: 1.5dppx) { ... }
 @media screen and (max-width: 600px) { ... }
 ```
@@ -347,6 +348,7 @@ its children still cascade.
 | `platform`             | `windows`, `macos`, `linux`, `ios`, `android`, …    |
 | `pointer`              | `coarse` (mobile), `fine` (desktop)                 |
 | `prefers-color-scheme` | `dark`, `light` (same source as `dark {}`)          |
+| `prefers-reduced-motion` | `reduce`, `no-preference` (see Reduced motion)   |
 | `min-/max-width/height`| window size in px                                   |
 | `min-/max-resolution`  | device pixels, `Ndppx` or `Nx` (`1.5dppx`, `2x`)    |
 
@@ -699,6 +701,12 @@ Animation keywords are case-insensitive; keyframe names are case-sensitive.
 Changes to scoped keyframes, resolved variables, and implicit endpoint values
 update an existing animation without restarting its clock. When a name appears
 more than once, changes to the list preserve matching timelines from the end.
+
+### Reduced motion
+
+By default ui follows the reduce-motion setting that `system_reduced_motion()` reads: the accessibility setting on macOS and iOS, and "Show animations in Windows" on Windows. Linux and Android have no setting ui can read, so there it is on only when the environment sets `REDUCED_MOTION` to `1`, `true` or `yes`. While it is on, transitions, keyframes and `animation(...)` runs finish on their first frame as if they had reached the end (fill modes still apply and `animation(...)` still delivers its complete event), infinite ones stop, and paused keyframes stay where they are. Prefer `sequence(...).repeating()` over restarting opposite animations from `.complete`, since `.complete` fires immediately under reduced motion.
+
+`set_reduced_motion_policy(.allow)` keeps full motion, `.reduce_instant` always finishes at once, `.reduce_crossfade` does too except that retained opacity-only animations and opacity transitions crossfade linearly from their start pose to their final pose within 120 ms, and `.follow_system` restores the default. `effective_reduced_motion()` reports the result, and `(prefers-reduced-motion: reduce)` matches it.
 
 ### Non-goals (v1)
 

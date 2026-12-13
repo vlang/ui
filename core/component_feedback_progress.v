@@ -130,7 +130,8 @@ pub fn linear_progress(config LinearProgressConfig) !Element {
 	}
 	mut indicator := Element{}
 	if config.loading {
-		if config.reduce_motion {
+		// Reduced motion would end the loop on its first frame, which draws no bar.
+		if config.reduce_motion || effective_reduced_motion() {
 			feedback_clear_parts(config.id, 'loading')
 			indicator = with_classes(view('', rect(width * 0.325, 0, width * 0.35, thickness), indicator_box,
 				[]Element{}), 'linear-progress-indicator')
@@ -288,7 +289,7 @@ pub fn progress_circle(config ProgressCircleConfig) !Element {
 	full := !config.loading && percent >= 100
 	mut parts := feedback_ring_track(diameter, stroke, if full { color } else { track },
 		background)
-	if config.loading && !config.reduce_motion && diameter > 0 {
+	if config.loading && !config.reduce_motion && !effective_reduced_motion() && diameter > 0 {
 		signature := feedback_signature([diameter, stroke, period], []u32{})
 		parts << feedback_ring_loop(config.id, 'loading', signature, diameter, stroke, color,
 			period, .progress)
