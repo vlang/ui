@@ -120,7 +120,7 @@ mut:
 	node_label_boxed    map[string]bool
 	node_secure         map[string]bool
 	node_declared_text  map[string]string
-	node_content_sig    map[string]string
+	node_content_sig    map[string]TextAreaContent
 	node_tooltips       map[string]string
 	node_shortened      map[string]ShortenedText
 	label_line_heights  map[string]f64 // font name and size -> one laid-out line of ASCII
@@ -178,7 +178,7 @@ const runtime_state_singleton = &RuntimeState{
 	node_label_boxed: map[string]bool{}
 	node_secure: map[string]bool{}
 	node_declared_text: map[string]string{}
-	node_content_sig: map[string]string{}
+	node_content_sig: map[string]TextAreaContent{}
 	node_tooltips: map[string]string{}
 	node_shortened: map[string]ShortenedText{}
 	node_menu_sig: map[string]string{}
@@ -1225,7 +1225,7 @@ fn render_element(parent NativeView, source Element, key string, mut active map[
 		&& existing_secure != el.secure
 	declared_text_changed := key !in st.node_declared_text || (st.node_declared_text[key] or { '' }) != el.text
 	content_sig := text_area_content_signature(el)
-	content_changed := key !in st.node_content_sig || (st.node_content_sig[key] or { '' }) != content_sig
+	content_changed := key !in st.node_content_sig || (st.node_content_sig[key] or { TextAreaContent{} }) != content_sig
 	if native_is_nil(native) || existing_kind != el.kind || text_area_mode_changed
 		|| interactive_changed || secure_changed || label_boxed_changed {
 		old_native := native
@@ -1940,11 +1940,23 @@ fn native_is_first_responder(view NativeView) bool {
 	return macos.msg_id(st.window, 'firstResponder') == view
 }
 
-fn text_area_content_signature(el Element) string {
+// TextAreaContent is what a text area's styling was last rendered from.
+// Comparing it field by field is cheap; formatting it into a string, as was
+// done before, took ~100 ms per refresh for a syntax-coloured file with a
+// couple of thousand runs.
+struct TextAreaContent {
+	style TextStyle
+	runs  []TextRun
+}
+
+fn text_area_content_signature(el Element) TextAreaContent {
 	if el.kind != .text_area {
-		return ''
+		return TextAreaContent{}
 	}
-	return '${el.text_style}|${el.text_runs}'
+	return TextAreaContent{
+		style: el.text_style
+		runs:  el.text_runs
+	}
 }
 
 fn apply_common_native_state(native NativeView, el Element) {
