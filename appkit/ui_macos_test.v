@@ -577,3 +577,84 @@ fn test_macos_each_text_view_has_its_own_undo_history() {
 	macos.release(a)
 	macos.release(b)
 }
+
+fn test_macos_restyling_a_text_area_keeps_its_undo_history() {
+	ensure_runtime_classes()
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	mut st := state()
+	if voidptr(st.button_handler) == unsafe { nil } {
+		st.button_handler = native_new_object('UI2ButtonHandler')
+	}
+	el := Element{
+		kind:           .text_area
+		frame:          rect(0, 0, 200, 80)
+		text:           'abc'
+		disable_scroll: true
+		enabled:        true
+		text_runs:      [TextRun{
+			text: 'abc'
+		}]
+	}
+	tv := native_new_text_view(macos.rect(0, 0, 200, 80), el)
+	um := macos.msg_id(tv, 'undoManager')
+	native_text_view_restore_selected_range(tv, 0, 0, false)
+	macos.msg_void1(tv, 'insertText:', macos.nsstring('x'))
+	assert macos.utf8_string(macos.msg_id(tv, 'string')) == 'xabc'
+	assert macos.msg_bool(um, 'canUndo')
+	// The app keeps the typed text and colours it again (a code editor's
+	// syntax colouring): the same text with new runs is not a replacement,
+	// so the typing stays undoable.
+	native_update_text_area(tv, Element{
+		...el
+		text:      'xabc'
+		text_runs: [TextRun{
+			text: 'x'
+		}, TextRun{
+			text:  'abc'
+			style: TextStyle{
+				color: 0xff0000
+			}
+		}]
+	}, true, true)
+	assert macos.utf8_string(macos.msg_id(tv, 'string')) == 'xabc'
+	assert macos.msg_bool(um, 'canUndo')
+	macos.msg_void(um, 'undo')
+	assert macos.utf8_string(macos.msg_id(tv, 'string')) == 'abc'
+	unregister_node('tv', tv, .text_area, true)
+	macos.release(tv)
+}
+
+fn test_macos_cmd_z_undoes_in_the_text_views_own_history() {
+	ensure_runtime_classes()
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	mut st := state()
+	if voidptr(st.button_handler) == unsafe { nil } {
+		st.button_handler = native_new_object('UI2ButtonHandler')
+	}
+	el := Element{
+		kind:           .text_area
+		frame:          rect(0, 0, 200, 80)
+		text:           'abc'
+		disable_scroll: true
+		enabled:        true
+	}
+	tv := native_new_text_view(macos.rect(0, 0, 200, 80), el)
+	macos.msg_void1(tv, 'insertText:', macos.nsstring('x'))
+	typed := macos.utf8_string(macos.msg_id(tv, 'string'))
+	assert typed.len == 4 && typed.contains('x')
+	assert native_text_view_undo(voidptr(tv), false)
+	assert macos.utf8_string(macos.msg_id(tv, 'string')) == 'abc'
+	assert native_text_view_undo(voidptr(tv), true)
+	assert macos.utf8_string(macos.msg_id(tv, 'string')) == typed
+	// Anything that is not a text view of ours is left to the window.
+	assert !native_text_view_undo(unsafe { nil }, false)
+	assert !native_text_view_undo(voidptr(st.button_handler), false)
+	unregister_node('tv', tv, .text_area, true)
+	macos.release(tv)
+}

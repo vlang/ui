@@ -3821,6 +3821,24 @@ fn ui2_text_view_undo_manager(_self voidptr, _cmd voidptr, tv voidptr) voidptr {
 	return um
 }
 
+// native_text_view_undo undoes (or redoes) the last change in a text view
+// that has its own undo manager. It returns false for any other view, so
+// the caller can send the action on as before.
+fn native_text_view_undo(view voidptr, redo bool) bool {
+	if view == unsafe { nil } {
+		return false
+	}
+	um := state().undo_managers[u64(view)] or { return false }
+	if redo {
+		if macos.msg_bool(macos.Id(um), 'canRedo') {
+			macos.msg_void(macos.Id(um), 'redo')
+		}
+	} else if macos.msg_bool(macos.Id(um), 'canUndo') {
+		macos.msg_void(macos.Id(um), 'undo')
+	}
+	return true
+}
+
 @[export: 'ui2_text_view_changed']
 fn ui2_text_view_changed(_self voidptr, _cmd voidptr, notification voidptr) {
 	st := state()
@@ -4148,6 +4166,19 @@ fn dispatch_pre_native_command_key(key string) bool {
 }
 
 fn handle_native_edit_key(key string) bool {
+	// A text view keeps its typing in an undo manager of its own (see
+	// ui2_text_view_undo_manager), but undo: sent up the responder chain is
+	// answered by the window, with the window's manager: Cmd+Z found
+	// nothing to undo. Undo in the focused text view's own manager.
+	if key in ['cmd+z', 'cmd+y', 'cmd+shift+z'] {
+		st := state()
+		if !native_is_nil(st.window) {
+			focused := macos.msg_id(st.window, 'firstResponder')
+			if native_text_view_undo(focused, key != 'cmd+z') {
+				return true
+			}
+		}
+	}
 	command := match key {
 		'cmd+a' { 0 }
 		'cmd+x' { 1 }
