@@ -2014,7 +2014,12 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 					handle_key_down(e.key_code, e.modifiers)
 					return
 				}
-				if !dispatch_key_event(e) {
+				if dispatch_key_event(e) {
+					// The application handled the key. Android delivers Back as
+					// Escape and sokol quits on it unless the event is consumed;
+					// consuming is a no-op on desktop.
+					sapp.consume_event()
+				} else {
 					handle_key_down(e.key_code, e.modifiers)
 				}
 			}
