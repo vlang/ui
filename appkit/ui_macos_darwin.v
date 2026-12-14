@@ -1680,6 +1680,7 @@ fn ui2_root_mouse_moved(self voidptr, _cmd voidptr, event voidptr) {
 	st.hover_root_point = native_event_point(st.root_view, event)
 	st.hover_inside = true
 	native_update_hover()
+	native_update_cursor(st.hover_window_point)
 }
 
 @[export: 'ui2_root_mouse_exited']
@@ -1722,6 +1723,62 @@ fn native_hovered_chain(window_point DarwinPoint) []string {
 		hit_view = NativeView(macos.msg_id(hit_view, 'superview'))
 	}
 	return inner_first.reverse()
+}
+
+// native_update_cursor sets the cursor from the topmost view under the
+// pointer: its own cursor, or the nearest enclosing one's; AppKit's own
+// for text that can be edited or selected; the arrow anywhere else. Cursor
+// rectangles alone are not enough: where views overlap, as a dialog over
+// an editor does, AppKit may pick the rectangle of a view underneath (the
+// editor's I-beam over the dialog's buttons), or a new one only once the
+// rectangles are rebuilt.
+fn native_update_cursor(window_point DarwinPoint) {
+	st := state()
+	if native_is_nil(st.root_view) {
+		return
+	}
+	superview := macos.msg_id(st.root_view, 'superview')
+	point := if objc_is_nil(superview) {
+		window_point
+	} else {
+		darwin_msg_point_point_id(superview, 'convertPoint:fromView:', window_point, objc_nil())
+	}
+	mut view := NativeView(C.ui2_macos_msg_id_point(st.root_view, macos.sel('hitTest:'), point.x,
+		point.y))
+	name := native_cursor_for_view(view)
+	if name.len > 0 {
+		macos.msg_void(native_cursor(name), 'set')
+	}
+}
+
+// native_cursor_for_view is the cursor for the pointer over `view`: the
+// cursor of the view or the nearest one enclosing it that names one, '' for
+// text that can be edited or selected (AppKit shows its I-beam), and the
+// arrow otherwise.
+fn native_cursor_for_view(start NativeView) string {
+	st := state()
+	text_view := macos.get_class('NSTextView')
+	text_field := macos.get_class('NSTextField')
+	mut view := start
+	for !native_is_nil(view) {
+		if name := st.cursor_ids[u64(voidptr(view))] {
+			if name.len > 0 {
+				return name
+			}
+		}
+		if darwin_msg_bool_id(view, 'isKindOfClass:', text_view) {
+			return ''
+		}
+		if darwin_msg_bool_id(view, 'isKindOfClass:', text_field)
+			&& (macos.msg_bool(view, 'isEditable') || macos.msg_bool(view, 'isSelectable')) {
+			return ''
+		}
+		if view == st.root_view {
+			break
+		}
+		view = NativeView(macos.msg_id(view, 'superview'))
+	}
+	return 'arrow'
 }
 
 fn native_update_hover() {
