@@ -256,6 +256,10 @@ pub:
 	copied_blocks       []int
 	clipboard           bool = true
 	accessibility_label string
+	// selectable makes the view report pointer down, drag and up under
+	// text_view_select_action(id), with the I-beam cursor, for an
+	// application that keeps a selection (component_textview_select.v).
+	selectable bool
 }
 
 // text_view_config_layout is the layout rich_text_view builds for config, so an
@@ -453,6 +457,9 @@ pub fn rich_text_view(config TextViewConfig) !Element {
 		...view(config.id, config.frame, box, children)
 		accessibility_role:  'group'
 		accessibility_label: config.accessibility_label
+		draggable:           config.selectable
+		action_id:           if config.selectable { text_view_select_action(config.id) } else { '' }
+		cursor:              if config.selectable { cursor_text } else { cursor_default }
 	})
 }
 

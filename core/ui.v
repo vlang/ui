@@ -576,6 +576,7 @@ pub const keyboard_default = 0
 pub const keyboard_decimal = 8
 pub const cursor_default = ''
 pub const cursor_pointing_hand = 'pointing_hand'
+pub const cursor_text = 'text' // the I-beam, over text that can be selected
 pub const cursor_resize_nwse = 'resize_nwse'
 pub const cursor_resize_nesw = 'resize_nesw'
 pub const cursor_resize_ew = 'resize_ew'

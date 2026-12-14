@@ -200,6 +200,7 @@ fn native_cursor(name string) macos.Id {
 	cursor_class := macos.get_class('NSCursor')
 	return match name {
 		'pointing_hand' { macos.msg_id(cursor_class, 'pointingHandCursor') }
+		'text' { macos.msg_id(cursor_class, 'IBeamCursor') }
 		'resize_nwse' { native_private_cursor('_windowResizeNorthWestSouthEastCursor', macos.msg_id(cursor_class, 'crosshairCursor')) }
 		'resize_nesw' { native_private_cursor('_windowResizeNorthEastSouthWestCursor', macos.msg_id(cursor_class, 'crosshairCursor')) }
 		'resize_ew' { macos.msg_id(cursor_class, 'resizeLeftRightCursor') }
