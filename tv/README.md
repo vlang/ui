@@ -46,8 +46,9 @@ See `examples/tv_home` for a 10-foot home screen built from these helpers.
 | Apple TV | no | no (tvOS) | yes |
 
 Android and Linux remotes arrive as `ui.KeyEvent`, so use `intent_from_key`.
-Web TVs deliver HTML key names to `intent_from_web_key`, and Roku apps can feed
-their `onKeyEvent` keys to `intent_from_roku_key`. Running the app itself on
+Web TVs deliver HTML key names to `intent_from_web_key`, and a V host or tool
+that speaks to Roku can feed its `onKeyEvent` keys to `intent_from_roku_key`.
+Running the app itself on
 those runtimes still needs a web shell, a BrightScript app or a tvOS target;
 this module only shares the 10-foot and key-normalization pieces.
 
