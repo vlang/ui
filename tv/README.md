@@ -31,6 +31,8 @@ ui.on_key_event(on_key)
 - `focus_ring` draws the highlight a remote-driven UI needs. Place it just
   before the focused element in the same parent.
 
+See `examples/tv_home` for a 10-foot home screen built from these helpers.
+
 ## Platforms
 
 `TvPlatform` and `support` describe how an app reaches each runtime:
