@@ -2564,6 +2564,12 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			.right { 'right' }
 			.down { 'down' }
 			.delete { 'forward_delete' }
+			.media_play_pause { 'media_play_pause' }
+			.media_stop { 'media_stop' }
+			.media_next { 'media_next' }
+			.media_previous { 'media_previous' }
+			.media_rewind { 'media_rewind' }
+			.media_fast_forward { 'media_fast_forward' }
 			else {
 				if code >= int(gg.KeyCode.f1) && code <= int(gg.KeyCode.f25) {
 					'f${code - int(gg.KeyCode.f1) + 1}'

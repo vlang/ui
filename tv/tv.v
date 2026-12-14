@@ -20,6 +20,12 @@ pub enum TvIntent {
 	activate
 	back
 	menu
+	play_pause
+	stop
+	next
+	previous
+	rewind
+	fast_forward
 }
 
 // intent_from_key maps a portable key event to a TV intent. A D-pad and a
@@ -34,6 +40,12 @@ pub fn intent_from_key(event ui.KeyEvent) ?TvIntent {
 		.enter, .kp_enter, .space { return .activate }
 		.escape, .backspace { return .back }
 		.menu { return .menu }
+		.media_play_pause { return .play_pause }
+		.media_stop { return .stop }
+		.media_next { return .next }
+		.media_previous { return .previous }
+		.media_rewind { return .rewind }
+		.media_fast_forward { return .fast_forward }
 		else { return none }
 	}
 }

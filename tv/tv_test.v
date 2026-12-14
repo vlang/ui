@@ -22,6 +22,12 @@ fn test_intent_from_key() {
 	assert intent(.escape) == .back
 	assert intent(.backspace) == .back
 	assert intent(.menu) == .menu
+	assert intent(.media_play_pause) == .play_pause
+	assert intent(.media_stop) == .stop
+	assert intent(.media_next) == .next
+	assert intent(.media_previous) == .previous
+	assert intent(.media_rewind) == .rewind
+	assert intent(.media_fast_forward) == .fast_forward
 	if _ := intent_from_key(key_event(.a)) {
 		assert false
 	}
