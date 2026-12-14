@@ -50,6 +50,78 @@ pub fn intent_from_key(event ui.KeyEvent) ?TvIntent {
 	}
 }
 
+// TvPlatform names a TV runtime an ui application can be deployed to.
+pub enum TvPlatform {
+	android_tv // Android TV and Google TV
+	fire_tv    // Amazon Fire TV, Android based
+	webos      // LG webOS web applications
+	tizen      // Samsung Tizen web applications
+	hbbtv      // HbbTV and other browser-based TV platforms
+	roku       // Roku, written in BrightScript
+	apple_tv   // Apple tvOS
+	linux_box  // Linux set-top boxes and desktop-composited TV shells
+}
+
+// PlatformSupport says how an application runs on a TV platform.
+pub struct PlatformSupport {
+pub:
+	runs_v      bool // V code executes on the device
+	web_runtime bool // the application is an HTML/JS web application
+	media_keys  bool // the remote has dedicated transport keys
+}
+
+// support returns what platform offers an application. A platform with
+// runs_v == false needs a different runtime for the application shell, even
+// when the rest of the application is written in V.
+pub fn support(platform TvPlatform) PlatformSupport {
+	return match platform {
+		.android_tv, .fire_tv { PlatformSupport{ runs_v: true, media_keys: true } }
+		.linux_box { PlatformSupport{ runs_v: true, media_keys: true } }
+		.webos, .tizen, .hbbtv { PlatformSupport{ web_runtime: true } }
+		.roku, .apple_tv { PlatformSupport{ media_keys: true } }
+	}
+}
+
+// intent_from_web_key maps an HTML `KeyboardEvent.key` value from webOS,
+// Tizen, HbbTV or another browser-based TV runtime to a TV intent.
+pub fn intent_from_web_key(key string) ?TvIntent {
+	match key.to_lower() {
+		'arrowup', 'up' { return .up }
+		'arrowdown', 'down' { return .down }
+		'arrowleft', 'left' { return .left }
+		'arrowright', 'right' { return .right }
+		'enter', ' ', 'spacebar' { return .activate }
+		'escape', 'backspace', 'goback' { return .back }
+		'mediaplaypause', 'play', 'pause' { return .play_pause }
+		'mediastop' { return .stop }
+		'mediatracknext' { return .next }
+		'mediatrackprevious' { return .previous }
+		'mediarewind' { return .rewind }
+		'mediafastforward' { return .fast_forward }
+		else { return none }
+	}
+}
+
+// intent_from_roku_key maps a BrightScript `onKeyEvent` key from a Roku
+// application to a TV intent.
+pub fn intent_from_roku_key(key string) ?TvIntent {
+	match key.to_lower() {
+		'up' { return .up }
+		'down' { return .down }
+		'left' { return .left }
+		'right' { return .right }
+		'ok', 'select' { return .activate }
+		'back' { return .back }
+		'play', 'pause' { return .play_pause }
+		'stop' { return .stop }
+		'next' { return .next }
+		'prev' { return .previous }
+		'rew' { return .rewind }
+		'ff' { return .fast_forward }
+		else { return none }
+	}
+}
+
 // overscan_padding returns the padding a 10-foot layout keeps clear inside
 // frame, after Android TV's 5% overscan guidance. Each side is at least
 // minimum; a negative or non-finite minimum behaves as zero.

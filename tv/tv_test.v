@@ -73,6 +73,48 @@ fn test_focus_target() {
 	assert defaulted.height == min_focus_size
 }
 
+fn test_platform_support() {
+	assert support(.android_tv).runs_v
+	assert support(.fire_tv).runs_v
+	assert support(.linux_box).runs_v
+	assert support(.webos).web_runtime
+	assert support(.tizen).web_runtime
+	assert support(.hbbtv).web_runtime
+	assert support(.roku).runs_v == false
+	assert support(.apple_tv).media_keys
+}
+
+fn test_intent_from_web_key() {
+	assert (intent_from_web_key('ArrowUp') or { panic('') }) == .up
+	assert (intent_from_web_key('ArrowDown') or { panic('') }) == .down
+	assert (intent_from_web_key('ArrowLeft') or { panic('') }) == .left
+	assert (intent_from_web_key('ArrowRight') or { panic('') }) == .right
+	assert (intent_from_web_key('Enter') or { panic('') }) == .activate
+	assert (intent_from_web_key(' ') or { panic('') }) == .activate
+	assert (intent_from_web_key('Escape') or { panic('') }) == .back
+	assert (intent_from_web_key('MediaPlayPause') or { panic('') }) == .play_pause
+	assert (intent_from_web_key('MediaTrackNext') or { panic('') }) == .next
+	assert (intent_from_web_key('MediaTrackPrevious') or { panic('') }) == .previous
+	if _ := intent_from_web_key('Unidentified') {
+		assert false
+	}
+}
+
+fn test_intent_from_roku_key() {
+	assert (intent_from_roku_key('Up') or { panic('') }) == .up
+	assert (intent_from_roku_key('Down') or { panic('') }) == .down
+	assert (intent_from_roku_key('Left') or { panic('') }) == .left
+	assert (intent_from_roku_key('Right') or { panic('') }) == .right
+	assert (intent_from_roku_key('OK') or { panic('') }) == .activate
+	assert (intent_from_roku_key('Back') or { panic('') }) == .back
+	assert (intent_from_roku_key('play') or { panic('') }) == .play_pause
+	assert (intent_from_roku_key('rew') or { panic('') }) == .rewind
+	assert (intent_from_roku_key('ff') or { panic('') }) == .fast_forward
+	if _ := intent_from_roku_key('home') {
+		assert false
+	}
+}
+
 fn test_focus_ring() {
 	ring := focus_ring(ui.rect(100, 100, 200, 50), 0x2563eb, 8, 2)
 	assert ring.frame == ui.rect(96, 96, 208, 58)

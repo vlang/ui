@@ -31,6 +31,24 @@ ui.on_key_event(on_key)
 - `focus_ring` draws the highlight a remote-driven UI needs. Place it just
   before the focused element in the same parent.
 
+## Platforms
+
+`TvPlatform` and `support` describe how an app reaches each runtime:
+
+| Platform | Runs V | Web runtime | Media keys |
+|---|---|---|---|
+| Android TV, Fire TV | yes | no | yes |
+| Linux set-top box | yes | no | yes |
+| webOS, Tizen, HbbTV | no | yes | platform dependent |
+| Roku | no | no (BrightScript) | yes |
+| Apple TV | no | no (tvOS) | yes |
+
+Android and Linux remotes arrive as `ui.KeyEvent`, so use `intent_from_key`.
+Web TVs deliver HTML key names to `intent_from_web_key`, and Roku apps can feed
+their `onKeyEvent` keys to `intent_from_roku_key`. Running the app itself on
+those runtimes still needs a web shell, a BrightScript app or a tvOS target;
+this module only shares the 10-foot and key-normalization pieces.
+
 Directional movement between elements is a separate concern: this module
 decodes the remote and sizes the result, while a focus navigator decides which
 element is next.
