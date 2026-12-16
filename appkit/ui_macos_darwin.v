@@ -291,21 +291,22 @@ pub fn refresh_element(id string, element Element) {
 	if native_is_nil(parent) {
 		return
 	}
-	animated := apply_widget_animations(element)
-	validate_refresh_element_identity(key, animated) or {
+	validate_refresh_element_identity(key, element) or {
 		eprintln('ui: ${err}')
 		return
 	}
+	animated := apply_widget_animations_for_visibility(element, animation_now_ms(), false, false)
 	started := time.sys_mono_now()
 	st.refresh_debug = RefreshDebug{
 		active: true
 	}
-	clear_subtree_registrations(key)
+	old_ids := clear_subtree_registrations(key)
 	cleared := time.sys_mono_now()
 	mut active := map[string]bool{}
 	render_element(parent, animated, key, mut active)
 	rendered := time.sys_mono_now()
 	remove_stale_nodes_below(key, active)
+	discard_reverted_reduced_runs(old_ids.filter(it !in st.view_keys))
 	finished := time.sys_mono_now()
 	st.refresh_debug.active = false
 	schedule_screenshot_capture()
@@ -1994,7 +1995,7 @@ fn remove_stale_nodes(active map[string]bool) {
 	}
 }
 
-fn clear_subtree_registrations(root_key string) {
+fn clear_subtree_registrations(root_key string) []string {
 	mut st := state()
 	prefix := root_key + '/'
 	for key, native in st.nodes {
@@ -2015,6 +2016,7 @@ fn clear_subtree_registrations(root_key string) {
 		st.text_area_direct.delete(id)
 		st.label_places.delete(id)
 	}
+	return ids
 }
 
 fn remove_stale_nodes_below(root_key string, active map[string]bool) {

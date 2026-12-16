@@ -695,6 +695,7 @@ fn special_chart_ease_out_quart(t f64) f64 {
 // once and does not draw in later. A new key draws the chart in again.
 fn special_chart_appear(id string, key string, enabled bool, reduce_motion bool, duration f64) (f64, Element) {
 	part := component_part_id(id, 'appear:${key}')
+	reduce := reduce_motion || effective_reduced_motion()
 	driver := Element{
 		...view(part, rect(0, 0, 0, 0), BoxStyle{ transparent: true }, []Element{})
 		hidden: true
@@ -703,16 +704,14 @@ fn special_chart_appear(id string, key string, enabled bool, reduce_motion bool,
 	match info.status {
 		.idle {
 			special_chart_clear_parts(id, 'appear:', part)
-			seconds := if enabled && !reduce_motion && duration > 0 { duration } else { 0.0 }
-			animation(
-				duration:   seconds
-				properties: [animation_number_property('box.opacity', 1)]
-			).start(part)
+			seconds := if enabled && !reduce && duration > 0 { duration } else { 0.0 }
+			// Spatial driver matches plot_appear so .reduce_crossfade snaps chart sweeps.
+			animation(duration: seconds, x: 1).start(part)
 			return if seconds > 0 { 0.0 } else { 1.0 }, driver
 		}
 		.running {
-			if reduce_motion || info.duration <= 0 {
-				if reduce_motion {
+			if reduce || info.duration <= 0 {
+				if reduce {
 					stop_animation(part)
 				}
 				return 1.0, driver

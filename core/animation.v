@@ -4,6 +4,7 @@ module ui
 import math
 import math.easing
 import sync
+import sync.stdatomic
 import time
 
 // AnimationTransition names the easing curves supported by Kivy's
@@ -202,9 +203,61 @@ mut:
 	suppressed  map[string]bool
 }
 
+fn is_reverted_reduced_run(run &AnimationRun) bool {
+	return run.status == .completed && !run.initialized
+}
+
+fn unseen_reverted_reduced_runs(mut runtime AnimationRuntime, root &Element) []string {
+	mut unseen := map[string]bool{}
+	for id, mut run in runtime.runs {
+		if is_reverted_reduced_run(run) { unseen[id] = true }
+	}
+	mut stack := if unseen.len > 0 { [root] } else { []&Element{} }
+	for stack.len > 0 && unseen.len > 0 {
+		el := stack.pop()
+		if el.id.len > 0 { unseen.delete(el.id) }
+		for i in 0 .. el.children.len { stack << &el.children[i] }
+	}
+	return unseen.keys()
+}
+
+fn discard_reverted_reduced_runs(ids []string) {
+	if ids.len == 0 { return }
+	mut runtime := g_animation_runtime
+	runtime.mutex.lock()
+	for id in ids {
+		if run := runtime.runs[id] {
+			if is_reverted_reduced_run(&run) { runtime.runs.delete(id) }
+		}
+	}
+	runtime.mutex.unlock()
+}
+
+fn runtime_motion_mode(runtime &AnimationRuntime) EffectiveMotionMode {
+	if runtime.runs.len > 0 || runtime.style_runs.len > 0 { return effective_motion_mode() }
+	return .full
+}
+
 struct PendingAnimationEvent {
 	callback AnimationEventFn = unsafe { nil }
 	event    AnimationEvent
+}
+
+// ReducedMotionPolicy controls how animations and prefers-reduced-motion media
+// queries respond to the operating system's reduce-motion setting.
+pub enum ReducedMotionPolicy {
+	follow_system
+	allow
+	reduce_instant
+	reduce_crossfade
+}
+
+const reduced_motion_crossfade_max_seconds = 0.12
+
+enum EffectiveMotionMode {
+	full
+	instant
+	crossfade
 }
 
 @[heap]
@@ -222,9 +275,77 @@ __global g_animation_runtime = &AnimationRuntime{
 	runs: map[string]AnimationRun{}
 }
 
+// Atomic policy avoids a second mutex in _vinit and deadlocks under runtime.mutex.
+__global g_reduced_motion_policy = u64(0)
+
 // Keep runtime access behind a function for compilers with file-local globals.
 fn animation_runtime() &AnimationRuntime {
 	return g_animation_runtime
+}
+
+// system_reduced_motion reports the operating system's reduce-motion setting.
+pub fn system_reduced_motion() bool {
+	return native_reduced_motion()
+}
+
+// set_reduced_motion_policy overrides reduced motion process-wide; .follow_system restores OS tracking.
+pub fn set_reduced_motion_policy(policy ReducedMotionPolicy) {
+	stdatomic.store_u64(&g_reduced_motion_policy, u64(policy))
+}
+
+// reduced_motion_policy returns the active reduced-motion policy.
+pub fn reduced_motion_policy() ReducedMotionPolicy {
+	return match stdatomic.load_u64(&g_reduced_motion_policy) {
+		u64(ReducedMotionPolicy.allow) { .allow }
+		u64(ReducedMotionPolicy.reduce_instant) { .reduce_instant }
+		u64(ReducedMotionPolicy.reduce_crossfade) { .reduce_crossfade }
+		else { .follow_system }
+	}
+}
+
+// effective_reduced_motion reports whether reduced motion is active after applying policy.
+pub fn effective_reduced_motion() bool {
+	return effective_motion_mode() != .full
+}
+
+fn effective_motion_mode() EffectiveMotionMode {
+	return match reduced_motion_policy() {
+		.allow { .full }
+		.reduce_instant { .instant }
+		.reduce_crossfade { .crossfade }
+		.follow_system {
+			if system_reduced_motion() { EffectiveMotionMode.instant } else { .full }
+		}
+	}
+}
+
+fn is_reduced_motion_opacity_property(name string) bool {
+	return name == 'box.opacity' || name == 'box.shadow.opacity'
+}
+
+fn animation_is_opacity_only(properties []string) bool {
+	return properties.len > 0 && properties.all(is_reduced_motion_opacity_property(it))
+}
+
+fn crossfade_opacity_element(start Element, end_state Element, properties []string, t f64) Element {
+	mut out := start
+	for property in properties {
+		from := animation_number_property_value(start, property)
+		to := animation_number_property_value(end_state, property)
+		out = set_number_animation_property(out, property, from + (to - from) * t)
+	}
+	return out
+}
+
+// effective_animation_timing resolves delay, duration, repeat, and snap under mode.
+fn effective_animation_timing(definition Animation, mode EffectiveMotionMode) (f64, f64, bool, bool) {
+	if mode == .full { return definition.delay, definition.duration, definition.repeat, false }
+	if mode == .crossfade && definition.fill_mode != 'none'
+		&& animation_is_opacity_only(definition.properties) {
+		duration := math.min(definition.duration, reduced_motion_crossfade_max_seconds)
+		return definition.delay, duration, false, duration <= 0.0
+	}
+	return 0.0, 0.0, false, true
 }
 
 // animation creates a reusable definition for one or more Element properties.
@@ -365,6 +486,10 @@ pub fn animation_info(id string) AnimationInfo {
 		runtime.mutex.unlock()
 		return AnimationInfo{}
 	}
+	if is_reverted_reduced_run(&animation_run) {
+		runtime.mutex.unlock()
+		return AnimationInfo{}
+	}
 	info := AnimationInfo{
 		status:              animation_run.status
 		progress:            animation_run.progress
@@ -374,6 +499,30 @@ pub fn animation_info(id string) AnimationInfo {
 	}
 	runtime.mutex.unlock()
 	return info
+}
+
+// animation_reduced_loop_done reports whether a completed run on id (including
+// a non-retaining loop reverted under reduced motion) came from definition.
+fn animation_reduced_loop_done(id string, definition Animation) bool {
+	runtime := g_animation_runtime
+	runtime.mutex.lock()
+	animation_run := runtime.runs[id] or {
+		runtime.mutex.unlock()
+		return false
+	}
+	done := animation_run.status == .completed
+		&& animation_without_callbacks(animation_run.definition) == animation_without_callbacks(definition)
+	runtime.mutex.unlock()
+	return done
+}
+
+fn animation_without_callbacks(definition Animation) Animation {
+	return Animation{
+		...definition
+		children:      definition.children.map(animation_without_callbacks(it))
+		transition_fn: unsafe { nil }
+		on_event:      unsafe { nil }
+	}
 }
 
 pub fn has_animated_properties(id string) bool {
@@ -621,6 +770,10 @@ fn finish_animation(id string, property string, completing bool) {
 		runtime.mutex.unlock()
 		return
 	}
+	if is_reverted_reduced_run(&animation_run) {
+		runtime.mutex.unlock()
+		return
+	}
 	if target_property.len > 0 {
 		if target_property !in animation_run.definition.properties {
 			runtime.mutex.unlock()
@@ -718,16 +871,19 @@ fn request_animation_refresh() {
 fn animations_need_frames(now i64) bool {
 	mut runtime := g_animation_runtime
 	runtime.mutex.lock()
+	motion_mode := runtime_motion_mode(runtime)
 	mut active := false
 	for _, animation_run in runtime.runs {
-		deadline := animation_run.started_at + i64(math.ceil((animation_run.definition.duration + animation_run.definition.delay) * 1000.0)) + 34
-		if animation_run.status == .running
-			&& (animation_run.definition.repeat || now <= deadline) {
+		eff_delay, eff_duration, eff_repeat, _ := effective_animation_timing(animation_run.definition,
+			motion_mode)
+		deadline := animation_run.started_at + i64(math.ceil((eff_duration + eff_delay) * 1000.0)) +
+			34
+		if animation_run.status == .running && (eff_repeat || now <= deadline) {
 			active = true
 			break
 		}
 	}
-	active = active || style_animations_need_frames(now)
+	active = active || style_animations_need_frames(now, motion_mode)
 	if !active {
 		runtime.driver_running = false
 	}
@@ -785,7 +941,7 @@ fn apply_widget_animations(root Element) Element {
 }
 
 fn apply_widget_animations_at(root Element, now i64) Element {
-	return apply_widget_animations_for_visibility(root, now, false)
+	return apply_widget_animations_for_visibility(root, now, false, true)
 }
 
 fn apply_custom_widget_animations(root Element) Element {
@@ -793,20 +949,24 @@ fn apply_custom_widget_animations(root Element) Element {
 }
 
 fn apply_custom_widget_animations_at(root Element, now i64) Element {
-	return apply_widget_animations_for_visibility(root, now, true)
+	return apply_widget_animations_for_visibility(root, now, true, true)
 }
 
-fn apply_widget_animations_for_visibility(root Element, now i64, visible_only bool) Element {
+fn apply_widget_animations_for_visibility(root Element, now i64, visible_only bool, full_tree bool) Element {
 	mut runtime := g_animation_runtime
 	mut pending := []PendingAnimationEvent{}
 	runtime.mutex.lock()
 	// Custom-rendered text resolves lines: 0 when it draws (text_line_budget), so with no
 	// animation running the tree passes through unchanged instead of being copied.
 	mut result := root
+	mut stale_reverted := []string{}
 	if !(visible_only && runtime.runs.len == 0 && runtime.style_runs.len == 0) {
-		result, _ = apply_widget_animation_node(root, now, visible_only, mut pending)
+		motion_mode := runtime_motion_mode(runtime)
+		result, _ = apply_widget_animation_node(root, now, visible_only, motion_mode, mut pending)
+		if full_tree { stale_reverted = unseen_reverted_reduced_runs(mut runtime, &root) }
 	}
 	runtime.mutex.unlock()
+	discard_reverted_reduced_runs(stale_reverted)
 	dispatch_animation_events(pending)
 	// `after` callbacks run at the same point as animation callbacks; what they
 	// change is picked up by the build this refresh asks for.
@@ -816,14 +976,15 @@ fn apply_widget_animations_for_visibility(root Element, now i64, visible_only bo
 	return result
 }
 
-fn apply_widget_animation_node(declared Element, now i64, visible_only bool, mut pending []PendingAnimationEvent) (Element, bool) {
+fn apply_widget_animation_node(declared Element, now i64, visible_only bool, motion_mode EffectiveMotionMode, mut pending []PendingAnimationEvent) (Element, bool) {
 	if visible_only && declared.hidden { return declared, false }
-	processed, changed := apply_widget_animation_node_base(declared, now, visible_only, mut pending)
-	styled, style_changed := apply_style_animation_node(processed, now)
+	processed, changed := apply_widget_animation_node_base(declared, now, visible_only,
+		motion_mode, mut pending)
+	styled, style_changed := apply_style_animation_node(processed, now, motion_mode)
 	return styled, changed || style_changed
 }
 
-fn apply_widget_animation_node_base(declared Element, now i64, visible_only bool, mut pending []PendingAnimationEvent) (Element, bool) {
+fn apply_widget_animation_node_base(declared Element, now i64, visible_only bool, motion_mode EffectiveMotionMode, mut pending []PendingAnimationEvent) (Element, bool) {
 	// Hidden custom subtrees retain their animation timeline without evaluating
 	// it. Otherwise progress callbacks could repeatedly invalidate the model and
 	// keep an invisible repeating animation drawing despite zero frame demand.
@@ -839,7 +1000,8 @@ fn apply_widget_animation_node_base(declared Element, now i64, visible_only bool
 	mut changed := false
 	mut children := []Element{}
 	for index, child in declared.children {
-		processed, child_changed := apply_widget_animation_node(child, now, visible_only, mut pending)
+		processed, child_changed := apply_widget_animation_node(child, now, visible_only,
+			motion_mode, mut pending)
 		if child_changed && !changed {
 			changed = true
 			children = []Element{cap: declared.children.len}
@@ -875,6 +1037,7 @@ fn apply_widget_animation_node_base(declared Element, now i64, visible_only bool
 		return result, true
 	}
 	mut animation_run := runtime.runs[declared.id] or { return result, true }
+	if is_reverted_reduced_run(&animation_run) { return result, true }
 	previous_progress := animation_run.progress
 	if !animation_run.initialized {
 		animation_run.initialized = true
@@ -892,12 +1055,19 @@ fn apply_widget_animation_node_base(declared Element, now i64, visible_only bool
 	}
 	if animation_run.status == .running {
 		raw_elapsed := math.max(0.0, f64(now - animation_run.started_at) / 1000.0)
-		delay := animation_run.definition.delay
-		duration := animation_run.definition.duration
+		delay, duration, repeat, snap_instant := effective_animation_timing(animation_run.definition,
+			motion_mode)
 		elapsed := if raw_elapsed > delay { raw_elapsed - delay } else { 0.0 }
 		mut evaluation_elapsed := elapsed
 		mut completed := false
-		if animation_run.definition.repeat && duration > 0.0 {
+		if snap_instant {
+			// Reduced motion snaps to the terminal state so completion callbacks fire.
+			evaluated := evaluate_animation(animation_run.definition, animation_run.start,
+				animation_run.definition.duration)
+			result = merge_animation_properties(result, evaluated, animation_run.retained)
+			animation_run.progress = 1.0
+			completed = true
+		} else if repeat && duration > 0.0 {
 			cycle := i64(math.floor(elapsed / duration))
 			evaluation_elapsed = math.fmod(elapsed, duration)
 			cycle_start := if cycle == 0 {
@@ -922,10 +1092,16 @@ fn apply_widget_animation_node_base(declared Element, now i64, visible_only bool
 				return result, true
 			}
 			if elapsed >= duration {
-				evaluation_elapsed = duration
+				evaluation_elapsed = animation_run.definition.duration
 				completed = true
 			}
-			evaluated := evaluate_animation(animation_run.definition, animation_run.start, evaluation_elapsed)
+			// Crossfade fades straight from start to final opacity so sequences never strobe.
+			crossfade := !completed && motion_mode == .crossfade
+			if crossfade { evaluation_elapsed = animation_run.definition.duration }
+			mut evaluated := evaluate_animation(animation_run.definition, animation_run.start, evaluation_elapsed)
+			if crossfade {
+				evaluated = crossfade_opacity_element(animation_run.start, evaluated, animation_run.retained, unit_clamp(elapsed / duration))
+			}
 			result = merge_animation_properties(result, evaluated, animation_run.retained)
 			animation_run.progress = if duration == 0.0 {
 				1.0
@@ -950,9 +1126,13 @@ fn apply_widget_animation_node_base(declared Element, now i64, visible_only bool
 		if completed {
 			animation_run.status = .completed
 			if animation_run.definition.fill_mode == 'none' {
-				// revert: release retained values
-				runtime.runs.delete(declared.id)
+				// Keep a subtree-free marker for reduced-motion loops so rebuilds do not restart them.
 				result = merge_animation_properties(result, declared, animation_run.retained)
+				if motion_mode != .full && animation_run.definition.repeat {
+					runtime.runs[declared.id] = AnimationRun{ definition: animation_without_callbacks(animation_run.definition), status: .completed }
+				} else {
+					runtime.runs.delete(declared.id)
+				}
 			} else {
 				runtime.runs[declared.id] = animation_run
 			}

@@ -14,4 +14,7 @@ static inline void *ui2_platform_ios_string(const void *bytes, size_t length) {
 		allocated, sel_registerName("initWithBytes:length:encoding:"), bytes, length, 4);
 }
 
+// Declared here because the iOS backend avoids Objective-C UIKit headers.
+extern BOOL UIAccessibilityIsReduceMotionEnabled(void);
+
 #endif
