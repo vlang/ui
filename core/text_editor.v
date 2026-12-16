@@ -670,10 +670,12 @@ pub mut:
 	caret  int
 }
 
+// collapsed reports whether the selection is a bare insertion point.
 pub fn (s TextSelection) collapsed() bool {
 	return s.anchor == s.caret
 }
 
+// ordered returns the bounds as (start, end) regardless of drag direction.
 pub fn (s TextSelection) ordered() (int, int) {
 	if s.anchor <= s.caret {
 		return s.anchor, s.caret
@@ -687,6 +689,7 @@ pub mut:
 	selection TextSelection
 }
 
+// text_editor starts with the caret after the last rune, where typing continues.
 pub fn text_editor(text string) TextEditor {
 	length := rune_len(text)
 	return TextEditor{
@@ -698,11 +701,13 @@ pub fn text_editor(text string) TextEditor {
 	}
 }
 
+// set_text replaces the text and clamps the selection so stale offsets stay valid.
 pub fn (mut e TextEditor) set_text(text string) {
 	e.text = text
 	e.clamp_selection()
 }
 
+// set_caret collapses the selection at pos, clamped to the text bounds.
 pub fn (mut e TextEditor) set_caret(pos int) {
 	caret := clamp_int(pos, 0, rune_len(e.text))
 	e.selection = TextSelection{
@@ -711,6 +716,7 @@ pub fn (mut e TextEditor) set_caret(pos int) {
 	}
 }
 
+// set_selection sets both endpoints, clamped to the text bounds.
 pub fn (mut e TextEditor) set_selection(anchor int, caret int) {
 	length := rune_len(e.text)
 	e.selection = TextSelection{
@@ -719,6 +725,7 @@ pub fn (mut e TextEditor) set_selection(anchor int, caret int) {
 	}
 }
 
+// select_all selects the whole text with the caret at the end.
 pub fn (mut e TextEditor) select_all() {
 	e.selection = TextSelection{
 		anchor: 0
@@ -726,14 +733,24 @@ pub fn (mut e TextEditor) select_all() {
 	}
 }
 
+// move_caret steps delta extended grapheme clusters so a caret move never splits
+// an accent, emoji sequence, flag, CRLF, or Indic conjunct. Without extend, a
+// selection collapses to its side in the delta direction, snapped outward.
 pub fn (mut e TextEditor) move_caret(delta int, extend bool) {
-	length := rune_len(e.text)
+	runes := e.text.runes()
+	e.selection.anchor = clamp_int(e.selection.anchor, 0, runes.len)
+	e.selection.caret = clamp_int(e.selection.caret, 0, runes.len)
 	if !extend && !e.selection.collapsed() {
 		start, end := e.selection.ordered()
-		e.set_caret(if delta < 0 { start } else { end })
+		target := if delta < 0 {
+			snap_grapheme_rune_in(runes, start, false)
+		} else {
+			snap_grapheme_rune_in(runes, end, true)
+		}
+		e.set_caret(target)
 		return
 	}
-	next := clamp_int(e.selection.caret + delta, 0, length)
+	next := step_grapheme_rune_in(runes, e.selection.caret, delta)
 	if extend {
 		e.selection.caret = next
 		return
@@ -809,10 +826,12 @@ fn apply_text_editor_navigation(mut editor TextEditor, key string, extend bool, 
 	return true
 }
 
+// insert_text types value at the caret, replacing any selected text.
 pub fn (mut e TextEditor) insert_text(value string) {
 	e.replace_selection(value)
 }
 
+// replace_selection swaps the selected runes for value and puts the caret after it.
 pub fn (mut e TextEditor) replace_selection(value string) {
 	e.clamp_selection()
 	start, end := e.selection.ordered()
@@ -824,35 +843,57 @@ pub fn (mut e TextEditor) replace_selection(value string) {
 	}
 }
 
+// backspace deletes the selection, widened to whole grapheme clusters, or else
+// the whole cluster before or around the caret so no orphaned marks or joiners
+// remain. It returns false when there was nothing to delete.
 pub fn (mut e TextEditor) backspace() bool {
 	e.clamp_selection()
 	if !e.selection.collapsed() {
-		e.replace_selection('')
+		e.delete_selection_by_cluster()
 		return true
 	}
 	if e.selection.caret == 0 {
 		return false
 	}
-	caret := e.selection.caret
-	e.text = replace_rune_range(e.text, caret - 1, caret, '')
-	e.set_caret(caret - 1)
+	runes := e.text.runes()
+	start := prev_grapheme_rune_in(runes, e.selection.caret)
+	end := next_grapheme_rune_in(runes, start)
+	e.text = replace_rune_range(e.text, start, end, '')
+	e.set_caret(start)
 	return true
 }
 
+// delete_forward deletes the selection, widened to whole grapheme clusters, or
+// else the whole cluster after or around the caret. It returns false when there
+// was nothing to delete.
 pub fn (mut e TextEditor) delete_forward() bool {
 	e.clamp_selection()
 	if !e.selection.collapsed() {
-		e.replace_selection('')
+		e.delete_selection_by_cluster()
 		return true
 	}
-	length := rune_len(e.text)
-	if e.selection.caret >= length {
+	runes := e.text.runes()
+	if e.selection.caret >= runes.len {
 		return false
 	}
-	caret := e.selection.caret
-	e.text = replace_rune_range(e.text, caret, caret + 1, '')
-	e.set_caret(caret)
+	end := next_grapheme_rune_in(runes, e.selection.caret)
+	start := prev_grapheme_rune_in(runes, end)
+	e.text = replace_rune_range(e.text, start, end, '')
+	e.set_caret(start)
 	return true
+}
+
+// delete_selection_by_cluster moves a selection end that lies inside a grapheme
+// cluster out to that cluster's edge before deleting, since Up, Down, and mouse
+// clicks place the caret by rune and can leave an end there.
+fn (mut e TextEditor) delete_selection_by_cluster() {
+	runes := e.text.runes()
+	start, end := e.selection.ordered()
+	e.selection = TextSelection{
+		anchor: snap_grapheme_rune_in(runes, start, false)
+		caret:  snap_grapheme_rune_in(runes, end, true)
+	}
+	e.replace_selection('')
 }
 
 fn (mut e TextEditor) clamp_selection() {
@@ -861,6 +902,7 @@ fn (mut e TextEditor) clamp_selection() {
 	e.selection.caret = clamp_int(e.selection.caret, 0, length)
 }
 
+// rune_len counts code points, the unit of every TextSelection offset.
 pub fn rune_len(text string) int {
 	return text.runes().len
 }
