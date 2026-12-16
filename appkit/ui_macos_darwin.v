@@ -4098,8 +4098,12 @@ fn dispatch_typed_key_event(event macos.Id) bool {
 	return consumed
 }
 
+// dispatch_pre_native_command_key gives the app the first look at keys a
+// focused field would otherwise take: undo and redo, quitting, and copying,
+// so an app can copy a selection of its own (a text view's, say) while a
+// text field has the focus. The app calls consume_key when it handled one.
 fn dispatch_pre_native_command_key(key string) bool {
-	if key != 'cmd+z' && key != 'cmd+shift+z' && key != 'cmd+y' && key != 'cmd+q' {
+	if key !in ['cmd+z', 'cmd+shift+z', 'cmd+y', 'cmd+q', 'cmd+c'] {
 		return false
 	}
 	mut st := state()
