@@ -104,4 +104,44 @@ fn test_macos_composite_button_uses_pointer_view_and_passive_child_classes() {
 	assert pointer !in st.pointer_buttons
 	assert pointer !in st.pointer_ids
 }
+
+fn test_macos_the_cursor_comes_from_the_view_under_the_pointer() {
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	ensure_runtime_classes()
+	// A button with a hand cursor and a label in it, as a dialog over an
+	// editor has: over the label the button's hand shows, whatever is behind.
+	el := Element{
+		...button_view('cursor_save', rect(0, 0, 160, 48), BoxStyle{}, [
+			label('cursor_save_label', 'Save', rect(12, 12, 136, 24), TextStyle{}),
+		])
+		cursor: cursor_pointing_hand
+	}
+	native := native_create_element(el)
+	label_native := native_create_element(el.children[0])
+	plain := native_create_element(view('cursor_plain', rect(0, 0, 20, 20), BoxStyle{},
+		[]Element{}))
+	field := native_create_element(text_area('cursor_text', 'hello', rect(0, 0, 100, 40),
+		BoxStyle{}, TextStyle{}))
+	defer {
+		macos.release(native)
+		macos.release(label_native)
+		macos.release(plain)
+		macos.release(field)
+	}
+	macos.msg_void1(native, 'addSubview:', label_native)
+	register_pointer(native, el)
+	assert native_cursor_for_view(label_native) == cursor_pointing_hand
+	assert native_cursor_for_view(native) == cursor_pointing_hand
+	// Nothing that names a cursor: the arrow, not a text view's I-beam.
+	assert native_cursor_for_view(plain) == 'arrow'
+	// Text that can be edited keeps AppKit's own cursor.
+	mut inner := field
+	if !darwin_msg_bool_id(inner, 'isKindOfClass:', macos.get_class('NSTextView')) {
+		inner = macos.msg_id(field, 'documentView')
+	}
+	assert native_cursor_for_view(inner) == ''
+}
 }
