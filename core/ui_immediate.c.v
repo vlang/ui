@@ -5,12 +5,12 @@
 module ui
 
 $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris || ((macos || windows) && ui_custom_rendering ?)) && !ui_headless ? {
-	import fontstash
 	import gg
 	import math
 	import os
 	import sokol.gfx
 	import sokol.sapp
+	import text.shape
 	import time
 
 	struct HitTarget {
@@ -5004,52 +5004,61 @@ fn page_focused_text_area(direction int) {
 		return path
 	}
 
-	// ensure_symbol_fallbacks hands fontstash the faces to look in when the font
-	// a string is drawn in has no outline for one of its code points. fontstash
-	// walks a font's fallback list whenever a glyph lookup lands on index 0 —
-	// the empty box, or tofu — and rasterizes the first face that does have the
-	// code point, so a label mixing letters and symbols is still drawn in one
-	// pass and measured exactly the way it is drawn.
+	// ensure_symbol_fallbacks registers the faces to look in when the font
+	// a string is drawn in has no outline for one of its code points. The
+	// text system walks a font's FontSet chain whenever a glyph lookup
+	// misses — the empty box, or tofu — and rasterizes the first face that
+	// does have the code point, so a label mixing letters and symbols is
+	// still drawn in one pass and measured exactly the way it is drawn.
 	//
-	// The ids belong to the fontstash context gg loaded its fonts into. Sokol
-	// builds a new one whenever the window is recreated, on an Android resume
-	// among others, so the loaded faces are tracked against the context they
-	// came from rather than behind a flag that a new context would not clear.
+	// The ids belong to the FT gg loaded its fonts into. Sokol builds a new
+	// one whenever the window is recreated, on an Android resume among
+	// others, so the loaded faces are tracked against the FT they came from
+	// rather than behind a flag that a new FT would not clear.
 	fn ensure_symbol_fallbacks(ctx &gg.Context) {
-		if !ctx.font_inited || ctx.ft == unsafe { nil } || ctx.ft.fons == unsafe { nil } {
+		if !ctx.font_inited || ctx.ft == unsafe { nil } {
 			return
 		}
-		fons := ctx.ft.fons
-		if g_font_symbol_fons != voidptr(fons) {
-			g_font_symbol_fons = voidptr(fons)
+		mut ft := ctx.ft
+		if g_font_symbol_fons != voidptr(ft) {
+			g_font_symbol_fons = voidptr(ft)
 			g_text_area_layouts = map[string]TextAreaLayout{}
 			g_text_widths.clear()
 			g_font_symbol_ids = []int{}
 			g_font_symbol_bases = map[int]bool{}
 			for path in font_symbol_paths() {
-				bytes := os.read_bytes(path) or { continue }
-				id := fons.add_font_mem(path, bytes, true)
-				if id != fontstash.invalid {
-					g_font_symbol_ids << id
+				if path in ft.fonts_map {
+					g_font_symbol_ids << ft.fonts_map[path]
+					continue
 				}
+				bytes := os.read_bytes(path) or { continue }
+				f := shape.load_font_bytes(bytes) or { continue }
+				id := ft.fonts.len
+				unsafe {
+					ft.fonts << f
+					ft.font_sets << shape.new_font_set_of(f)
+					ft.fonts_map[path] = id
+				}
+				g_font_symbol_ids << id
 			}
 		}
-		for base in [ctx.ft.font_normal, ctx.ft.font_bold, ctx.ft.font_mono, ctx.ft.font_italic] {
-			add_symbol_fallbacks(fons, base)
+		for base in [ft.font_normal, ft.font_bold, ft.font_mono, ft.font_italic] {
+			add_symbol_fallbacks(ft, base)
 		}
 	}
 
-	// add_symbol_fallbacks attaches the chain to one font, once. fontstash gives
-	// a font a fixed number of fallback slots and appends to them blindly, so
-	// registering the same face twice would spend them for nothing.
-	fn add_symbol_fallbacks(fons &fontstash.Context, base int) {
-		if base == fontstash.invalid || g_font_symbol_ids.len == 0 || base in g_font_symbol_bases {
+	// add_symbol_fallbacks attaches the chain to one font, once, so
+	// registering the same face twice would spend chain slots for nothing.
+	fn add_symbol_fallbacks(ft &gg.FT, base int) {
+		if base <= 0 || base >= ft.font_sets.len || g_font_symbol_ids.len == 0
+			|| base in g_font_symbol_bases {
 			return
 		}
 		g_font_symbol_bases[base] = true
+		mut set := ft.font_sets[base]
 		for id in g_font_symbol_ids {
-			if id != base {
-				fons.add_fallback_font(base, id)
+			if id != base && id < ft.fonts.len {
+				set.fonts << ft.fonts[id]
 			}
 		}
 	}
@@ -5063,18 +5072,18 @@ fn page_focused_text_area(direction int) {
 		if path.len == 0 || g_font_symbol_ids.len == 0 || !ctx.font_inited {
 			return
 		}
-		mut id := ctx.ft.fonts_map[path]
+		mut ft := ctx.ft
+		mut id := ft.fonts_map[path]
 		if id == 0 {
-			bytes := os.read_bytes(path) or { return }
-			id = ctx.ft.fons.add_font_mem(path, bytes, true)
-			if id == fontstash.invalid {
-				return
-			}
+			f := shape.load_font_file(path) or { return }
+			id = ft.fonts.len
 			unsafe {
-				ctx.ft.fonts_map[path] = id
+				ft.fonts << f
+				ft.font_sets << shape.new_font_set_of(f)
+				ft.fonts_map[path] = id
 			}
 		}
-		add_symbol_fallbacks(ctx.ft.fons, id)
+		add_symbol_fallbacks(ft, id)
 	}
 
 	// text_font_metrics reports the metrics to size a string with: the chosen
