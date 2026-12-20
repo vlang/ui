@@ -4,17 +4,19 @@ module ui
 $if macos {
 	import macos
 
-	fn alert_button_info(ns_alert macos.Id) ([]string, []string) {
+	fn alert_button_info(ns_alert macos.Id) ([]string, []string, []u64) {
 		arr := macos.msg_id(ns_alert, 'buttons')
 		count := macos.msg_u64(arr, 'count')
 		mut titles := []string{cap: int(count)}
 		mut keys := []string{cap: int(count)}
+		mut modifiers := []u64{cap: int(count)}
 		for i in u64(0) .. count {
 			btn := macos.msg_id_u64(arr, 'objectAtIndex:', i)
 			titles << macos.utf8_string(macos.msg_id(btn, 'title'))
 			keys << macos.utf8_string(macos.msg_id(btn, 'keyEquivalent'))
+			modifiers << macos.msg_u64(btn, 'keyEquivalentModifierMask')
 		}
-		return titles, keys
+		return titles, keys, modifiers
 	}
 }
 
@@ -39,13 +41,15 @@ fn test_darwin_alert_binds_escape_to_last_button_of_every_multi_button_set() {
 				buttons: buttons
 			)
 			assert ns_alert != unsafe { nil }
-			titles, keys := alert_button_info(ns_alert)
+			titles, keys, modifiers := alert_button_info(ns_alert)
 			macos.release(ns_alert)
 			expected_titles := message_box_button_titles(buttons)
 			assert titles == expected_titles
 			assert keys[0] == '\r'
+			assert modifiers[0] == 0
 			if expected_titles.len > 1 {
 				assert keys[expected_titles.len - 1] == '\x1b'
+				assert modifiers.last() == 0
 				for middle in 1 .. expected_titles.len - 1 {
 					assert keys[middle] == ''
 				}
