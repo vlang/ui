@@ -36,6 +36,7 @@ $if linux && (ui_linux_atspi ?&& !ui_headless ?) {
 	fn C.atk_util_get_type() u64
 	fn C.g_type_register_static_simple(parent u64, name &char, class_size u32, class_init fn (voidptr, voidptr), instance_size u32, instance_init voidptr, flags int) u64
 	fn C.g_type_class_ref(kind u64) voidptr
+	fn C.g_type_class_unref(klass voidptr)
 	fn C.g_object_new(kind u64, first_property &char, ...voidptr) voidptr
 	fn C.g_object_ref(obj voidptr) voidptr
 	fn C.g_object_unref(obj voidptr)
@@ -65,8 +66,10 @@ $if linux && (ui_linux_atspi ?&& !ui_headless ?) {
 
 	struct AtspiRuntime {
 	mut:
-		type_id u64
-		root    voidptr
+		type_id       u64
+		root          voidptr
+		util          &C.AtkUtilClass    = unsafe { nil }
+		previous_root fn () &C.AtkObject = unsafe { nil }
 		// 0 before the first frame, 1 on the accessibility bus, -1 without one.
 		bus_state int
 		// Short sleeps left after the last answered request.
@@ -155,6 +158,8 @@ $if linux && (ui_linux_atspi ?&& !ui_headless ?) {
 			return
 		}
 		mut util := unsafe { &C.AtkUtilClass(C.g_type_class_ref(C.atk_util_get_type())) }
+		rt.util = util
+		rt.previous_root = util.get_root
 		util.get_root = atspi_root
 		on_bus := C.atk_bridge_adaptor_init(unsafe { nil }, unsafe { nil }) == 0
 		rt.bus_state = if on_bus { 1 } else { -1 }
@@ -367,9 +372,19 @@ $if linux && (ui_linux_atspi ?&& !ui_headless ?) {
 		if rt.bus_state == 1 {
 			C.atk_bridge_adaptor_cleanup()
 		}
+		// The accessor belongs to the process, even when the bus was unavailable.
+		// Leave a newer owner's callback alone.
+		if !isnil(rt.util) {
+			if voidptr(rt.util.get_root) == voidptr(atspi_root) {
+				rt.util.get_root = rt.previous_root
+			}
+			C.g_type_class_unref(rt.util)
+			rt.util = unsafe { nil }
+			rt.previous_root = unsafe { nil }
+		}
 		rt.bus_state = 0
 		rt.hot = 0
-		// The next window gets a new root, and atk_get_root is nil until then.
+		// The next window gets a new root.
 		if !isnil(rt.root) {
 			C.g_object_unref(rt.root)
 			rt.root = unsafe { nil }

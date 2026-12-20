@@ -748,11 +748,21 @@ $if linux && (ui_linux_atspi ?&& !ui_headless ?) {
 		return out
 	}
 
+	fn atspi_test_previous_root() &C.AtkObject {
+		// Bridge cleanup still queries the live tree after a callback change.
+		return atspi_root()
+	}
+
 	fn test_linux_native_atspi_objects_relations_and_notifications() {
 		assert atspi_bridge_enabled()
 		atspi_clear_frame()
+		mut util := unsafe { &C.AtkUtilClass(C.g_type_class_ref(C.atk_util_get_type())) }
+		previous := util.get_root
+		util.get_root = atspi_test_previous_root
 		defer {
 			atspi_clear_frame()
+			util.get_root = previous
+			C.g_type_class_unref(util)
 		}
 		// Until a window's first frame has looked for a bus, a frame asks for the next.
 		assert atspi_pump()
@@ -956,6 +966,8 @@ $if linux && (ui_linux_atspi ?&& !ui_headless ?) {
 		assert rt.hot == 0
 		assert atspi_frame_sleep() == -1.0
 		assert isnil(rt.root)
+		assert isnil(rt.util)
+		assert voidptr(util.get_root) == voidptr(atspi_test_previous_root)
 		assert isnil(C.atk_get_root())
 		// at-spi2-atk's cleanup keeps the reference its init took, so only a root
 		// that never reached a bus is finalized here.
@@ -965,6 +977,7 @@ $if linux && (ui_linux_atspi ?&& !ui_headless ?) {
 
 		// A second window gets a new root and registers again. Closing it with a
 		// DESCRIBED_BY relation and an invalid id in place releases those too.
+		util.get_root = previous
 		atspi_set_invalid('email', true)
 		atspi_set_described_by('email', 'email_err')
 		atspi_sync_frame(tree1, 'email', '')
@@ -984,12 +997,15 @@ $if linux && (ui_linux_atspi ?&& !ui_headless ?) {
 		for _, obj in rt.objects {
 			C.g_object_weak_ref(obj, atspi_test_finalized_cb, &objects2_finalized)
 		}
+		// A different owner can take over while the window is still open.
+		util.get_root = atspi_test_previous_root
 		atspi_clear_frame()
 		assert objects2_finalized == 5
 		assert rt.described_targets.len == 0
 		assert rt.described_by.len == 0
 		assert rt.invalid_ids.len == 0
 		assert rt.bus_state == 0
+		assert voidptr(util.get_root) == voidptr(atspi_test_previous_root)
 		assert isnil(C.atk_get_root())
 		if !on_bus {
 			assert root2_finalized == 1
