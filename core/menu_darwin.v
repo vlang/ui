@@ -122,36 +122,36 @@ fn macos_install_menu_bar(app_name string, menus []Menu) {
 	macos.release(app_menu)
 	macos.release(app_menu_item)
 
-	mut window_menu := macos.Id(unsafe { nil })
-	for m in menus {
+	// The Window menu goes last whatever its place in the declaration, as on
+	// every Mac app; a declared one keeps its own rows above AppKit's.
+	mut declared_window := -1
+	for i, m in menus {
 		if macos_is_app_menu(m, app_name) {
+			continue
+		}
+		if m.title == 'Window' && declared_window < 0 {
+			declared_window = i
 			continue
 		}
 		title := macos.msg_id3(macos.alloc('NSMenuItem'), 'initWithTitle:action:keyEquivalent:', macos.nsstring(m.title), macos.Id(unsafe { nil }), macos.nsstring(''))
 		rows := macos_build_menu(m.title, m.items, mut ids)
-		if m.title == 'Window' && window_menu == unsafe { nil } {
-			if m.items.len > 0 {
-				macos_add_separator(rows)
-			}
-			macos_add_window_items(rows)
-			window_menu = rows
-		}
 		macos.msg_void1(title, 'setSubmenu:', rows)
 		macos.release(rows)
 		macos.msg_void1(main_menu, 'addItem:', title)
 		macos.release(title)
 	}
-	if window_menu == unsafe { nil } {
-		title := macos.msg_id3(macos.alloc('NSMenuItem'), 'initWithTitle:action:keyEquivalent:', macos.nsstring('Window'), macos.Id(unsafe { nil }), macos.nsstring(''))
-		rows := macos.msg_id1(macos.alloc('NSMenu'), 'initWithTitle:', macos.nsstring('Window'))
-		macos.msg_void_bool(rows, 'setAutoenablesItems:', false)
-		macos_add_window_items(rows)
-		macos.msg_void1(title, 'setSubmenu:', rows)
-		macos.msg_void1(main_menu, 'addItem:', title)
-		macos.release(title)
-		window_menu = rows
-		macos.release(rows)
+	window_items := if declared_window >= 0 { menus[declared_window].items } else { []MenuItem{} }
+	window_menu := macos_build_menu('Window', window_items, mut ids)
+	if window_items.len > 0 {
+		macos_add_separator(window_menu)
 	}
+	macos_add_window_items(window_menu)
+	window_title := macos.msg_id3(macos.alloc('NSMenuItem'), 'initWithTitle:action:keyEquivalent:', macos.nsstring('Window'), macos.Id(unsafe { nil }), macos.nsstring(''))
+	macos.msg_void1(window_title, 'setSubmenu:', window_menu)
+	macos.msg_void1(main_menu, 'addItem:', window_title)
+	macos.release(window_title)
+	// The main menu holds the Window menu from here on.
+	macos.release(window_menu)
 
 	app := macos_shared_application()
 	macos.msg_void1(app, 'setMainMenu:', main_menu)
