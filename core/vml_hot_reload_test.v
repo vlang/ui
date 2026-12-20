@@ -741,6 +741,8 @@ fn test_vml_hot_reload_bounds_and_safety_refusals() {
 	mut cyc_err := ''
 	new_vml_hot_reloader(cyc_a, VmlHotReloadConfig{}) or { cyc_err = err.msg() }
 	assert cyc_err.contains('cyclic')
+	cycle := [os.abs_path(cyc_a), os.abs_path(cyc_b), os.abs_path(cyc_a)]
+	assert cyc_err == 'cyclic VML import: ' + cycle.join(' -> ')
 
 	// Depth limit enforced.
 	d0 := os.join_path(dir, 'd0.vml')
