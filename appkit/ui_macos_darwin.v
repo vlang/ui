@@ -1184,8 +1184,12 @@ fn render_root(declared Element) {
 	mut active := map[string]bool{}
 	render_children(st.root_view, root.children, '', mut active)
 	remove_stale_nodes(active)
-	// Content can move under a pointer that stays put.
+	// Content can move under a pointer that stays put: a dialog that opens
+	// under it needs its hover and its cursor without waiting for a move.
 	native_update_hover()
+	if st.hover_inside {
+		native_update_cursor(st.hover_window_point)
+	}
 }
 
 fn render_children(parent NativeView, children []Element, parent_key string, mut active map[string]bool) {
