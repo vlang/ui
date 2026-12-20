@@ -20,7 +20,7 @@ fn shape_run_backend(text string, font_path string, size_px f64, dir Direction) 
 	mut total_advance := 0.0
 	mut idx := 0
 	for idx < text.len {
-		cp, width := decode_utf8_at(text, idx)!
+		cp, width := decode_utf8_at(&text, idx)!
 		glyphs << ShapedGlyph{
 			glyph_id:  cp
 			cluster:   idx

@@ -119,6 +119,18 @@ fn test_multibyte_utf8_cluster_offsets() ! {
 	}
 }
 
+fn test_sliced_text_and_font_path_arguments() ! {
+	// Sub-runs and font paths are often slices, which `-ownership` builds treat as owned
+	// strings; shape_run must still compile and keep both usable after validating them.
+	paragraph := 'Hi \u05e9\u05dc\u05d5\u05dd!'
+	padded_font := sample_font_path() + '#'
+	font := padded_font[..padded_font.len - 1]
+	run := shape_run(paragraph[3..11], font, 16.0, .rtl)!
+	assert run.text == '\u05e9\u05dc\u05d5\u05dd'
+	assert run.glyphs.len == 4
+	assert run.glyphs.map(it.cluster) == [6, 4, 2, 0]
+}
+
 fn test_utf8_range_edges_accepted() ! {
 	// First and last scalar value of each multibyte UTF-8 length, and both neighbors of the surrogates.
 	edges := [
@@ -238,6 +250,25 @@ fn test_max_text_bytes_boundary() ! {
 		over_rejected = true
 	}
 	assert over_rejected
+}
+
+fn test_harfbuzz_preserves_font_stat_error() {
+	$if ui_harfbuzz ? {
+		// A file used as a directory can fail differently from a missing file.
+		path := os.join_path(sample_font_path(), 'child.ttf')
+		os.stat(path.clone()) or {
+			cause := err.msg()
+			code := err.code()
+			shape_run('Hi', path, 16.0, .ltr) or {
+				assert err.code() == code
+				assert err.msg() == 'shaping: cannot inspect font_path: ${cause}'
+				return
+			}
+			assert false, 'expected invalid font path rejection'
+			return
+		}
+		assert false, 'unexpected regular file below a font file'
+	}
 }
 
 fn test_harfbuzz_font_validation_and_scaling() ! {

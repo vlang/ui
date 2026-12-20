@@ -66,14 +66,16 @@ pub fn shape_run(text string, font_path string, size_px f64, dir Direction) !Sha
 			backend:       backend_name()
 		}
 	}
-	if !is_valid_utf8(text) {
+	if !is_valid_utf8(&text) {
 		return error('shaping: text is not valid UTF-8')
 	}
 	return shape_run_backend(text, font_path, size_px, dir)
 }
 
 // is_valid_utf8 validates that every byte sequence in `text` is strict RFC 3629 UTF-8.
-fn is_valid_utf8(text string) bool {
+// It borrows `text` because `-ownership` builds would otherwise move an owned caller
+// string (such as a slice of a paragraph) into it and reject the later backend call.
+fn is_valid_utf8(text &string) bool {
 	mut idx := 0
 	for idx < text.len {
 		_, width := decode_utf8_at(text, idx) or { return false }
@@ -83,7 +85,10 @@ fn is_valid_utf8(text string) bool {
 }
 
 // decode_utf8_at decodes one strict RFC 3629 UTF-8 scalar value at byte offset `idx`.
-fn decode_utf8_at(text string, idx int) !(u32, int) {
+// It borrows the text for the same reason as is_valid_utf8, so per-scalar calls in a
+// loop never move or copy the run.
+fn decode_utf8_at(text_ref &string, idx int) !(u32, int) {
+	text := *text_ref
 	if idx < 0 || idx >= text.len {
 		return error('shaping: UTF-8 index out of bounds')
 	}

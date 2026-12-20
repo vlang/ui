@@ -68,8 +68,12 @@ fn shape_run_backend(text string, font_path string, size_px f64, dir Direction) 
 	if font_path.contains_u8(0) {
 		return error('shaping: font_path must not contain NUL bytes')
 	}
-	st := os.stat(font_path) or { return error('shaping: font_path does not exist') }
-	// Reject directories, FIFOs, sockets, and devices so HarfBuzz never blocks on special files.
+	// os.stat takes ownership of an owned string under `-ownership`, and the path is still
+	// needed for hb_blob_create_from_file below, so give it a cheap copy of the short path.
+	st := os.stat(font_path.clone()) or {
+		return error_with_code('shaping: cannot inspect font_path: ${err.msg()}', err.code())
+	}
+	// Reject special files before handing the path to HarfBuzz, which opens it separately.
 	if st.get_filetype() != .regular {
 		return error('shaping: font_path must refer to a regular file')
 	}
@@ -112,6 +116,9 @@ fn shape_run_backend(text string, font_path string, size_px f64, dir Direction) 
 	// HarfBuzz positions are 32-bit integers, which a scale tied to size_px can overflow
 	// at large sizes. Shape in the font's own units and scale to pixels in f64 instead.
 	upem := C.hb_face_get_upem(face)
+	if upem == 0 {
+		return error('shaping: font face has zero units per em')
+	}
 	C.hb_font_set_scale(font, int(upem), int(upem))
 	px_per_unit := size_px / f64(upem)
 	C.hb_ot_font_set_funcs(font)
