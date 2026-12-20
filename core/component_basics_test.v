@@ -943,7 +943,10 @@ fn test_textarea_editor_keeps_its_identity_when_the_placeholder_goes() ! {
 		...config
 		text: 'a'
 	})!
-	assert textarea_editor_child_key(empty) == textarea_editor_child_key(typed)
+	empty_key := textarea_editor_child_key(empty)
+	// Empty would mean no text view was found, which would match vacuously.
+	assert empty_key != ''
+	assert empty_key == textarea_editor_child_key(typed)
 }
 
 // textarea_editor_child_key is how the renderer matches the text area inside
