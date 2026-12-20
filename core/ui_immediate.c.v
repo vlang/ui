@@ -1730,9 +1730,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			update_hover()
 		}
 		check_long_press()
-		// The atlas needs no flush here: gg's fontstash callbacks copy every
-		// rasterized glyph region the moment it lands (update_image_region),
-		// so nothing of this frame is left pending on the GPU side.
+		// The atlas needs no flush here: gg copies every rasterized glyph
+		// region the moment it lands (update_image_region), so nothing of
+		// this frame is left pending on the GPU side.
 		if surface_result == .presented || app.hidden_window {
 			// Keep layout and input registrations while skipping the window pass.
 			im_discard_window_draws(ctx, surface_result == .presented)
@@ -4941,7 +4941,7 @@ fn page_focused_text_area(direction int) {
 		}
 	}
 
-	// text_font_file resolves a declared family to the file fontstash has to
+	// text_font_file resolves a declared family to the file gg has to
 	// load. gg reads TextCfg.family as a path and, when it cannot read one,
 	// returns without touching the font state at all, leaving the string drawn
 	// in whatever the previous element used. An unknown family therefore has to
@@ -5015,6 +5015,23 @@ fn page_focused_text_area(direction int) {
 	// one whenever the window is recreated, on an Android resume among
 	// others, so the loaded faces are tracked against the FT they came from
 	// rather than behind a flag that a new FT would not clear.
+	// ft_register_font mirrors gg's private add_font registration: ids stay
+	// aligned because fonts and font_sets grow in lockstep, index 0 stays
+	// the nil "no font" slot (ids start at one), and fonts_map gains the
+	// key. gg does not expose add_font, so this is the seam to revisit if
+	// gg changes its id scheme.
+	fn ft_register_font(mut ft &gg.FT, path string, f &shape.Font) int {
+		if ft.fonts.len == 0 {
+			ft.fonts = unsafe { []&shape.Font{len: 1} }
+			ft.font_sets = unsafe { []&shape.FontSet{len: 1} }
+		}
+		id := ft.fonts.len
+		ft.fonts << f
+		ft.font_sets << shape.new_font_set_of(f)
+		ft.fonts_map[path] = id
+		return id
+	}
+
 	fn ensure_symbol_fallbacks(ctx &gg.Context) {
 		if !ctx.font_inited || ctx.ft == unsafe { nil } {
 			return
@@ -5033,13 +5050,7 @@ fn page_focused_text_area(direction int) {
 				}
 				bytes := os.read_bytes(path) or { continue }
 				f := shape.load_font_bytes(bytes) or { continue }
-				id := ft.fonts.len
-				unsafe {
-					ft.fonts << f
-					ft.font_sets << shape.new_font_set_of(f)
-					ft.fonts_map[path] = id
-				}
-				g_font_symbol_ids << id
+				g_font_symbol_ids << ft_register_font(mut ft, path, f)
 			}
 		}
 		for base in [ft.font_normal, ft.font_bold, ft.font_mono, ft.font_italic] {
@@ -5076,12 +5087,7 @@ fn page_focused_text_area(direction int) {
 		mut id := ft.fonts_map[path]
 		if id == 0 {
 			f := shape.load_font_file(path) or { return }
-			id = ft.fonts.len
-			unsafe {
-				ft.fonts << f
-				ft.font_sets << shape.new_font_set_of(f)
-				ft.fonts_map[path] = id
-			}
+			id = ft_register_font(mut ft, path, f)
 		}
 		add_symbol_fallbacks(ft, id)
 	}
