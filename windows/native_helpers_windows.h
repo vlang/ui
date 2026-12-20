@@ -131,6 +131,7 @@ static inline int ui2_win_apply_cursor(void *hwnd) {
 	case 4: identifier = IDC_SIZEWE; break;
 	case 5: identifier = IDC_SIZENS; break;
 	case 6: identifier = IDC_CROSS; break;
+	case 7: identifier = IDC_IBEAM; break;
 	default: break;
 	}
 	if (identifier == NULL) return 0;
