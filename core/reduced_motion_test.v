@@ -583,6 +583,9 @@ fn test_paused_keyframes_hold_the_pose_they_showed() {
 		set_global_stylesheet(sheet)
 		style_animation_drive_at(rm_test_styled('held'), 0)
 		assert apply_widget_animations_at(rm_test_styled('held'), 500).frame.x == 0
+		style_animation_drive_at(rm_test_styled(), 500)
+		expected := if policy == .allow { 0 } else { 100 }
+		assert apply_widget_animations_at(rm_test_styled(), 500).frame.x == expected
 	}
 
 	// An infinite run that reduced motion shows at its end stays there when

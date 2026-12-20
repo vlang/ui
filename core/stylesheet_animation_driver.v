@@ -35,7 +35,8 @@ mut:
 	finished   bool
 	// ended_early marks a finite run ended by reduced motion so it keeps its end.
 	ended_early bool
-	// pause_mode records the motion mode when paused so the pose holds across policy changes.
+	// A run that starts paused holds its initial pose until playback begins.
+	// Later pauses preserve the mode that produced the displayed pose.
 	pause_mode EffectiveMotionMode
 }
 

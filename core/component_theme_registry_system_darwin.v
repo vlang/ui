@@ -35,8 +35,6 @@ fn native_reduced_motion() bool {
 	if workspace_cls == unsafe { nil } { return false }
 	workspace := macos.msg_id(workspace_cls, 'sharedWorkspace')
 	if workspace == unsafe { nil } { return false }
-	$if !ui_headless ? {
-		if !darwin_responds_to(workspace, 'accessibilityDisplayShouldReduceMotion') { return false }
-	}
-	return macos.msg_bool(workspace, 'accessibilityDisplayShouldReduceMotion')
+	selector := 'accessibilityDisplayShouldReduceMotion'
+	return darwin_responds_to(workspace, selector) && macos.msg_bool(workspace, selector)
 }
