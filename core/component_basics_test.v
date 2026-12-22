@@ -931,3 +931,27 @@ fn test_scrollbar_geometry_visibility_and_drag() {
 		assert false, 'NaN offset accepted'
 	}
 }
+
+fn test_image_natural_size_reads_tiff_directories() {
+	dir := basics_temp_dir()
+	defer { os.rmdir_all(dir) or {} }
+	path := os.join_path(dir, 'sample.tif')
+	// Width 320 (SHORT), height 70000 (LONG), and a nonstandard IFD offset.
+	little := [u8(73), 73, 42, 0, 10, 0, 0, 0, 0, 0, 2, 0, 0, 1, 3, 0, 1, 0, 0, 0, 64, 1, 0, 0,
+		1, 1, 4, 0, 1, 0, 0, 0, 112, 17, 1, 0, 0, 0, 0, 0]
+	big := [u8(77), 77, 0, 42, 0, 0, 0, 8, 0, 2, 1, 0, 0, 3, 0, 0, 0, 1, 1, 64, 0, 0, 1, 1, 0,
+		4, 0, 0, 0, 1, 0, 1, 17, 112, 0, 0, 0, 0]
+	for data in [little, big] {
+		basics_write(path, data)
+		size := image_natural_size(path) or { panic('TIFF') }
+		assert size.width == 320 && size.height == 70000
+	}
+	for index in [1, 3, 7, 9, 13, 17, 22] {
+		mut broken := big.clone()
+		broken[index] = 0
+		basics_write(path, broken)
+		assert image_natural_size(path) == none
+	}
+	basics_write(path, little[..31])
+	assert image_natural_size(path) == none
+}
