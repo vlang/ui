@@ -48,7 +48,7 @@ fn native_message_box(cfg MessageBoxConfig) MessageBoxResult {
 	macos.msg_void1(ns_alert, 'setMessageText:', macos.nsstring(heading))
 	macos.msg_void1(ns_alert, 'setInformativeText:', macos.nsstring(informative))
 	macos.msg_void_u64(ns_alert, 'setAlertStyle:', native_alert_style(cfg.style))
-	for title in message_box_button_titles(cfg.buttons) {
+	for title in cfg.resolved_button_titles() {
 		macos.msg_id1(ns_alert, 'addButtonWithTitle:', macos.nsstring(title))
 	}
 	response := macos.msg_i64(ns_alert, 'runModal')
