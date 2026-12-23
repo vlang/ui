@@ -1753,13 +1753,15 @@ fn native_update_cursor(window_point DarwinPoint) {
 
 // native_cursor_for_view is the cursor for the pointer over `view`: the
 // cursor of the view or the nearest one enclosing it that names one, '' for
-// text that can be edited or selected (AppKit shows its I-beam), and the
-// arrow otherwise.
+// text that can be edited or selected (AppKit shows its I-beam) and for a
+// view an embedder put in the window, as a webview, which sets its own, and
+// the arrow otherwise.
 fn native_cursor_for_view(start NativeView) string {
 	st := state()
 	text_view := macos.get_class('NSTextView')
 	text_field := macos.get_class('NSTextField')
 	mut view := start
+	mut top := native_nil_view() // the root's direct child that holds `start`
 	for !native_is_nil(view) {
 		if name := st.cursor_ids[u64(voidptr(view))] {
 			if name.len > 0 {
@@ -1774,11 +1776,25 @@ fn native_cursor_for_view(start NativeView) string {
 			return ''
 		}
 		if view == st.root_view {
+			if !native_is_nil(top) && !native_is_node(top) {
+				return ''
+			}
 			break
 		}
+		top = view
 		view = NativeView(macos.msg_id(view, 'superview'))
 	}
 	return 'arrow'
+}
+
+// native_is_node reports whether `view` was created for an element.
+fn native_is_node(view NativeView) bool {
+	for _, native in state().nodes {
+		if native == view {
+			return true
+		}
+	}
+	return false
 }
 
 fn native_update_hover() {

@@ -143,5 +143,28 @@ fn test_macos_the_cursor_comes_from_the_view_under_the_pointer() {
 		inner = macos.msg_id(field, 'documentView')
 	}
 	assert native_cursor_for_view(inner) == ''
+	// Under the root, ui's own views get the arrow, as the bare root does; a
+	// view an embedder added, as a webview, keeps the cursor it sets itself.
+	root := native_new_object('NSView')
+	foreign := native_new_object('NSView')
+	foreign_child := native_new_object('NSView')
+	macos.msg_void1(root, 'addSubview:', plain)
+	macos.msg_void1(root, 'addSubview:', foreign)
+	macos.msg_void1(foreign, 'addSubview:', foreign_child)
+	mut st := state()
+	previous_root := st.root_view
+	st.root_view = root
+	st.nodes['cursor_plain'] = plain
+	defer {
+		st.root_view = previous_root
+		st.nodes.delete('cursor_plain')
+		macos.release(foreign_child)
+		macos.release(foreign)
+		macos.release(root)
+	}
+	assert native_cursor_for_view(root) == 'arrow'
+	assert native_cursor_for_view(plain) == 'arrow'
+	assert native_cursor_for_view(foreign) == ''
+	assert native_cursor_for_view(foreign_child) == ''
 }
 }
