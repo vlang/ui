@@ -36,6 +36,10 @@ v -d ui_custom_rendering run examples/users/main.v
 `uikit/`, `windows/`, and `linux/` through the `subdirs` field of `v.mod`, and
 older compilers ignore that field. Run `v up` if `import ui` fails.
 
+The custom renderer (Linux, the BSDs, Android and `-d ui_custom_rendering`) uses
+the `text.shape` fonts of the current `gg` and needs a V build from 2026-12-16 or
+later (commit `3f1f4038da`), which is newer than the 0.5.3 release.
+
 `v.mod` also declares `value_semantics: true`: ui is written for V's value
 semantics, so programs built with `-ownership` can import it like the standard
 library, without move checks inside ui. Compilers older than V commit
@@ -1218,9 +1222,7 @@ whichever platform it draws on and a declared size matches the native controls
 beside it. The default size of 15 is therefore a 20 px em square on Linux, the
 BSDs, and Windows, and 15 px on macOS and iOS.
 
-The custom renderer draws through fontstash, which sizes a glyph by its
-ascender-to-descender height rather than by the em square. `ui` reads
-`unitsPerEm` and the `hhea` metrics out of the font file and converts, so the
+The custom renderer passes that em square to `gg` as the text size, so the
 declared size means the same thing no matter which face is loaded.
 
 The renderer picks the font itself instead of taking the first face `fc-match`
@@ -1262,12 +1264,12 @@ New. The bundled Roboto Mono means that list always resolves.
 
 A text face carries the letters of the scripts it was cut for and little else.
 Roboto has 927 code points, so the triangles, arrows and check marks an
-interface labels its rows with are not in it, and fontstash draws a code point
+interface labels its rows with are not in it, and `gg` draws a code point
 it cannot find as glyph 0 — the empty box, or tofu.
 
 `ui` therefore ships Noto Sans Symbols 2 and Noto Emoji in `assets/fonts/` as
-well, and hands them to fontstash as fallbacks for every face it loads.
-Fontstash searches the chain whenever a glyph lookup lands on that empty box, so
+well, and hands them to `gg` as fallbacks for every face it loads.
+`gg` searches the chain whenever a glyph lookup lands on that empty box, so
 a label mixing letters and symbols is still drawn in one pass and measured
 exactly the way it is drawn; `TextStyle.font_family` faces get the same chain.
 
