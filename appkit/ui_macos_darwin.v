@@ -128,6 +128,7 @@ mut:
 	node_menu_items     map[string][]u64
 	textview_ids        map[u64]string // NSTextView pointer -> lookup id (no tag on NSView)
 	textview_action_ids map[u64]string // NSTextView pointer -> change event id
+	undo_managers       map[u64]voidptr // NSTextView pointer -> its own NSUndoManager (see ui2_text_view_undo_manager)
 	scroll_ids          map[u64]string // NSClipView pointer -> Scroll element id
 	pointer_ids         map[u64]string // NSView pointer -> element id
 	hover_ids           map[u64]string // NSView pointer -> action of a hoverable element
@@ -185,6 +186,7 @@ const runtime_state_singleton = &RuntimeState{
 	node_menu_items: map[string][]u64{}
 	textview_ids: map[u64]string{}
 	textview_action_ids: map[u64]string{}
+	undo_managers: map[u64]voidptr{}
 	scroll_ids: map[u64]string{}
 	pending_scroll: map[string]f64{}
 	pending_scroll_x: map[string]f64{}
@@ -1122,6 +1124,7 @@ fn ensure_runtime_classes() {
 		macos.add_method(cls, 'control:textView:doCommandBySelector:', voidptr(ui2_control_do_command), 'B@:@@:')
 		macos.add_method(cls, 'textDidChange:', voidptr(ui2_text_view_changed), 'v@:@')
 		macos.add_method(cls, 'textView:doCommandBySelector:', voidptr(ui2_text_view_do_command), 'B@:@:')
+		macos.add_method(cls, 'undoManagerForTextView:', voidptr(ui2_text_view_undo_manager), '@@:@')
 		macos.add_method(cls, 'textView:clickedOnLink:atIndex:', voidptr(ui2_text_view_clicked_on_link), 'B@:@@Q')
 		macos.add_method(cls, 'ui2BoundsChanged:', voidptr(ui2_bounds_changed), 'v@:@')
 		macos.register_class_pair(cls)
@@ -1878,6 +1881,13 @@ fn unregister_node(key string, native NativeView, kind Kind, text_direct bool) {
 			st.textview_ids.delete(u64(voidptr(tv)))
 			st.textview_action_ids.delete(u64(voidptr(tv)))
 			macos.msg_void1(tv, 'setDelegate:', native_nil_view())
+			// Its undo history goes with it: left on a shared undo stack, the
+			// typing it recorded pointed at a freed view, and Cmd+Z crashed.
+			if um := st.undo_managers[u64(voidptr(tv))] {
+				macos.msg_void(macos.Id(um), 'removeAllActions')
+				macos.release(macos.Id(um))
+				st.undo_managers.delete(u64(voidptr(tv)))
+			}
 		}
 	}
 	if kind == .scroll {
@@ -3204,6 +3214,13 @@ fn native_update_text_area(native NativeView, el Element, declared_text_changed 
 	native_match_appearance(native, el.box, el.text_style.color)
 	current := macos.utf8_string(macos.msg_id(tv, 'string'))
 	replace_text := declared_text_changed && current != el.text
+	if replace_text {
+		// The text was replaced from code: the typing recorded before it
+		// no longer fits the text, so it cannot be undone.
+		if um := state().undo_managers[u64(voidptr(tv))] {
+			macos.msg_void(macos.Id(um), 'removeAllActions')
+		}
+	}
 	if replace_text || content_changed {
 		was_editing := native_is_first_responder(tv)
 		selection := native_text_view_selected_range(tv)
@@ -3787,6 +3804,41 @@ fn ui2_control_do_command(_self voidptr, _cmd voidptr, control voidptr, _text_vi
 	return consumed
 }
 
+// ui2_text_view_undo_manager gives each text view an undo manager of its own,
+// instead of the window's shared one. Views come and go as the tree is
+// rebuilt (a code editor per open file, say), and an undo stack shared by
+// the window kept the typing of views already freed: Cmd+Z then undid into
+// freed memory. A view's own manager is released with the view.
+@[export: 'ui2_text_view_undo_manager']
+fn ui2_text_view_undo_manager(_self voidptr, _cmd voidptr, tv voidptr) voidptr {
+	mut st := state()
+	key := u64(tv)
+	if um := st.undo_managers[key] {
+		return um
+	}
+	um := voidptr(native_new_object('NSUndoManager'))
+	st.undo_managers[key] = um
+	return um
+}
+
+// native_text_view_undo undoes (or redoes) the last change in a text view
+// that has its own undo manager. It returns false for any other view, so
+// the caller can send the action on as before.
+fn native_text_view_undo(view voidptr, redo bool) bool {
+	if view == unsafe { nil } {
+		return false
+	}
+	um := state().undo_managers[u64(view)] or { return false }
+	if redo {
+		if macos.msg_bool(macos.Id(um), 'canRedo') {
+			macos.msg_void(macos.Id(um), 'redo')
+		}
+	} else if macos.msg_bool(macos.Id(um), 'canUndo') {
+		macos.msg_void(macos.Id(um), 'undo')
+	}
+	return true
+}
+
 @[export: 'ui2_text_view_changed']
 fn ui2_text_view_changed(_self voidptr, _cmd voidptr, notification voidptr) {
 	st := state()
@@ -4114,6 +4166,19 @@ fn dispatch_pre_native_command_key(key string) bool {
 }
 
 fn handle_native_edit_key(key string) bool {
+	// A text view keeps its typing in an undo manager of its own (see
+	// ui2_text_view_undo_manager), but undo: sent up the responder chain is
+	// answered by the window, with the window's manager: Cmd+Z found
+	// nothing to undo. Undo in the focused text view's own manager.
+	if key in ['cmd+z', 'cmd+y', 'cmd+shift+z'] {
+		st := state()
+		if !native_is_nil(st.window) {
+			focused := macos.msg_id(st.window, 'firstResponder')
+			if native_text_view_undo(focused, key != 'cmd+z') {
+				return true
+			}
+		}
+	}
 	command := match key {
 		'cmd+a' { 0 }
 		'cmd+x' { 1 }
