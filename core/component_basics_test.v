@@ -931,3 +931,58 @@ fn test_scrollbar_geometry_visibility_and_drag() {
 		assert false, 'NaN offset accepted'
 	}
 }
+
+fn test_textarea_editor_keeps_its_identity_when_the_placeholder_goes() ! {
+	config := TextareaConfig{
+		id:          'note'
+		frame:       rect(0, 0, 200, 0)
+		placeholder: 'Write something'
+	}
+	empty := textarea(config)!
+	typed := textarea(TextareaConfig{
+		...config
+		text: 'a'
+	})!
+	empty_key := textarea_editor_child_key(empty)
+	// Empty would mean no text view was found, which would match vacuously.
+	assert empty_key != ''
+	// Matched by its key, not by its place beside the placeholder.
+	assert empty_key.contains('/k:')
+	assert empty_key == textarea_editor_child_key(typed)
+}
+
+// textarea_editor_child_key is how the renderer matches the text area inside
+// a textarea's box from one build to the next.
+fn textarea_editor_child_key(t Element) string {
+	box := t.children[0]
+	for i, child in box.children {
+		if child.kind == .text_area {
+			return reconciliation_child_key(box.id, i, child)
+		}
+	}
+	return ''
+}
+
+fn test_image_natural_size_reads_tiff_directories() {
+	dir := basics_temp_dir()
+	defer { os.rmdir_all(dir) or {} }
+	path := os.join_path(dir, 'sample.tif')
+	// Width 320 (SHORT), height 70000 (LONG), and a nonstandard IFD offset.
+	little := [u8(73), 73, 42, 0, 10, 0, 0, 0, 0, 0, 2, 0, 0, 1, 3, 0, 1, 0, 0, 0, 64, 1, 0, 0,
+		1, 1, 4, 0, 1, 0, 0, 0, 112, 17, 1, 0, 0, 0, 0, 0]
+	big := [u8(77), 77, 0, 42, 0, 0, 0, 8, 0, 2, 1, 0, 0, 3, 0, 0, 0, 1, 1, 64, 0, 0, 1, 1, 0,
+		4, 0, 0, 0, 1, 0, 1, 17, 112, 0, 0, 0, 0]
+	for data in [little, big] {
+		basics_write(path, data)
+		size := image_natural_size(path) or { panic('TIFF') }
+		assert size.width == 320 && size.height == 70000
+	}
+	for index in [1, 3, 7, 9, 13, 17, 22] {
+		mut broken := big.clone()
+		broken[index] = 0
+		basics_write(path, broken)
+		assert image_natural_size(path) == none
+	}
+	basics_write(path, little[..31])
+	assert image_natural_size(path) == none
+}
