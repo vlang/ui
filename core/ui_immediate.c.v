@@ -199,6 +199,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	__global g_window_event_filter = WindowEventFilter(unsafe { nil })
 	__global g_window_cleanup_handler = WindowCleanupFn(unsafe { nil })
 	__global g_pending_field_focus = ''
+	// Set by focus(), so Enter and Tab can tell that a handler they ran already
+	// chose where focus goes.
+	__global g_focus_requested = false
 	__global g_window_resize_handler = WindowResizeFn(unsafe { nil })
 	__global g_key_consumed = false
 	__global g_gg_app = &GgApp{}
@@ -930,7 +933,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 
 	// clear_embedded_focus clears the focused field id.
 	pub fn clear_embedded_focus() {
-		g_focused_field = ''
+		transition_focused_field('')
 	}
 
 	// embedded_focused_field returns the currently focused field id.
@@ -1050,6 +1053,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	// set_test_focused_field sets the focused field id (test helper).
 	pub fn set_test_focused_field(id string) {
 		g_focused_field = id
+		if id != '' {
+			field_validation_note_focus_enter(id, g_text_values[id] or { '' })
+		}
 	}
 
 	// set_test_hit_targets replaces hit targets (test helper).
@@ -1211,10 +1217,43 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		}
 	}
 
+	// transition_focused_field keeps focus-entry snapshots and blur-if-changed
+	// commit notifications synchronized across every focus transition path. The
+	// commit handler may move focus again, so callers check where it ended up.
+	fn transition_focused_field(next_id string) {
+		prev_id := g_focused_field
+		if prev_id == next_id {
+			return
+		}
+		prev_text := (g_text_values[prev_id] or { '' }).clone()
+		g_focused_field = next_id
+		field_validation_note_focus_enter(next_id, g_text_values[next_id] or { '' })
+		if prev_id !in g_active_fields {
+			// The current tree no longer has the field, so there is nothing to commit.
+			field_validation_forget_entry(prev_id)
+			return
+		}
+		if field_validation_commit_if_changed(prev_id, prev_text) {
+			refresh()
+		}
+	}
+
+	fn next_focusable_hit_target_id(current string, backwards bool) ?string {
+		mut ids := []string{}
+		for target in g_hit_targets {
+			if (target.text_field || target.text_area) && target.id != '' {
+				ids << target.id
+			}
+		}
+		next := focus_trap_next(ids, current, backwards)
+		return if next != '' { next } else { none }
+	}
+
 	pub fn focus(id string) {
+		g_focus_requested = true
 		if id == '' {
 			g_pending_field_focus = ''
-			g_focused_field = ''
+			transition_focused_field('')
 			invalidate_custom_paint()
 			return
 		}
@@ -1230,10 +1269,12 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			return
 		}
 		g_pending_field_focus = ''
-		g_focused_field = id
-		mut editor := g_text_editors[id] or { text_editor((g_text_values[id] or { '' }).clone()) }
-		editor.set_caret(rune_len(editor.text))
-		replace_text_editor(id, editor)
+		transition_focused_field(id)
+		if g_focused_field == id {
+			mut editor := g_text_editors[id] or { text_editor((g_text_values[id] or { '' }).clone()) }
+			editor.set_caret(rune_len(editor.text))
+			replace_text_editor(id, editor)
+		}
 		invalidate_custom_paint()
 	}
 
@@ -1252,7 +1293,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 
 	pub fn dismiss_keyboard() {
 		g_pending_field_focus = ''
-		g_focused_field = ''
+		transition_focused_field('')
 		invalidate_custom_paint()
 	}
 
@@ -1515,6 +1556,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		g_tooltip = TooltipState{}
 		g_touch = TouchState{}
 		g_pending_field_focus = ''
+		field_validation_clear_entries()
 		$if linux && ui_linux_atspi ? && !ui_headless ? {
 			atspi_clear_frame()
 		}
@@ -1804,7 +1846,10 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		if !(target.text_field || target.text_area) {
 			return false
 		}
-		g_focused_field = target.id
+		transition_focused_field(target.id)
+		if g_focused_field != target.id {
+			return true
+		}
 		mut editor := g_text_editors[target.id] or {
 			text_editor((g_text_values[target.id] or { '' }).clone())
 		}
@@ -2030,6 +2075,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 					handle_key_down(e.key_code, e.modifiers)
 					return
 				}
+				g_focus_requested = false
 				if dispatch_key_event(e) {
 					// The application handled the key. Android delivers Back as
 					// Escape and sokol quits on it unless the event is consumed;
@@ -2039,6 +2085,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 						sapp.consume_event()
 					}
 				} else {
+					if e.key_code == .tab && g_focus_requested {
+						return
+					}
 					handle_key_down(e.key_code, e.modifiers)
 				}
 			}
@@ -2297,26 +2346,33 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		}
 		if target.id.len == 0 && target.action_id.len == 0 {
 			if g_focused_field.len > 0 {
-				g_focused_field = ''
+				transition_focused_field('')
+				invalidate_custom_paint()
 			}
 			return
 		}
 		if target.text_field {
-			g_focused_field = target.id
-			mut editor := g_text_editors[target.id] or {
-				text_editor((g_text_values[target.id] or { '' }).clone())
+			transition_focused_field(target.id)
+			if g_focused_field == target.id {
+				mut editor := g_text_editors[target.id] or {
+					text_editor((g_text_values[target.id] or { '' }).clone())
+				}
+				editor.set_caret(rune_len(editor.text))
+				replace_text_editor(target.id, editor)
 			}
-			editor.set_caret(rune_len(editor.text))
-			replace_text_editor(target.id, editor)
+			invalidate_custom_paint()
 			return
 		}
 		if target.text_area {
-			g_focused_field = target.id
-			mut editor := g_text_editors[target.id] or {
-				text_editor((g_text_values[target.id] or { '' }).clone())
+			transition_focused_field(target.id)
+			if g_focused_field == target.id {
+				mut editor := g_text_editors[target.id] or {
+					text_editor((g_text_values[target.id] or { '' }).clone())
+				}
+				editor.set_caret(rune_len(editor.text))
+				replace_text_editor(target.id, editor)
 			}
-			editor.set_caret(rune_len(editor.text))
-			replace_text_editor(target.id, editor)
+			invalidate_custom_paint()
 			return
 		}
 		if target.dropdown {
@@ -2651,6 +2707,18 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	}
 
 	fn handle_key_down(key gg.KeyCode, modifiers u32) {
+		if key == .tab && modifiers & (u32(gg.Modifier.ctrl) | u32(gg.Modifier.alt) | u32(gg.Modifier.super)) == 0 {
+			if g_open_dropdown.len > 0 || menu_bar_open() {
+				// An open list or menu covers the fields, so focus stays put.
+				return
+			}
+			next := next_focusable_hit_target_id(g_focused_field,
+				modifiers & u32(gg.Modifier.shift) != 0) or { return }
+			if next != g_focused_field {
+				focus(next)
+			}
+			return
+		}
 		if (g_text_readonly[g_focused_field] or { false }) && key in [.backspace, .delete] { return }
 		if g_focused_field.len == 0 {
 			return
@@ -2747,13 +2815,27 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 				}
 			}
 			id := g_focused_field
-			g_focused_field = ''
+			current := (g_text_values[id] or { '' }).clone()
+			// Commit and submit run before the retention check so either handler
+			// can keep focus in the field: with a due error, or by calling focus().
+			g_focus_requested = false
+			field_validation_commit_enter(id, current)
 			for target in g_hit_targets {
 				if target.id == id && target.text_field && target.submit_id.len > 0 {
 					fire_event(target.submit_id)
 					break
 				}
 			}
+			if g_focused_field == id {
+				// A handler's focus() on a field the next tree adds still leaves.
+				kept := g_focus_requested && g_pending_field_focus == ''
+				if kept || field_validation_should_retain_focus(id) {
+					field_validation_note_focus_enter(id, g_text_values[id] or { '' })
+				} else {
+					g_focused_field = ''
+				}
+			}
+			invalidate_custom_paint()
 		}
 	}
 
@@ -2925,8 +3007,12 @@ fn page_focused_text_area(direction int) {
 			return
 		}
 		close_dropdown()
+		transition_focused_field('')
+		if g_focused_field != '' {
+			// The commit handler moved focus to a field, so the list stays closed.
+			return
+		}
 		g_open_dropdown = target.id
-		g_focused_field = ''
 	}
 
 	fn close_dropdown() {
@@ -3464,6 +3550,7 @@ fn page_focused_text_area(direction int) {
 		for id in stale_fields {
 			forget_text_state(id)
 			forget_portable_text_area_selection(id)
+			field_validation_forget_entry(id)
 			if g_focused_field == id {
 				g_focused_field = ''
 			}
@@ -3994,6 +4081,11 @@ fn page_focused_text_area(direction int) {
 				is_focused := g_focused_field == el.id
 				draw_control_surface(ctx, x, y, el.frame.width, el.frame.height, el.box,
 					is_focused, el.enabled)
+				err_entry := field_error_entry(el.id)
+				if err_entry.shown_error != '' && !err_entry.app_draws_error {
+					draw_text_field_error(ctx, x, y, el.frame.width, el.frame.height, el.box.radius,
+						err_entry.shown_error, clip)
+				}
 				// Editable text is not ellipsized: keep its full value for caret and
 				// selection measurement, but paint only inside the input's viewport.
 				content_clip := intersect_rect(text_field_content_rect(rect(x, y,
@@ -4861,6 +4953,30 @@ fn page_focused_text_area(direction int) {
 			draw_outline(ctx, x + 1, y + 1, w - 2, h - 2, border, inner_radius)
 		}
 		draw_box_borders(ctx, x, y, w, h, box)
+	}
+
+	// draw_text_field_error overlays a danger border ring and draws the single-line
+	// error caption below the field frame without mutating Element or remounting editors.
+	fn draw_text_field_error(ctx &gg.Context, x f64, y f64, w f64, h f64, radius f64, message string, clip Rect) {
+		draw_outline(ctx, x, y, w, h, field_error_color, radius)
+		if w > 2 && h > 2 {
+			inner_radius := if radius > 1 { radius - 1 } else { 0.0 }
+			draw_outline(ctx, x + 1, y + 1, w - 2, h - 2, field_error_color, inner_radius)
+		}
+		caption := field_error_caption_rect(rect(x, y, w, h))
+		visible := intersect_rect(caption, clip)
+		if visible.width <= 0 || visible.height <= 0 {
+			return
+		}
+		style := TextStyle{
+			size: field_error_caption_font_size
+			color: field_error_color
+			align: .left
+			valign: .middle
+			lines: 1
+		}
+		draw_text_in_box(ctx, message, caption.x, caption.y, caption.width, caption.height,
+			style, true, clip)
 	}
 
 	// unstyled_box_bg is BoxStyle's default background: the button was left

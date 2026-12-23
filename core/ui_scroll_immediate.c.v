@@ -452,11 +452,16 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		target := hit_test(x, y)
 		if !target.text_area || target.id == '' || target.id !in g_text_area_layouts { return }
 		id := target.id
+		extend := g_key_modifiers.shift && g_focused_field == id
+		transition_focused_field(id)
+		if g_focused_field != id {
+			// The commit handler moved focus, so the release must not take it back.
+			cancel_touch()
+			return
+		}
 		mut editor := g_text_editors[id] or { text_editor((g_text_values[id] or { '' }).clone()) }
 		caret := text_area_pointer_caret(id, x, y)
-		extend := g_key_modifiers.shift && g_focused_field == id
 		editor.move_caret_to(caret, extend)
-		g_focused_field = id
 		g_touch.text_selection_id = id
 		g_touch.text_selection_anchor = editor.selection.anchor
 		replace_text_editor(id, editor)
