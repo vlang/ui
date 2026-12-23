@@ -331,7 +331,6 @@ Omitted, and why:
 - **Shimmer per glyph.** `shimmer_text` pulses the whole label (see
   `docs/gpui-kit/feedback.md`); the opacity animation upstream gives arbitrary
   marker content is not reproduced.
-- **Reading reduced motion from the system.** Pass `reduce_motion`.
 - **Header/footer typography refinement.** Header and footer use the size
   preset's meta font; the name is bold in the foreground color rather than
   upstream's uniform muted medium weight, so the sender stands out.

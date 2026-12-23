@@ -2,6 +2,10 @@ module ui
 
 import macos
 
+#flag ios -framework UIKit
+
+fn C.UIAccessibilityIsReduceMotionEnabled() bool
+
 // native_system_appearance reads the current trait collection's interface
 // style (iOS 13 and later): UIUserInterfaceStyleLight is 1 and Dark is 2.
 fn native_system_appearance() SystemAppearance {
@@ -14,4 +18,9 @@ fn native_system_appearance() SystemAppearance {
 		2 { .dark }
 		else { .unknown }
 	}
+}
+
+// native_reduced_motion reads the iOS "Reduce Motion" accessibility setting.
+fn native_reduced_motion() bool {
+	return C.UIAccessibilityIsReduceMotionEnabled()
 }

@@ -37,13 +37,14 @@ pub:
 // StyleMatchEnv (<= 0 means unknown, and resolution queries do not match).
 pub struct StyleQueryEnv {
 pub:
-	width    f64
-	height   f64
-	dpi      f64
-	platform string
-	coarse   bool
-	dark     bool
-	insets   ?SafeInsets // none = unsupported platform; env() falls back
+	width          f64
+	height         f64
+	dpi            f64
+	platform       string
+	coarse         bool
+	dark           bool
+	reduced_motion bool
+	insets         ?SafeInsets // none = unsupported platform; env() falls back
 }
 
 // stylesheet_platform_name reports the running OS for `(platform: ...)`
@@ -105,13 +106,14 @@ pub fn stylesheet_query_env(dark bool, dpi f64) StyleQueryEnv {
 		insets = native_safe_insets()
 	}
 	return StyleQueryEnv{
-		width:    area.width
-		height:   area.height
-		dpi:      dpi
-		platform: stylesheet_platform_name()
-		coarse:   stylesheet_is_coarse_pointer()
-		dark:     dark
-		insets:   insets
+		width:          area.width
+		height:         area.height
+		dpi:            dpi
+		platform:       stylesheet_platform_name()
+		coarse:         stylesheet_is_coarse_pointer()
+		dark:           dark
+		reduced_motion: effective_reduced_motion()
+		insets:         insets
 	}
 }
 
@@ -135,6 +137,11 @@ fn stylesheet_bounds() Rect {
 // matches (the parser never produces one).
 pub fn media_query_matches(query MediaQuery, env StyleQueryEnv) bool {
 	if query.conditions.len == 0 && query.media_type.len == 0 {
+		return false
+	}
+	// Built prefers-reduced-motion conditions the parser refuses never match, even under `not`.
+	if query.conditions.any(it.feature == 'prefers-reduced-motion'
+		&& (it.op.len > 0 || it.value !in ['reduce', 'no-preference'])) {
 		return false
 	}
 	mut holds := query.media_type.len == 0 || query.media_type in ['all', 'screen']
@@ -185,6 +192,9 @@ fn media_condition_matches(condition MediaCondition, env StyleQueryEnv) bool {
 		'prefers-color-scheme' {
 			dark := condition.value == 'dark'
 			return env.dark == dark
+		}
+		'prefers-reduced-motion' {
+			return env.reduced_motion == (condition.value == 'reduce')
 		}
 		'width', 'height' {
 			size := if condition.feature == 'width' { env.width } else { env.height }

@@ -359,7 +359,7 @@ overlay that has no fields of its own over one that does.
 | Dialog with an icon | Implemented: `icon`, `icon_tone` in the header. |
 | `on_ok`/`on_cancel` returning `false` to stay open, `on_close` | By design the decoders report what was chosen and the application decides whether to close; there are no callbacks. |
 | `DialogAction`/`DialogClose` wrappers, `DialogChangeReason` | Replaced by `DialogButtonRole` and `DialogReason`. |
-| Entrance animations (`SlideDown`, `Fade`, `FadeSlide`, `None`) | Partial: `dialog_open_animation` slides; ui has no opacity to fade with. Reduced motion is the application's choice of whether to start it. |
+| Entrance animations (`SlideDown`, `Fade`, `FadeSlide`, `None`) | Partial: `dialog_open_animation` slides; ui has no opacity to fade with. The animation runtime follows `system_reduced_motion()` by default (overridable via `set_reduced_motion_policy`), and applications may also skip starting it. |
 | Nested dialogs | Supported by adding several overlays in order. Upstream's 16 px offset per layer is omitted because `modal_view` always centers. |
 | `margin_top` (top offset instead of centering) | Omitted: dialogs are centered by `modal_view`. |
 | Declarative `trigger`, `content` builder, `DialogHeader`/`Title`/`Description`/`Footer` parts, `WindowExt::open_dialog`/`close_dialog` | Not applicable: any element opens a dialog by setting `open`, and the parts are config fields. Footers hold buttons only, not arbitrary elements. |
