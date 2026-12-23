@@ -295,21 +295,22 @@ pub fn refresh_element(id string, element Element) {
 	if native_is_nil(parent) {
 		return
 	}
-	animated := apply_widget_animations(element)
-	validate_refresh_element_identity(key, animated) or {
+	validate_refresh_element_identity(key, element) or {
 		eprintln('ui: ${err}')
 		return
 	}
+	animated := apply_widget_animations_for_visibility(element, animation_now_ms(), false, false)
 	started := time.sys_mono_now()
 	st.refresh_debug = RefreshDebug{
 		active: true
 	}
-	clear_subtree_registrations(key)
+	old_ids := clear_subtree_registrations(key)
 	cleared := time.sys_mono_now()
 	mut active := map[string]bool{}
 	render_element(parent, animated, key, mut active)
 	rendered := time.sys_mono_now()
 	remove_stale_nodes_below(key, active)
+	discard_reverted_reduced_runs(old_ids.filter(it !in st.view_keys))
 	finished := time.sys_mono_now()
 	st.refresh_debug.active = false
 	schedule_screenshot_capture()
@@ -1196,8 +1197,16 @@ fn render_root(declared Element) {
 	mut active := map[string]bool{}
 	render_children(st.root_view, root.children, '', mut active)
 	remove_stale_nodes(active)
-	// Content can move under a pointer that stays put.
+	// Content can move under a pointer that stays put: a dialog that opens
+	// under it needs its hover and its cursor without waiting for a move.
 	native_update_hover()
+	window := macos.msg_id(st.root_view, 'window')
+	if st.hover_inside && !objc_is_nil(window) {
+		// Drags do not update hover_window_point, so ask the window.
+		native_update_cursor_after_render(darwin_msg_point(window,
+			'mouseLocationOutsideOfEventStream'), macos.msg_u64(macos.get_class('NSEvent'),
+			'pressedMouseButtons'))
+	}
 }
 
 fn render_children(parent NativeView, children []Element, parent_key string, mut active map[string]bool) {
@@ -1698,6 +1707,7 @@ fn ui2_root_mouse_moved(self voidptr, _cmd voidptr, event voidptr) {
 	st.hover_root_point = native_event_point(st.root_view, event)
 	st.hover_inside = true
 	native_update_hover()
+	native_update_cursor(st.hover_window_point)
 }
 
 @[export: 'ui2_root_mouse_exited']
@@ -1740,6 +1750,90 @@ fn native_hovered_chain(window_point DarwinPoint) []string {
 		hit_view = NativeView(macos.msg_id(hit_view, 'superview'))
 	}
 	return inner_first.reverse()
+}
+
+// native_update_cursor_after_render updates the cursor for content that moved
+// under the pointer. While a button is held the cursor belongs to the drag or
+// the window resize in progress, whatever view the pointer is over.
+fn native_update_cursor_after_render(window_point DarwinPoint, pressed_buttons u64) {
+	if pressed_buttons == 0 {
+		native_update_cursor(window_point)
+	}
+}
+
+// native_update_cursor sets the cursor from the topmost view under the
+// pointer: its own cursor, or the nearest enclosing one's; AppKit's own
+// for text that can be edited or selected; the arrow anywhere else. Cursor
+// rectangles alone are not enough: where views overlap, as a dialog over
+// an editor does, AppKit may pick the rectangle of a view underneath (the
+// editor's I-beam over the dialog's buttons), or a new one only once the
+// rectangles are rebuilt.
+fn native_update_cursor(window_point DarwinPoint) {
+	st := state()
+	if native_is_nil(st.root_view) {
+		return
+	}
+	superview := macos.msg_id(st.root_view, 'superview')
+	point := if objc_is_nil(superview) {
+		window_point
+	} else {
+		darwin_msg_point_point_id(superview, 'convertPoint:fromView:', window_point, objc_nil())
+	}
+	mut view := NativeView(C.ui2_macos_msg_id_point(st.root_view, macos.sel('hitTest:'), point.x,
+		point.y))
+	if native_is_nil(view) {
+		return // outside the root, where the cursor is not ui's to set
+	}
+	name := native_cursor_for_view(view)
+	if name.len > 0 {
+		macos.msg_void(native_cursor(name), 'set')
+	}
+}
+
+// native_cursor_for_view is the cursor for the pointer over `view`: the
+// cursor of the view or the nearest one enclosing it that names one, '' for
+// text that can be edited or selected (AppKit shows its I-beam) and for a
+// view an embedder put in the window, as a webview, which sets its own, and
+// the arrow otherwise.
+fn native_cursor_for_view(start NativeView) string {
+	st := state()
+	text_view := macos.get_class('NSTextView')
+	text_field := macos.get_class('NSTextField')
+	mut view := start
+	mut top := native_nil_view() // the root's direct child that holds `start`
+	for !native_is_nil(view) {
+		if name := st.cursor_ids[u64(voidptr(view))] {
+			if name.len > 0 {
+				return name
+			}
+		}
+		if darwin_msg_bool_id(view, 'isKindOfClass:', text_view) {
+			return ''
+		}
+		if darwin_msg_bool_id(view, 'isKindOfClass:', text_field)
+			&& (macos.msg_bool(view, 'isEditable') || macos.msg_bool(view, 'isSelectable')) {
+			return ''
+		}
+		if view == st.root_view {
+			if !native_is_nil(top) && !native_is_node(top) {
+				return ''
+			}
+			break
+		}
+		top = view
+		view = NativeView(macos.msg_id(view, 'superview'))
+	}
+	return 'arrow'
+}
+
+// native_is_node reports whether `view` was created for an element.
+fn native_is_node(view NativeView) bool {
+	for _, native in state().nodes {
+		if native == view {
+			return true
+		}
+	}
+	return false
 }
 
 fn native_update_hover() {
@@ -2032,7 +2126,7 @@ fn remove_stale_nodes(active map[string]bool) {
 	}
 }
 
-fn clear_subtree_registrations(root_key string) {
+fn clear_subtree_registrations(root_key string) []string {
 	mut st := state()
 	prefix := root_key + '/'
 	for key, native in st.nodes {
@@ -2053,6 +2147,7 @@ fn clear_subtree_registrations(root_key string) {
 		st.text_area_direct.delete(id)
 		st.label_places.delete(id)
 	}
+	return ids
 }
 
 fn remove_stale_nodes_below(root_key string, active map[string]bool) {

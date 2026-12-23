@@ -5,6 +5,12 @@ import math
 import os
 import time
 
+// These tests check animation timelines, so they run with full motion
+// whatever the reduce-motion setting of the machine is.
+fn testsuite_begin() {
+	set_reduced_motion_policy(.allow)
+}
+
 fn style_reg_reset(source string) {
 	reset_widget_animations()
 	clear_global_stylesheet()

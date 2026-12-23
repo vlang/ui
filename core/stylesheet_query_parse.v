@@ -173,8 +173,8 @@ fn (mut p StyleParser) parse_condition_value() !string {
 }
 
 fn style_validate_condition(feature string, op string, raw_value string, in_container bool) !MediaCondition {
-	if feature !in ['orientation', 'platform', 'pointer', 'prefers-color-scheme', 'width', 'height',
-		'resolution'] {
+	if feature !in ['orientation', 'platform', 'pointer', 'prefers-color-scheme',
+		'prefers-reduced-motion', 'width', 'height', 'resolution'] {
 		if in_container || !style_plugin_has_media(feature) {
 			return error('unknown query feature "${feature}"')
 		}
@@ -201,7 +201,8 @@ fn style_validate_condition(feature string, op string, raw_value string, in_cont
 	// Keywords compare ASCII-case-insensitively, as in CSS; a quoted
 	// keyword is accepted too, so `(platform: "windows")` does not turn
 	// into a condition that can never hold.
-	value := if feature in ['orientation', 'platform', 'pointer', 'prefers-color-scheme'] {
+	value := if feature in ['orientation', 'platform', 'pointer', 'prefers-color-scheme',
+		'prefers-reduced-motion'] {
 		style_unquote(raw_value).to_lower()
 	} else {
 		raw_value
@@ -225,6 +226,11 @@ fn style_validate_condition(feature string, op string, raw_value string, in_cont
 		'prefers-color-scheme' {
 			if value !in ['dark', 'light'] {
 				return error('"${value}" is not a color scheme; use dark or light')
+			}
+		}
+		'prefers-reduced-motion' {
+			if value !in ['reduce', 'no-preference'] {
+				return error('"${value}" is not a motion preference; use reduce or no-preference')
 			}
 		}
 		'width', 'height' {

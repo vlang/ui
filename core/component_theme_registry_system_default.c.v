@@ -13,3 +13,9 @@ fn native_system_appearance() SystemAppearance {
 	}
 	return .unknown
 }
+
+// native_reduced_motion reads no OS setting (Linux portal / Android Java API);
+// REDUCED_MOTION turns it on.
+fn native_reduced_motion() bool {
+	return os.getenv('REDUCED_MOTION').trim_space().to_lower() in ['1', 'true', 'yes']
+}

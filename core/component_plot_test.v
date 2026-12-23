@@ -3,6 +3,12 @@ module ui
 import math
 import time
 
+// These tests check animation timelines, so they run with full motion
+// whatever the reduce-motion setting of the machine is.
+fn testsuite_begin() {
+	set_reduced_motion_policy(.allow)
+}
+
 // ── Helpers ────────────────────────────────────────────────────────
 
 fn plot_test_close(a f64, b f64) bool {
