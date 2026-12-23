@@ -61,6 +61,26 @@ fn test_darwin_alert_binds_escape_to_last_button_of_every_multi_button_set() {
 	}
 }
 
+fn test_darwin_alert_uses_custom_button_titles() {
+	$if macos {
+		pool := macos.autorelease_pool_new()
+		defer {
+			macos.release(pool)
+		}
+		ns_alert := native_build_alert(
+			title:         'Delete file?'
+			text:          'This cannot be undone.'
+			buttons:       .ok_cancel
+			button_titles: ['Delete', 'Keep']
+		)
+		assert ns_alert != unsafe { nil }
+		titles, keys, _ := alert_button_info(ns_alert)
+		macos.release(ns_alert)
+		assert titles == ['Delete', 'Keep']
+		assert keys == ['\r', '\x1b']
+	}
+}
+
 fn test_darwin_alert_maps_styles_and_promotes_body_when_title_empty() {
 	$if macos {
 		pool := macos.autorelease_pool_new()

@@ -44,7 +44,7 @@ fn native_build_alert(cfg MessageBoxConfig) macos.Id {
 	macos.msg_void1(ns_alert, 'setMessageText:', macos.nsstring(heading))
 	macos.msg_void1(ns_alert, 'setInformativeText:', macos.nsstring(informative))
 	macos.msg_void_u64(ns_alert, 'setAlertStyle:', native_alert_style(cfg.style))
-	titles := message_box_button_titles(cfg.buttons)
+	titles := cfg.resolved_button_titles()
 	for index, title in titles {
 		btn := macos.msg_id1(ns_alert, 'addButtonWithTitle:', macos.nsstring(title))
 		// AppKit only binds Escape automatically to a button literally titled
