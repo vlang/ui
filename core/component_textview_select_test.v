@@ -117,3 +117,45 @@ fn test_selectable_text_view_reports_drags_with_the_ibeam() {
 fn bold_x(lay TextViewLayout) f64 {
 	return tvs_first_item(lay, 'bold').text_x
 }
+
+// text_view_piece_keys is how the renderer matches the text pieces of a view
+// (by their text) from one build to the next.
+fn text_view_piece_keys(el Element, parent string, mut out map[string]string) {
+	for i, child in el.children {
+		key := reconciliation_child_key(parent, i, child)
+		if child.text.len > 0 {
+			out[child.text + '@${child.frame.x}:${child.frame.y}'] = key
+		}
+		text_view_piece_keys(child, key, mut out)
+	}
+}
+
+fn test_highlights_leave_the_text_pieces_the_same_views() {
+	source := 'One `two` three\n\nfour\n\n```v\nfive()\nsix()\n```\n\n- seven'
+	plain := rich_text_view(TextViewConfig{
+		id:         'reply'
+		markdown:   source
+		frame:      rect(0, 0, 300, 0)
+		selectable: true
+	})!
+	doc := tvs_layout(source, 300).document
+	selected := rich_text_view(TextViewConfig{
+		id:         'reply'
+		markdown:   source
+		frame:      rect(0, 0, 300, 0)
+		selectable: true
+		highlights: [
+			TextViewHighlight{
+				start: 1
+				end:   doc.text.len - 1
+			},
+		]
+	})!
+	mut before := map[string]string{}
+	mut after := map[string]string{}
+	text_view_piece_keys(plain, '', mut before)
+	text_view_piece_keys(selected, '', mut after)
+	assert before.len > 4
+	// A drag starts on one of these: as a new view it would lose the drag.
+	assert after == before
+}
