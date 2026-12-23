@@ -1500,6 +1500,10 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	}
 
 	fn on_init(app &GgApp) {
+		// Sokol makes every macOS application a regular one while it launches.
+		if dock_icon_state.hidden {
+			native_set_dock_icon_visible(false)
+		}
 		// Sokol's loops swap even when frame_fn returns early, so an undrawn backbuffer
 		// can be presented on drivers that discard it. Metal skips idle callbacks. X11
 		// skips them too when sokol honors sapp_set_present_on_demand: frames UI did

@@ -770,6 +770,11 @@ not zoom the window on its own, so detect the double click yourself (the
 `title_bar` component's `title_bar_event` does) and call
 `toggle_maximize_window`.
 
+`set_dock_icon_visible(false)` keeps an application out of the macOS Dock and
+the Cmd-Tab switcher while its windows still open and take focus. Call it before
+`run_window` in a helper process that shows a window for another application.
+Platforms without a Dock report false.
+
 ## Timers
 
 `after` runs a callback on the UI thread once a delay has passed and then
