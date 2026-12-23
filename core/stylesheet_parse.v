@@ -400,7 +400,7 @@ fn style_err(line int, col int, msg string) string {
 	return 'stylesheet:${line}:${col}: ${msg}'
 }
 
-fn (mut p StyleParser) eof() bool {
+fn (p StyleParser) eof() bool {
 	return p.pos >= p.src.len
 }
 
@@ -583,7 +583,7 @@ fn (mut p StyleParser) parse_block_inner(q StyleQueryCtx, top_level bool, eof_ok
 // an expansion; variables and imports stay at the top level. Errors inside
 // the replacement point at the at-rule that produced it, and expansions
 // nest at most style_max_expansion_depth deep.
-fn (mut p StyleParser) parse_fragment(source string, q StyleQueryCtx, line int, col int, name string) ![]StyleRule {
+fn (p StyleParser) parse_fragment(source string, q StyleQueryCtx, line int, col int, name string) ![]StyleRule {
 	if p.depth >= style_max_expansion_depth {
 		return error(style_err(line, col, '"@${name}" expands into itself (more than ${style_max_expansion_depth} nested expansions)'))
 	}

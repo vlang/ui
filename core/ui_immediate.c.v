@@ -276,7 +276,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	__global g_font_metrics = FontMetrics{}
 	__global g_font_files = map[string]string{}
 	__global g_font_indexed = false
-	__global g_font_family_files = map[string]string{}
+	__global g_font_family_files = []FontFileEntry{}
 	__global g_font_family_metrics = map[string]FontMetrics{}
 	__global g_font_symbol_ids = []int{}
 	__global g_font_symbol_bases = map[int]bool{}
@@ -5070,8 +5070,7 @@ fn page_focused_text_area(direction int) {
 			// default font's own italic files when it has them.
 			return if italic { default_italic_font_file(bold) } else { '' }
 		}
-		key := '${family}:${bold}:${italic}'
-		if path := g_font_family_files[key] {
+		if path := cached_font_file(family, bold, italic) {
 			return path
 		}
 		mut path := ''
@@ -5096,16 +5095,41 @@ fn page_focused_text_area(direction int) {
 				path = font_mono_path(g_font_files, family, bold, italic)
 			}
 		}
-		g_font_family_files[key] = path
+		g_font_family_files << FontFileEntry{
+			family: family
+			bold:   bold
+			italic: italic
+			path:   path
+		}
 		return path
+	}
+
+	// FontFileEntry remembers the file a family resolved to. Every text draw
+	// asks, so the entries are searched in place rather than looked up under a
+	// key that would have to be built (and allocated) on each call; a window
+	// uses only a handful of families. The default font's italic files are
+	// kept under an empty family.
+	struct FontFileEntry {
+		family string
+		bold   bool
+		italic bool
+		path   string
+	}
+
+	fn cached_font_file(family string, bold bool, italic bool) ?string {
+		for entry in g_font_family_files {
+			if entry.bold == bold && entry.italic == italic && entry.family == family {
+				return entry.path
+			}
+		}
+		return none
 	}
 
 	// default_italic_font_file is the italic (or bold italic) file beside the
 	// default font's regular one, as Roboto-Italic.ttf is beside
 	// Roboto-Regular.ttf, or '' when there is none.
 	fn default_italic_font_file(bold bool) string {
-		key := ':default:${bold}:true'
-		if path := g_font_family_files[key] {
+		if path := cached_font_file('', bold, true) {
 			return path
 		}
 		regular, _ := font_paths()
@@ -5116,7 +5140,11 @@ fn page_focused_text_area(direction int) {
 				path = candidate
 			}
 		}
-		g_font_family_files[key] = path
+		g_font_family_files << FontFileEntry{
+			bold:   bold
+			italic: true
+			path:   path
+		}
 		return path
 	}
 
@@ -5245,6 +5273,12 @@ fn page_focused_text_area(direction int) {
 		if f64(ctx.text_width_f(t)) <= w {
 			return t
 		}
+		return fit_text_measured(ctx, t, w)
+	}
+
+	// fit_text_measured shortens a line already measured wider than w, with
+	// the context's text config already set to the one it is drawn in.
+	fn fit_text_measured(ctx &gg.Context, t string, w f64) string {
 		runes := t.runes()
 		// The longest head that still fits, found by halving rather than by
 		// dropping one rune at a time, so a long line costs a handful of
@@ -5393,6 +5427,22 @@ fn page_focused_text_area(direction int) {
 		}
 		line_h := font_line_height(style.size)
 		line_budget := text_line_budget(style)
+		if t.index_u8(`\n`) < 0 && !(line_h > h && clip.width > 0 && clip.height > 0) {
+			// The usual label: one line of text. Measured once, it either fits
+			// as it is or is a line the wrapper below has to break, so the common
+			// case is drawn without splitting it into words and measuring each.
+			ctx.set_text_cfg(cfg)
+			width := f64(ctx.text_width_f(t))
+			if width <= w || w <= 0 || line_budget <= 1 {
+				line := if fit && width > w && w > 0 { fit_text_measured(ctx, t, w) } else { t }
+				line_y := text_block_top(y, h, line_h, style.valign) + line_h / 2
+				ctx.draw_text(text_x, int(line_y), line, cfg)
+				if style.underline || style.strikethrough {
+					draw_text_decorations(ctx, line, f64(text_x), line_y, cfg, style)
+				}
+				return line != t
+			}
+		}
 		parts := if line_budget > 1 {
 			wrap_text_lines(ctx, t, w, line_budget, cfg)
 		} else {
