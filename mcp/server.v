@@ -16,6 +16,13 @@ pub:
 	on_set_text    fn (string, string) bool = unsafe { nil } // id, the key of ui.set_text
 	on_set_value   fn (string, f64) bool    = unsafe { nil } // id, the key of ui.set_slider_value
 	on_focus       fn (string) bool         = unsafe { nil } // id, the key of ui.focus
+	on_set_checked fn (string, bool) bool   = unsafe { nil } // id, the key of ui.set_control_checked
+	// Readers of live state, which a user may have changed since the tree was
+	// declared. A nil reader leaves the declared state in the replies. They are
+	// never asked about a secure element or an id one shares.
+	live_text    fn (string) string = unsafe { nil } // ui.text
+	live_value   fn (string) f64    = unsafe { nil } // ui.slider_value
+	live_checked fn (string) bool   = unsafe { nil } // ui.control_checked
 }
 
 pub struct FramedChunk {
@@ -54,7 +61,11 @@ const tools = [
 		ToolArg{'interactive_only', 'boolean', false},
 		ToolArg{'include_hidden', 'boolean', false},
 	]},
-	Tool{'ui_activate', 'Activate a visible, enabled element as a click would.', [id_arg]},
+	Tool{'ui_activate', 'Activate a visible, enabled element as a click would. Dropdowns need ui_select instead.', [id_arg]},
+	Tool{'ui_select', 'Choose one of the options of a dropdown.', [
+		id_arg,
+		ToolArg{'option', 'string', true},
+	]},
 	Tool{'ui_set_text', 'Replace the text of an editable text field or area.', [
 		id_arg,
 		ToolArg{'text', 'string', true},
@@ -152,7 +163,8 @@ fn call_tool(id string, params map[string]json2.Any, ctx &AppContext) string {
 			)), false
 		}
 		else {
-			act(ctx, name, str('id'), str('text'), number_of(args['value'] or { json2.null }) or { 0 })
+			text_arg := if name == 'ui_select' { 'option' } else { 'text' }
+			act(ctx, name, str('id'), str(text_arg), number_of(args['value'] or { json2.null }) or { 0 })
 		}
 	}
 	return reply(id, '{"content":[{"type":"text","text":${jstr(text)}}],"isError":${is_error}}')
@@ -192,6 +204,16 @@ fn act(ctx &AppContext, tool string, id string, text string, value f64) (string,
 	if tool in ['ui_activate', 'ui_focus'] && !el.interactive {
 		return 'element `${id}` is not interactive', true
 	}
+	if tool == 'ui_activate' {
+		if el.kind == 'dropdown' {
+			return 'element `${id}` is a dropdown: choose an option with ui_select', true
+		}
+		if el.is_checkable() { return toggle(ctx, el) }
+	}
+	if tool == 'ui_select' {
+		if el.kind != 'dropdown' { return 'element `${id}` is not a dropdown', true }
+		if text !in el.options { return 'element `${id}` has no such option', true }
+	}
 	if tool == 'ui_set_text' {
 		if el.kind !in ['text_field', 'text_area'] {
 			return 'element `${id}` is not a text field or area', true
@@ -212,11 +234,29 @@ fn act(ctx &AppContext, tool string, id string, text string, value f64) (string,
 	}
 	accepted := match tool {
 		'ui_activate' { ctx.on_action != unsafe { nil } && ctx.on_action(el.action_id) }
+		// Handlers read the selection with ui.text, so it changes before the action fires.
+		'ui_select' {
+			ctx.on_set_text != unsafe { nil } && ctx.on_action != unsafe { nil }
+				&& ctx.on_set_text(el.id, text) && ctx.on_action(el.action_id)
+		}
 		'ui_set_text' { ctx.on_set_text != unsafe { nil } && ctx.on_set_text(el.id, text) }
 		'ui_set_value' { ctx.on_set_value != unsafe { nil } && ctx.on_set_value(el.id, value) }
 		else { ctx.on_focus != unsafe { nil } && ctx.on_focus(el.id) }
 	}
 	return if accepted { 'ok' } else { 'the application declined ${tool} on `${id}`' }, !accepted
+}
+
+// toggle changes the live state before the action fires, as a click does:
+// handlers read it with ui.switch_active or ui.toggle_button_pressed. Without
+// the callbacks for that it refuses, since the handler would see no change.
+fn toggle(ctx &AppContext, el ElementSummary) (string, bool) {
+	if ctx.live_checked == unsafe { nil } || ctx.on_set_checked == unsafe { nil } {
+		return 'the application cannot toggle `${el.id}`: it sets no live_checked or on_set_checked', true
+	}
+	checked := !el.checked || el.stays_pressed
+	accepted := ctx.on_action != unsafe { nil } && ctx.on_set_checked(el.id, checked)
+		&& ctx.on_action(el.action_id)
+	return if accepted { 'ok' } else { 'the application declined ui_activate on `${el.id}`' }, !accepted
 }
 
 // is_integer_number reads the digits exactly, with no f64 rounding: JSON Schema counts 1.0 and 1e3 as integers.
@@ -302,7 +342,61 @@ pub fn handle_stdio_batch(input string, ctx &AppContext) string {
 }
 
 fn (ctx &AppContext) tree() ui.Element {
-	return if ctx.build != unsafe { nil } { ctx.build() } else { ctx.root }
+	root := if ctx.build != unsafe { nil } { ctx.build() } else { ctx.root }
+	mut secure := map[string]bool{}
+	collect_secure_ids(root, mut secure)
+	return ctx.with_live_state(root, secure)
+}
+
+fn collect_secure_ids(el ui.Element, mut secure map[string]bool) {
+	if el.secure { secure[el.id] = true }
+	for child in el.children {
+		collect_secure_ids(child, mut secure)
+	}
+}
+
+// with_live_state replaces declared control state with what the controls show.
+// Hidden subtrees keep theirs, as a backend may not have mounted them.
+fn (ctx &AppContext) with_live_state(el ui.Element, secure map[string]bool) ui.Element {
+	if el.hidden { return el }
+	mut text := el.text
+	mut slider_value := el.value
+	mut checked := el.checked
+	mut spoken := el.accessibility_value
+	if el.id != '' && el.id !in secure {
+		if el.kind in [.text_field, .text_area, .dropdown] && ctx.live_text != unsafe { nil } {
+			text = ctx.live_text(el.id)
+		} else if el.kind == .slider && ctx.live_value != unsafe { nil } {
+			slider_value = ctx.live_value(el.id)
+			if slider_value != el.value && spoken != '' {
+				spoken = slider_value.str().trim_string_right('.0')
+			}
+		} else if el.kind in [.checkbox, .switch_control, .toggle_button] && ctx.live_checked != unsafe { nil } {
+			checked = ctx.live_checked(el.id)
+			if checked != el.checked && spoken != '' {
+				// The words ui.checkbox, ui.switch_control and ui.toggle_button declare.
+				spoken = match el.kind {
+					.checkbox {
+						if checked { 'checked' } else { 'unchecked' }
+					}
+					.switch_control {
+						if checked { 'on' } else { 'off' }
+					}
+					else {
+						if checked { 'pressed' } else { 'released' }
+					}
+				}
+			}
+		}
+	}
+	return ui.Element{
+		...el
+		text:                text
+		value:               slider_value
+		checked:             checked
+		accessibility_value: spoken
+		children:            el.children.map(ctx.with_live_state(it, secure))
+	}
 }
 
 fn reply(id string, result string) string {

@@ -443,9 +443,9 @@ fn test_protocol_errors() {
 fn test_tools_list_matches_the_table() {
 	reply := rpc(AppContext{}, '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
 	list := get(get(reply, 'result').as_map(), 'tools').as_array()
-	assert list.map(get(it.as_map(), 'name').str()) == ['ui_tree', 'ui_find', 'ui_activate',
+	assert list.map(get(it.as_map(), 'name').str()) == ['ui_tree', 'ui_find', 'ui_activate', 'ui_select',
 		'ui_set_text', 'ui_set_value', 'ui_focus']
-	set_value := get(list[4].as_map(), 'inputSchema')
+	set_value := get(list[5].as_map(), 'inputSchema')
 	assert set_value.json_str() == '{"additionalProperties":false,"properties":{"id":{"type":"string"},"value":{"type":"number"}},"required":["id","value"],"type":"object"}'
 	find := get(list[1].as_map(), 'inputSchema').as_map()
 	assert get(find, 'required').as_array().len == 0
@@ -514,6 +514,148 @@ fn test_activate() {
 	assert is_error && text.contains('declined') && rec.calls == ['action submit']
 	nil_text, nil_error := call(AppContext{ root: fixture() }, 'ui_activate', '{"id":"go"}')
 	assert nil_error && nil_text.contains('declined')
+}
+
+// LiveControls stands in for the state a backend keeps outside the tree.
+@[heap]
+struct LiveControls {
+mut:
+	texts   map[string]string
+	values  map[string]f64
+	checked map[string]bool
+	reads   []string
+	events  []string
+}
+
+fn live_ctx(mut live LiveControls) AppContext {
+	return AppContext{
+		root:           ui.Element{
+			kind:     .view
+			id:       'form'
+			children: [
+				ui.Element{ kind: .text_field, id: 'user', text: 'declared' },
+				ui.Element{ kind: .text_field, id: 'pass', secure: true, text: 'declared' },
+				ui.Element{ kind: .text_field, id: 'twin' },
+				ui.Element{
+					kind:     .view
+					hidden:   true
+					children: [
+						ui.Element{ kind: .text_field, id: 'twin', secure: true },
+						ui.Element{ kind: .text_field, id: 'unmounted', text: 'kept' },
+					]
+				},
+				ui.dropdown('size', 'S', [
+					'S',
+					'M',
+				], ui.Rect{}, ui.BoxStyle{}, ui.TextStyle{}),
+				ui.slider(id: 'vol', value: 5),
+				ui.switch_control(id: 'wifi', action_id: 'wifi_changed'),
+				ui.toggle_button(
+					id:                 'left'
+					title:              'Left'
+					group:              'align'
+					allow_no_selection: false
+				),
+			]
+		}
+		live_text:      fn [mut live] (id string) string {
+			live.reads << id
+			return live.texts[id]
+		}
+		live_value:     fn [mut live] (id string) f64 {
+			return live.values[id]
+		}
+		live_checked:   fn [mut live] (id string) bool {
+			return live.checked[id]
+		}
+		on_set_text:    fn [mut live] (id string, text string) bool {
+			live.texts[id] = text
+			return true
+		}
+		on_set_checked: fn [mut live] (id string, checked bool) bool {
+			live.checked[id] = checked
+			return true
+		}
+		on_action:      fn [mut live] (id string) bool {
+			live.events << '${id} ${live.checked['wifi']} ${live.texts['size']}'
+			return true
+		}
+	}
+}
+
+fn test_replies_show_live_state() {
+	mut live := &LiveControls{
+		texts:   {
+			'user':      'typed'
+			'pass':      'hunter2'
+			'twin':      'hunter2'
+			'unmounted': ''
+			'size':      'M'
+		}
+		values:  {
+			'vol': 7.5
+		}
+		checked: {
+			'wifi': true
+		}
+	}
+	ctx := live_ctx(mut live)
+	find := fn [ctx] (id string) ElementSummary {
+		return find_elements(ctx.tree(), id: id, include_hidden: true)[0]
+	}
+	assert find('user').text == 'typed'
+	assert find('size').text == 'M' && find('size').options == ['S', 'M']
+	assert find('vol').slider_value == 7.5 && find('vol').value == '7.5'
+	assert find('wifi').checked && find('wifi').value == 'on'
+	assert !find('left').checked && find('left').value == 'released'
+	assert find('unmounted').text == 'kept'
+	// Neither a secure field nor a plain element sharing its id is ever read.
+	text, _ := call(ctx, 'ui_tree', '{"include_hidden":true}')
+	assert !text.contains('hunter2')
+	assert 'pass' !in live.reads && 'twin' !in live.reads
+	assert call_ok(ctx, 'ui_set_text', '{"id":"user","text":"set"}')
+	assert find('user').text == 'set'
+	found, _ := call(ctx, 'ui_find', '{"text_contains":"declared"}')
+	assert found == '[]'
+}
+
+fn test_activate_toggles_before_the_action() {
+	mut live := &LiveControls{}
+	ctx := live_ctx(mut live)
+	live.texts['size'] = 'S'
+	assert call_ok(ctx, 'ui_activate', '{"id":"wifi"}')
+	assert call_ok(ctx, 'ui_activate', '{"id":"wifi"}')
+	assert live.events == ['wifi_changed true S', 'wifi_changed false S']
+	// A group that needs a selection keeps its pressed member pressed.
+	for _ in 0 .. 2 {
+		assert call_ok(ctx, 'ui_activate', '{"id":"left"}')
+		assert live.checked['left']
+	}
+	live.events.clear()
+	for partial in [AppContext{ ...ctx, on_set_checked: unsafe { nil } },
+		AppContext{ ...ctx, live_checked: unsafe { nil } }] {
+		text, is_error := call(partial, 'ui_activate', '{"id":"wifi"}')
+		assert is_error && text.contains('cannot toggle'), text
+	}
+	assert live.events.len == 0 && !live.checked['wifi']
+}
+
+fn test_select() {
+	mut live := &LiveControls{}
+	ctx := live_ctx(mut live)
+	assert call_ok(ctx, 'ui_select', '{"id":"size","option":"M"}')
+	assert live.events == ['size false M']
+	for tool, args in {
+		'ui_activate': '{"id":"size"}'
+		'ui_select':   '{"id":"size","option":"XL"}'
+	} {
+		_, is_error := call(ctx, tool, args)
+		assert is_error, tool
+	}
+	text, is_error := call(ctx, 'ui_select', '{"id":"user","option":"M"}')
+	assert is_error && text.contains('is not a dropdown')
+	_, no_action := call(AppContext{ ...ctx, on_action: unsafe { nil } }, 'ui_select', '{"id":"size","option":"S"}')
+	assert no_action && live.texts['size'] == 'M' && live.events.len == 1
 }
 
 fn test_set_text() {

@@ -7,6 +7,7 @@ import ui
 // enabled are effective values: a control inside a hidden or disabled
 // container is itself hidden or disabled, whatever its own fields say.
 pub struct ElementSummary {
+	stays_pressed bool // the pressed member of a toggle group that needs a selection
 pub:
 	id           string
 	action_id    string
@@ -25,6 +26,7 @@ pub:
 	slider_value f64
 	min_value    f64
 	max_value    f64
+	options      []string
 }
 
 pub struct ElementSnapshot {
@@ -97,23 +99,29 @@ fn matches(s ElementSummary, q ElementQuery) bool {
 
 fn summarize(el ui.Element, parent_hidden bool, parent_enabled bool) ElementSummary {
 	return ElementSummary{
-		id:           el.id
-		action_id:    if el.action_id != '' { el.action_id } else { el.id }
-		kind:         el.kind.str()
-		role:         role_of(el)
-		label:        el.accessibility_label
-		text:         if el.secure { '' } else { el.text }
-		value:        if el.secure { '' } else { el.accessibility_value }
-		redacted:     el.secure
-		hidden:       parent_hidden || el.hidden
-		enabled:      parent_enabled && el.enabled
-		interactive:  is_interactive(el)
-		checked:      el.checked
-		readonly:     el.readonly
-		frame:        el.frame
-		slider_value: el.value
-		min_value:    el.min_value
-		max_value:    el.max_value
+		id:            el.id
+		action_id:     if el.action_id != '' { el.action_id } else { el.id }
+		kind:          el.kind.str()
+		role:          role_of(el)
+		label:         el.accessibility_label
+		text:          if el.secure { '' } else { el.text }
+		value:         if el.secure { '' } else { el.accessibility_value }
+		redacted:      el.secure
+		hidden:        parent_hidden || el.hidden
+		enabled:       parent_enabled && el.enabled
+		interactive:   is_interactive(el)
+		checked:       el.checked
+		readonly:      el.readonly
+		frame:         el.frame
+		slider_value:  el.value
+		min_value:     el.min_value
+		max_value:     el.max_value
+		options:       if el.kind == .dropdown && !el.secure {
+			el.menu.map(it.title)
+		} else {
+			[]string{}
+		}
+		stays_pressed: el.kind == .toggle_button && el.checked && el.toggle_group != '' && !el.toggle_allow_no_selection
 	}
 }
 
@@ -144,6 +152,11 @@ fn is_interactive(el ui.Element) bool {
 		|| (el.kind in [.view, .image] && el.clickable) || (el.kind == .view && el.button_behavior)
 }
 
+// is_checkable reports whether a click on the element changes its checked state.
+fn (s ElementSummary) is_checkable() bool {
+	return s.kind in ['checkbox', 'switch_control', 'toggle_button']
+}
+
 // to_json adds kind-specific fields only for the kinds they describe.
 fn (s ElementSummary) to_json() map[string]json2.Any {
 	mut m := {
@@ -160,11 +173,14 @@ fn (s ElementSummary) to_json() map[string]json2.Any {
 		'interactive': s.interactive
 		'frame':       [json2.Any(s.frame.x), s.frame.y, s.frame.width, s.frame.height]
 	}
-	if s.kind in ['checkbox', 'switch_control', 'toggle_button'] {
+	if s.is_checkable() {
 		m['checked'] = s.checked
 	}
 	if s.kind in ['text_field', 'text_area'] {
 		m['readonly'] = s.readonly
+	}
+	if s.kind == 'dropdown' {
+		m['options'] = s.options.map(json2.Any(it))
 	}
 	if s.kind == 'slider' {
 		m['slider_value'] = s.slider_value
