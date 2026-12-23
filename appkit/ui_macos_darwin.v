@@ -3242,22 +3242,34 @@ fn native_set_text_area_content(tv NativeView, el Element) {
 	selection := native_text_view_selected_range(tv)
 	macos.msg_void_bool(tv, 'setRichText:', true)
 	native_text_view_set_attributed_string(tv, el.text, el.text_style.color, el.text_style.background_color, el.text_style.size, el.text_style.font_family, el.text_style.bold, el.text_style.italic, el.text_style.underline, el.text_style.strikethrough, el.text_style.vertical_align)
+	// The text was just replaced, so it has no shadow or outline: only runs
+	// that ask for one need an effect. Adding a "none" effect moved the
+	// selection twice per run, and with every change made outside one
+	// beginEditing/endEditing, a syntax-coloured file of a few thousand runs
+	// took most of a second to show.
+	storage := macos.msg_id(tv, 'textStorage')
+	macos.msg_void(storage, 'beginEditing')
 	base_length := native_utf16_length(el.text)
-	if base_length > 0 {
-		native_text_view_add_effect(tv, 0, base_length, text_style_effect_value(el.text_style))
+	base_effect := text_style_effect_value(el.text_style)
+	if base_length > 0 && base_effect != 0 {
+		native_text_view_add_effect(tv, 0, base_length, base_effect)
 	}
 	mut location := u64(0)
 	for run in el.text_runs {
 		length := native_utf16_length(run.text)
 		if length > 0 {
 			native_text_view_add_style(tv, location, length, run.style.color, run.style.background_color, run.style.size, run.style.font_family, run.style.bold, run.style.italic, run.style.underline, run.style.strikethrough, run.style.vertical_align)
-			native_text_view_add_effect(tv, location, length, text_style_effect_value(run.style))
+			effect := text_style_effect_value(run.style)
+			if effect != 0 || base_effect != 0 {
+				native_text_view_add_effect(tv, location, length, effect)
+			}
 			if run.style.link.len > 0 {
 				native_text_view_add_link(tv, location, length, run.style.link)
 			}
 		}
 		location += length
 	}
+	macos.msg_void(storage, 'endEditing')
 	// Applying effects changes the selected range; rendering must preserve it.
 	native_text_view_restore_selected_range(tv, selection.location, selection.length, false)
 }
