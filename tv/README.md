@@ -9,7 +9,8 @@ import ui
 import ui.tv
 
 fn on_key(event ui.KeyEvent) {
-	match tv.intent_from_key(event) {
+	intent := tv.intent_from_key(event) or { return }
+	match intent {
 		.up { move(-1) }
 		.down { move(1) }
 		.activate { open() }

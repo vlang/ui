@@ -2012,8 +2012,11 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 				if dispatch_key_event(e) {
 					// The application handled the key. Android delivers Back as
 					// Escape and sokol quits on it unless the event is consumed;
-					// consuming is a no-op on desktop.
-					sapp.consume_event()
+					// consuming is a no-op on desktop. After quit() the event must
+					// stay unconsumed: that is what makes Android exit.
+					if !state.scheduler.is_closed() {
+						sapp.consume_event()
+					}
 				} else {
 					handle_key_down(e.key_code, e.modifiers)
 				}
