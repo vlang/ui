@@ -118,7 +118,7 @@ pub fn image_fit_rect(fit ImageFit, width f64, height f64, natural_width f64, na
 }
 
 // image_natural_size reads an image's own size from its file header: PNG,
-// JPEG, GIF, BMP and WebP. It returns none for a file it cannot open or a
+// JPEG, GIF, BMP, classic TIFF and WebP. It returns none for a file it cannot open or a
 // format it does not know, and 1 x 1 for a `symbol:` icon, which is square.
 // JPEG's EXIF orientation is not applied.
 pub fn image_natural_size(path string) ?ImageSize {
@@ -153,10 +153,43 @@ pub fn image_natural_size(path string) ?ImageSize {
 		&& head[8] == `W` && head[9] == `E` && head[10] == `B` && head[11] == `P` {
 		return image_webp_size(head)
 	}
+	if head[0] == head[1] && head[0] in [`I`, `M`] {
+		return image_tiff_size(f, head)
+	}
 	if head[0] == 0xff && head[1] == 0xd8 {
 		return image_jpeg_size(f)
 	}
 	return none
+}
+
+// Read the first classic TIFF directory only. ImageWidth and ImageLength
+// each store one SHORT or LONG inline, independent of the pixel encoding.
+fn image_tiff_size(f os.File, head []u8) ?ImageSize {
+	little := head[0] == `I`
+	read16 := if little { basics_le16 } else { basics_be16 }
+	read32 := if little { basics_le32 } else { basics_be32 }
+	if read16(head, 2) != 42 { return none }
+	offset := u64(read32(head, 4))
+	if offset < 8 { return none }
+	count := f.read_bytes_at(2, offset)
+	if count.len != 2 { return none }
+	// The 16-bit count bounds the read to less than 768 KiB.
+	length := int(read16(count, 0)) * 12
+	if length < 24 { return none }
+	entries := f.read_bytes_at(length, offset + 2)
+	if entries.len != length { return none }
+	mut dims := [2]i64{}
+	for at := 0; at < length; at += 12 {
+		tag := read16(entries, at)
+		if tag != 256 && tag != 257 { continue }
+		if read32(entries, at + 4) != 1 { return none }
+		dims[int(tag - 256)] = match read16(entries, at + 2) {
+			3 { read16(entries, at + 8) }
+			4 { read32(entries, at + 8) }
+			else { return none }
+		}
+	}
+	return image_size_checked(dims[0], dims[1])
 }
 
 fn image_size_checked(width i64, height i64) ?ImageSize {
