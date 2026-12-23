@@ -228,6 +228,10 @@ pub fn textarea(config TextareaConfig) !Element {
 		readonly:            config.readonly
 		enabled:             config.enabled
 		accessibility_label: if config.label.len > 0 { config.label } else { config.placeholder }
+		// Keyed, so it is the same text view whether the placeholder (before
+		// it on macOS) is there or not: matched by position, it became a new
+		// one when the first letter hid the placeholder, and lost the focus.
+		key:                 'editor'
 	}
 	mut box_style := BoxStyle{
 		transparent: true
