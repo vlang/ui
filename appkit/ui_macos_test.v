@@ -661,6 +661,34 @@ fn test_macos_restyling_a_text_area_keeps_its_undo_history() {
 	macos.release(tv)
 }
 
+@[heap]
+struct KeyLog {
+mut:
+	keys []string
+}
+
+fn test_macos_unconsumed_cmd_c_reaches_the_app_once() {
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	mut st := state()
+	previous := st.key_handler
+	defer {
+		st.key_handler = previous
+	}
+	mut log := &KeyLog{}
+	on_key(fn [mut log] (key string) {
+		log.keys << key
+	})
+	// No control is focused, so nothing native answers the copy either.
+	assert !handle_native_edit_key('cmd+c')
+	assert dispatch_command_key('cmd+c')
+	assert log.keys == ['cmd+c']
+	assert dispatch_command_key('cmd+k')
+	assert log.keys == ['cmd+c', 'cmd+k']
+}
+
 fn test_macos_cmd_z_undoes_in_the_text_views_own_history() {
 	ensure_runtime_classes()
 	pool := macos.autorelease_pool_new()

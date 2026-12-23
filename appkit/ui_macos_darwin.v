@@ -4261,6 +4261,12 @@ fn ui2_window_perform_key_equiv(_self voidptr, _cmd voidptr, event voidptr) bool
 			return true
 		}
 	}
+	return dispatch_command_key(s)
+}
+
+// dispatch_command_key offers a command key to the app and to the focused
+// native control, and reports whether either took it.
+fn dispatch_command_key(s string) bool {
 	if dispatch_pre_native_command_key(s) {
 		return true
 	}
@@ -4271,7 +4277,11 @@ fn ui2_window_perform_key_equiv(_self voidptr, _cmd voidptr, event voidptr) bool
 	if voidptr(st.key_handler) == unsafe { nil } || !s.starts_with('cmd+') || s == 'cmd+q' {
 		return false
 	}
-	st.key_handler(s)
+	// The app already had its look at a copy, before the native control. It
+	// still counts as taken: passed on, it would come back as a key down.
+	if s != 'cmd+c' {
+		st.key_handler(s)
+	}
 	return true
 }
 
@@ -4287,8 +4297,12 @@ fn dispatch_typed_key_event(event macos.Id) bool {
 	return consumed
 }
 
+// dispatch_pre_native_command_key gives the app the first look at keys a
+// focused field would otherwise take: undo and redo, quitting, and copying,
+// so an app can copy a selection of its own (a text view's, say) while a
+// text field has the focus. The app calls consume_key when it handled one.
 fn dispatch_pre_native_command_key(key string) bool {
-	if key != 'cmd+z' && key != 'cmd+shift+z' && key != 'cmd+y' && key != 'cmd+q' {
+	if key !in ['cmd+z', 'cmd+shift+z', 'cmd+y', 'cmd+q', 'cmd+c'] {
 		return false
 	}
 	mut st := state()

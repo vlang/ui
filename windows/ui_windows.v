@@ -1782,6 +1782,7 @@ fn windows_cursor_code(cursor string) int {
 		cursor_resize_ew { 4 }
 		cursor_resize_ns { 5 }
 		cursor_crosshair { 6 }
+		cursor_text { 7 }
 		else { 0 }
 	}
 }
