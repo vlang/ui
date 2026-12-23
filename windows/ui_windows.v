@@ -2110,6 +2110,10 @@ fn windows_key_code(virtual_key u32) KeyCode {
 		0xdc { .backslash }
 		0xdd { .right_bracket }
 		0xde { .apostrophe }
+		0xb0 { .media_next } // VK_MEDIA_NEXT_TRACK
+		0xb1 { .media_previous } // VK_MEDIA_PREV_TRACK
+		0xb2 { .media_stop } // VK_MEDIA_STOP
+		0xb3 { .media_play_pause } // VK_MEDIA_PLAY_PAUSE
 		else { .invalid }
 	}
 }

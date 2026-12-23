@@ -2,7 +2,8 @@ module ui
 
 // Runtime bridges are shared by native controls and renderer-independent
 // integrations such as the clipboard and tray images.
-$if (macos || ios) && !ui_headless ? {
+// Headless macOS builds still query system preferences through the runtime.
+$if macos || (ios && !ui_headless ?) {
 	import macos
 
 	#include "@VMODROOT/core/darwin_bridge.h"

@@ -110,6 +110,11 @@ fn parse_transition_shorthand(value string) []StyleTransition {
 	return out
 }
 
+fn set_style_animation_bezier(mut spec StyleAnimation, p [4]f64) {
+	f := cubic_bezier_easing(p[0], p[1], p[2], p[3])
+	spec.timing, spec.timing_fn, spec.timing_bezier, spec.timing_bezier_id = .linear, f, p, u64(voidptr(f))
+}
+
 fn resolve_style_animations(values map[string]string) []StyleAnimation {
 	mut base := [default_style_animation()]
 	if shorthand := values['animation'] { base = parse_animation_shorthand(shorthand) }
@@ -128,12 +133,11 @@ fn resolve_style_animations(values map[string]string) []StyleAnimation {
 			entry.delay = parse_time_seconds(raw) or { entry.delay }
 		}
 		if raw := style_list_value(values, 'animation-timing-function', i) {
-			entry.timing_fn = unsafe { nil }
+			entry.timing_fn, entry.timing_bezier, entry.timing_bezier_id = unsafe { nil }, [4]f64{}, 0
 			if t := parse_timing_token(raw) {
 				entry.timing = t
-			} else if f := parse_cubic_bezier(raw) {
-				entry.timing = .linear
-				entry.timing_fn = f
+			} else if p := parse_cubic_bezier_points(raw) {
+				set_style_animation_bezier(mut entry, p)
 			}
 		}
 		if raw := style_list_value(values, 'animation-iteration-count', i) {
@@ -174,10 +178,9 @@ fn parse_animation_shorthand(value string) []StyleAnimation {
 				if times == 0 { spec.duration = d } else { spec.delay = d }
 				times++
 			} else if t := parse_timing_token(tok) {
-				spec.timing = t
-			} else if f := parse_cubic_bezier(tok) {
-				spec.timing = .linear
-				spec.timing_fn = f
+				spec.timing, spec.timing_fn, spec.timing_bezier, spec.timing_bezier_id = t, unsafe { nil }, [4]f64{}, 0
+			} else if p := parse_cubic_bezier_points(tok) {
+				set_style_animation_bezier(mut spec, p)
 			} else if is_iteration_token(tok) {
 				spec.infinite = l == 'infinite'
 				spec.iteration_count = if spec.infinite {
@@ -295,7 +298,7 @@ fn is_fill_token(tok string) bool {
 	return l in ['none', 'forwards', 'backwards', 'both']
 }
 
-fn parse_cubic_bezier(tok string) ?AnimationTransitionFn {
+fn parse_cubic_bezier_points(tok string) ?[4]f64 {
 	t := tok.trim_space().to_lower()
 	if !t.starts_with('cubic-bezier(') || !t.ends_with(')') {
 		return none
@@ -310,7 +313,12 @@ fn parse_cubic_bezier(tok string) ?AnimationTransitionFn {
 	x2 := query_plain_number(parts[2].trim_space()) or { return none }
 	y2 := query_plain_number(parts[3].trim_space()) or { return none }
 	if x1 < 0 || x1 > 1 || x2 < 0 || x2 > 1 { return none }
-	return cubic_bezier_easing(x1, y1, x2, y2)
+	return [x1 + 0.0, y1 + 0.0, x2 + 0.0, y2 + 0.0]!
+}
+
+fn parse_cubic_bezier(tok string) ?AnimationTransitionFn {
+	p := parse_cubic_bezier_points(tok) or { return none }
+	return cubic_bezier_easing(p[0], p[1], p[2], p[3])
 }
 
 fn cubic_bezier_easing(x1 f64, y1 f64, x2 f64, y2 f64) AnimationTransitionFn {

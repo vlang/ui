@@ -48,8 +48,10 @@ renderer draws every frame anyway.
   loops and clears the old ones. Rebuilding with the same settings leaves the
   running loops alone.
 - Every animated component takes `reduce_motion`, which draws it at rest and
-  stops its loops: GPUI does the same when the system asks for reduced motion.
-  ui has no API to read that setting, so the application passes it.
+  stops its loops. The animation runtime also follows `system_reduced_motion()`
+  (overridable via `set_reduced_motion_policy`), and loading `linear_progress`
+  and `progress_circle` draw their resting indicator automatically when
+  `effective_reduced_motion()` is true.
 
 ui colors are opaque, so GPUI's translucent tracks are flattened: a track
 defaults to the indicator color mixed 20% over the theme's background. Rings
@@ -134,7 +136,6 @@ Omitted from Progress and ProgressCircle:
   explicit fields above instead.
 - A transition when a ring's value changes: the arc is rebuilt from cells, which
   the property animation API cannot interpolate. Linear bars do transition.
-- Reading the system's reduce-motion setting: pass `reduce_motion`.
 
 ## Spinner: `loading_spinner`
 

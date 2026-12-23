@@ -312,7 +312,7 @@ decorates or one with something drawn over it. It still draws in.
   within 0.3 s of leaving, as when the pointer crosses from one band to the
   next, they glide from where they were; later they appear in place.
 - **`reduce_motion: true`** shows everything in place: no appear, no gliding.
-  ui cannot read the system setting, so the application passes it.
+  The animation runtime also follows `system_reduced_motion()` (or `set_reduced_motion_policy`).
 
 ### `line_chart`
 

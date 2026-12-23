@@ -1440,6 +1440,14 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 // alone, never servicing the timer.
 	fn ui2_frame_deadline_cb() f64 {
 		stats := g_gg_app.scheduler.stats()
+		$if linux && ui_linux_atspi ? && !ui_headless ? {
+			// On the accessibility bus the loop also wakes to answer requests.
+			nap := atspi_frame_sleep()
+			if nap >= 0 && (stats.next_deadline < 0
+				|| f64(stats.next_deadline - renderer_now_ms()) / 1000.0 > nap) {
+				return nap
+			}
+		}
 		if stats.next_deadline < 0 {
 			return -1.0
 		}
@@ -1507,6 +1515,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		g_tooltip = TooltipState{}
 		g_touch = TouchState{}
 		g_pending_field_focus = ''
+		$if linux && ui_linux_atspi ? && !ui_headless ? {
+			atspi_clear_frame()
+		}
 	}
 
 	// The next visual deadline is replaced after every frame. A canceled hover,
@@ -1578,6 +1589,13 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			task()
 		}
 		app.draining_tasks = false
+		$if linux && ui_linux_atspi ? && !ui_headless ? {
+			// gg holds the frame callback back between asks in a window opened
+			// in manual mode, so a frame the bridge needs asks for the next one.
+			if atspi_pump() {
+				app.ctx.refresh_ui()
+			}
+		}
 		mut ctx := app.ctx
 		live_size := ctx.window_size()
 		if live_size.width > 0 && live_size.height > 0
@@ -1723,6 +1741,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			prune_unmounted_state()
 			// Content can move under a pointer that stays put.
 			update_hover()
+			$if linux && ui_linux_atspi ? && !ui_headless ? {
+				atspi_sync_frame(root, g_focused_field, g_open_dropdown)
+			}
 		}
 		check_long_press()
 		// The atlas needs no flush here: gg copies every rasterized glyph
@@ -2009,7 +2030,15 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 					handle_key_down(e.key_code, e.modifiers)
 					return
 				}
-				if !dispatch_key_event(e) {
+				if dispatch_key_event(e) {
+					// The application handled the key. Android delivers Back as
+					// Escape and sokol quits on it unless the event is consumed;
+					// consuming is a no-op on desktop. After quit() the event must
+					// stay unconsumed: that is what makes Android exit.
+					if !state.scheduler.is_closed() {
+						sapp.consume_event()
+					}
+				} else {
 					handle_key_down(e.key_code, e.modifiers)
 				}
 			}
@@ -2554,6 +2583,12 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			.right { 'right' }
 			.down { 'down' }
 			.delete { 'forward_delete' }
+			.media_play_pause { 'media_play_pause' }
+			.media_stop { 'media_stop' }
+			.media_next { 'media_next' }
+			.media_previous { 'media_previous' }
+			.media_rewind { 'media_rewind' }
+			.media_fast_forward { 'media_fast_forward' }
 			else {
 				if code >= int(gg.KeyCode.f1) && code <= int(gg.KeyCode.f25) {
 					'f${code - int(gg.KeyCode.f1) + 1}'
