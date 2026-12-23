@@ -1269,7 +1269,7 @@ it cannot find as glyph 0 — the empty box, or tofu.
 
 `ui` therefore ships Noto Sans Symbols 2 and Noto Emoji in `assets/fonts/` as
 well, and hands them to `gg` as fallbacks for every face it loads.
-Fontstash searches the chain whenever a glyph lookup lands on that empty box, so
+`gg` searches the chain whenever a glyph lookup lands on that empty box, so
 a label mixing letters and symbols is still drawn in one pass and measured
 exactly the way it is drawn; `TextStyle.font_family` faces get the same chain.
 
