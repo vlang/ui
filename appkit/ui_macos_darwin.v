@@ -1472,7 +1472,13 @@ fn render_element(parent NativeView, source Element, key string, mut active map[
 		}
 	}
 	st.node_declared_text[key] = el.text
-	st.node_content_sig[key] = content_sig
+	if content_changed {
+		// The runs belong to the app, which may refill the same buffer next time.
+		st.node_content_sig[key] = TextAreaContent{
+			...content_sig
+			runs: content_sig.runs.clone()
+		}
+	}
 	apply_common_native_state(native, el)
 	apply_embedded_vector_path(native, el)
 	apply_embedded_button_image(native, el)

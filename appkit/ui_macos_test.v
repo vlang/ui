@@ -523,6 +523,40 @@ fn test_macos_independent_borders_follow_the_view_bounds() {
 	assert macos.msg_bool(bottom, 'isHidden')
 }
 
+fn test_macos_text_area_restyles_when_the_runs_buffer_is_reused() {
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	ensure_runtime_classes()
+	parent := native_new_view(native_rect(0, 0, 200, 100), BoxStyle{}, false)
+	key := 'test-reused-runs'
+	defer {
+		remove_stale_nodes(map[string]bool{})
+		macos.release(parent)
+	}
+	mut active := map[string]bool{}
+	mut runs := [TextRun{
+		text: 'hello'
+	}]
+	frame := rect(0, 0, 200, 100)
+	native := render_element(parent, rich_text_area('reused-runs', 'hello', runs, frame, BoxStyle{},
+		TextStyle{}), key, mut active)
+	tv := text_area_text_view(native, false)
+	assert macos.msg_f64(macos.msg_id(tv, 'font'), 'pointSize') == 15
+
+	runs.clear()
+	runs << TextRun{
+		text: 'hello'
+		style: TextStyle{
+			size: 33
+		}
+	}
+	render_element(parent, rich_text_area('reused-runs', 'hello', runs, frame, BoxStyle{}, TextStyle{}),
+		key, mut active)
+	assert macos.msg_f64(macos.msg_id(tv, 'font'), 'pointSize') == 33
+}
+
 fn test_macos_text_commands_report_forward_and_reverse_tab() {
 	assert text_command_key(voidptr(macos.sel('insertTab:')), 0)? == 'tab'
 	assert text_command_key(voidptr(macos.sel('insertTab:')), 0x20000)? == 'shift+tab'
