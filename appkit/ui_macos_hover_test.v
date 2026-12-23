@@ -167,4 +167,50 @@ fn test_macos_the_cursor_comes_from_the_view_under_the_pointer() {
 	assert native_cursor_for_view(foreign) == ''
 	assert native_cursor_for_view(foreign_child) == ''
 }
+
+fn test_macos_a_render_leaves_the_cursor_of_a_drag_alone() {
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	ensure_runtime_classes()
+	root := native_create_element(view('cursor_root', rect(0, 0, 100, 100), BoxStyle{}, []Element{}))
+	el := Element{
+		...view('cursor_target', rect(0, 0, 100, 100), BoxStyle{}, []Element{})
+		cursor: cursor_pointing_hand
+	}
+	target := native_create_element(el)
+	macos.msg_void1(root, 'addSubview:', target)
+	register_pointer(target, el)
+	mut st := state()
+	previous_root := st.root_view
+	st.root_view = root
+	cursor_class := macos.get_class('NSCursor')
+	previous_cursor := macos.msg_id(cursor_class, 'currentCursor')
+	defer {
+		macos.msg_void(previous_cursor, 'set')
+		st.root_view = previous_root
+		st.cursor_ids.delete(u64(voidptr(target)))
+		macos.release(target)
+		macos.release(root)
+	}
+	dragging := native_cursor('resize_ew')
+	hand := native_cursor(cursor_pointing_hand)
+	assert dragging != hand
+	macos.msg_void(dragging, 'set')
+	inside := DarwinPoint{
+		x: 50
+		y: 50
+	}
+	native_update_cursor_after_render(inside, 1)
+	assert macos.msg_id(cursor_class, 'currentCursor') == dragging
+	// Released outside the root: not ui's cursor to change either.
+	native_update_cursor_after_render(DarwinPoint{
+		x: 500
+		y: 500
+	}, 0)
+	assert macos.msg_id(cursor_class, 'currentCursor') == dragging
+	native_update_cursor_after_render(inside, 0)
+	assert macos.msg_id(cursor_class, 'currentCursor') == hand
+}
 }

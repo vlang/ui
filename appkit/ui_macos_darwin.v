@@ -1199,8 +1199,12 @@ fn render_root(declared Element) {
 	// Content can move under a pointer that stays put: a dialog that opens
 	// under it needs its hover and its cursor without waiting for a move.
 	native_update_hover()
-	if st.hover_inside {
-		native_update_cursor(st.hover_window_point)
+	window := macos.msg_id(st.root_view, 'window')
+	if st.hover_inside && !objc_is_nil(window) {
+		// Drags do not update hover_window_point, so ask the window.
+		native_update_cursor_after_render(darwin_msg_point(window,
+			'mouseLocationOutsideOfEventStream'), macos.msg_u64(macos.get_class('NSEvent'),
+			'pressedMouseButtons'))
 	}
 }
 
@@ -1741,6 +1745,15 @@ fn native_hovered_chain(window_point DarwinPoint) []string {
 	return inner_first.reverse()
 }
 
+// native_update_cursor_after_render updates the cursor for content that moved
+// under the pointer. While a button is held the cursor belongs to the drag or
+// the window resize in progress, whatever view the pointer is over.
+fn native_update_cursor_after_render(window_point DarwinPoint, pressed_buttons u64) {
+	if pressed_buttons == 0 {
+		native_update_cursor(window_point)
+	}
+}
+
 // native_update_cursor sets the cursor from the topmost view under the
 // pointer: its own cursor, or the nearest enclosing one's; AppKit's own
 // for text that can be edited or selected; the arrow anywhere else. Cursor
@@ -1761,6 +1774,9 @@ fn native_update_cursor(window_point DarwinPoint) {
 	}
 	mut view := NativeView(C.ui2_macos_msg_id_point(st.root_view, macos.sel('hitTest:'), point.x,
 		point.y))
+	if native_is_nil(view) {
+		return // outside the root, where the cursor is not ui's to set
+	}
 	name := native_cursor_for_view(view)
 	if name.len > 0 {
 		macos.msg_void(native_cursor(name), 'set')
