@@ -37,6 +37,10 @@ pub:
 	text    string
 	style   MessageBoxStyle   = .info
 	buttons MessageBoxButtons = .ok
+	// On macOS, override the standard titles in result order, e.g.
+	// ['Delete', 'Cancel'] for .ok_cancel. Other platforms keep their
+	// native labels. Missing or blank titles use the standard wording.
+	button_titles []string
 }
 
 // message_box shows the operating system's own modal alert and blocks until
@@ -74,6 +78,20 @@ fn message_box_button_titles(buttons MessageBoxButtons) []string {
 		.yes_no_cancel { ['Yes', 'No', 'Cancel'] }
 		.retry_cancel { ['Retry', 'Cancel'] }
 	}
+}
+
+// Keep the number and order of actions fixed, including the dismissal.
+fn (cfg MessageBoxConfig) resolved_button_titles() []string {
+	mut titles := message_box_button_titles(cfg.buttons)
+	for i, title in cfg.button_titles {
+		if i >= titles.len {
+			break
+		}
+		if title.trim_space().len > 0 {
+			titles[i] = title
+		}
+	}
+	return titles
 }
 
 // message_box_results mirrors message_box_button_titles so a backend can map a
