@@ -613,7 +613,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		family := text_font_file(style.font_family, style.bold, style.italic)
 		return gg.TextCfg{
 			color: gg.hex(style.color)
-			size: int(font_render_size(style.size, text_font_metrics(family)) + 0.5)
+			size: gg_text_size(style.size)
 			bold: style.bold
 			italic: style.italic
 			family: family
@@ -685,7 +685,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		ensure_family_fallbacks(ctx, family)
 		cfg := gg.TextCfg{
 			color: gg.hex(style.color)
-			size: int(font_render_size(style.size, text_font_metrics(family)) + 0.5)
+			size: gg_text_size(style.size)
 			bold: style.bold
 			italic: style.italic
 			family: family
