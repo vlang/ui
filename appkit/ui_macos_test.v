@@ -523,9 +523,172 @@ fn test_macos_independent_borders_follow_the_view_bounds() {
 	assert macos.msg_bool(bottom, 'isHidden')
 }
 
+fn test_macos_text_area_restyles_when_the_runs_buffer_is_reused() {
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	ensure_runtime_classes()
+	parent := native_new_view(native_rect(0, 0, 200, 100), BoxStyle{}, false)
+	key := 'test-reused-runs'
+	defer {
+		remove_stale_nodes(map[string]bool{})
+		macos.release(parent)
+	}
+	mut active := map[string]bool{}
+	mut runs := [TextRun{
+		text: 'hello'
+	}]
+	frame := rect(0, 0, 200, 100)
+	native := render_element(parent, rich_text_area('reused-runs', 'hello', runs, frame, BoxStyle{},
+		TextStyle{}), key, mut active)
+	tv := text_area_text_view(native, false)
+	assert macos.msg_f64(macos.msg_id(tv, 'font'), 'pointSize') == 15
+
+	runs.clear()
+	runs << TextRun{
+		text: 'hello'
+		style: TextStyle{
+			size: 33
+		}
+	}
+	render_element(parent, rich_text_area('reused-runs', 'hello', runs, frame, BoxStyle{}, TextStyle{}),
+		key, mut active)
+	assert macos.msg_f64(macos.msg_id(tv, 'font'), 'pointSize') == 33
+}
+
 fn test_macos_text_commands_report_forward_and_reverse_tab() {
 	assert text_command_key(voidptr(macos.sel('insertTab:')), 0)? == 'tab'
 	assert text_command_key(voidptr(macos.sel('insertTab:')), 0x20000)? == 'shift+tab'
 	assert text_command_key(voidptr(macos.sel('insertBacktab:')), 0)? == 'shift+tab'
 }
+}
+
+fn test_macos_each_text_view_has_its_own_undo_history() {
+	ensure_runtime_classes()
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	mut st := state()
+	if voidptr(st.button_handler) == unsafe { nil } {
+		st.button_handler = native_new_object('UI2ButtonHandler')
+	}
+	el := Element{
+		kind:           .text_area
+		frame:          rect(0, 0, 200, 80)
+		text:           'abc'
+		disable_scroll: true
+		enabled:        true
+	}
+	a := native_new_text_view(macos.rect(0, 0, 200, 80), el)
+	b := native_new_text_view(macos.rect(0, 0, 200, 80), el)
+	// Each asks its delegate, and gets a manager of its own: a window's
+	// shared one would keep the typing of a view after the view is freed.
+	um_a := macos.msg_id(a, 'undoManager')
+	um_b := macos.msg_id(b, 'undoManager')
+	assert !native_is_nil(um_a) && !native_is_nil(um_b)
+	assert voidptr(um_a) != voidptr(um_b)
+	assert voidptr(macos.msg_id(a, 'undoManager')) == voidptr(um_a)
+
+	// Typing is undoable in its own view.
+	macos.msg_void1(a, 'insertText:', macos.nsstring('x'))
+	assert macos.msg_bool(um_a, 'canUndo')
+	assert !macos.msg_bool(um_b, 'canUndo')
+
+	// Text replaced from code drops the typing recorded before it.
+	native_update_text_area(a, Element{
+		...el
+		text: 'replaced'
+	}, true, false)
+	assert !macos.msg_bool(um_a, 'canUndo')
+
+	// Taking a view down releases its history with it.
+	assert u64(voidptr(a)) in st.undo_managers
+	unregister_node('a', a, .text_area, true)
+	unregister_node('b', b, .text_area, true)
+	assert u64(voidptr(a)) !in st.undo_managers && u64(voidptr(b)) !in st.undo_managers
+	macos.release(a)
+	macos.release(b)
+}
+
+fn test_macos_restyling_a_text_area_keeps_its_undo_history() {
+	ensure_runtime_classes()
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	mut st := state()
+	if voidptr(st.button_handler) == unsafe { nil } {
+		st.button_handler = native_new_object('UI2ButtonHandler')
+	}
+	el := Element{
+		kind:           .text_area
+		frame:          rect(0, 0, 200, 80)
+		text:           'abc'
+		disable_scroll: true
+		enabled:        true
+		text_runs:      [TextRun{
+			text: 'abc'
+		}]
+	}
+	tv := native_new_text_view(macos.rect(0, 0, 200, 80), el)
+	um := macos.msg_id(tv, 'undoManager')
+	native_text_view_restore_selected_range(tv, 0, 0, false)
+	macos.msg_void1(tv, 'insertText:', macos.nsstring('x'))
+	assert macos.utf8_string(macos.msg_id(tv, 'string')) == 'xabc'
+	assert macos.msg_bool(um, 'canUndo')
+	// The app keeps the typed text and colours it again (a code editor's
+	// syntax colouring): the same text with new runs is not a replacement,
+	// so the typing stays undoable.
+	native_update_text_area(tv, Element{
+		...el
+		text:      'xabc'
+		text_runs: [TextRun{
+			text: 'x'
+		}, TextRun{
+			text:  'abc'
+			style: TextStyle{
+				color: 0xff0000
+			}
+		}]
+	}, true, true)
+	assert macos.utf8_string(macos.msg_id(tv, 'string')) == 'xabc'
+	assert macos.msg_bool(um, 'canUndo')
+	macos.msg_void(um, 'undo')
+	assert macos.utf8_string(macos.msg_id(tv, 'string')) == 'abc'
+	unregister_node('tv', tv, .text_area, true)
+	macos.release(tv)
+}
+
+fn test_macos_cmd_z_undoes_in_the_text_views_own_history() {
+	ensure_runtime_classes()
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	mut st := state()
+	if voidptr(st.button_handler) == unsafe { nil } {
+		st.button_handler = native_new_object('UI2ButtonHandler')
+	}
+	el := Element{
+		kind:           .text_area
+		frame:          rect(0, 0, 200, 80)
+		text:           'abc'
+		disable_scroll: true
+		enabled:        true
+	}
+	tv := native_new_text_view(macos.rect(0, 0, 200, 80), el)
+	macos.msg_void1(tv, 'insertText:', macos.nsstring('x'))
+	typed := macos.utf8_string(macos.msg_id(tv, 'string'))
+	assert typed.len == 4 && typed.contains('x')
+	assert native_text_view_undo(voidptr(tv), false)
+	assert macos.utf8_string(macos.msg_id(tv, 'string')) == 'abc'
+	assert native_text_view_undo(voidptr(tv), true)
+	assert macos.utf8_string(macos.msg_id(tv, 'string')) == typed
+	// Anything that is not a text view of ours is left to the window.
+	assert !native_text_view_undo(unsafe { nil }, false)
+	assert !native_text_view_undo(voidptr(st.button_handler), false)
+	unregister_node('tv', tv, .text_area, true)
+	macos.release(tv)
 }

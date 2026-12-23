@@ -120,7 +120,7 @@ mut:
 	node_label_boxed    map[string]bool
 	node_secure         map[string]bool
 	node_declared_text  map[string]string
-	node_content_sig    map[string]string
+	node_content_sig    map[string]TextAreaContent
 	node_tooltips       map[string]string
 	node_shortened      map[string]ShortenedText
 	label_line_heights  map[string]f64 // font name and size -> one laid-out line of ASCII
@@ -128,6 +128,7 @@ mut:
 	node_menu_items     map[string][]u64
 	textview_ids        map[u64]string // NSTextView pointer -> lookup id (no tag on NSView)
 	textview_action_ids map[u64]string // NSTextView pointer -> change event id
+	undo_managers       map[u64]voidptr // NSTextView pointer -> its own NSUndoManager (see ui2_text_view_undo_manager)
 	scroll_ids          map[u64]string // NSClipView pointer -> Scroll element id
 	pointer_ids         map[u64]string // NSView pointer -> element id
 	hover_ids           map[u64]string // NSView pointer -> action of a hoverable element
@@ -158,6 +159,7 @@ mut:
 	observed            map[u64]bool // clip views we already observe for scroll changes
 	pending_scroll      map[string]f64 // Scroll element id -> offset to apply once it exists
 	pending_scroll_x    map[string]f64 // the same, for the sideways axis
+	scroll_modes        map[u64]ScrollMode // NSScrollView pointer -> the axes its element scrolls, scrollers shown or not
 	scroll_forwarding   map[u64]bool // NSScrollView pointer -> the gesture under way belongs to an enclosing Scroll
 	run_config          RunConfig
 	screenshot_pending  bool
@@ -178,16 +180,18 @@ const runtime_state_singleton = &RuntimeState{
 	node_label_boxed: map[string]bool{}
 	node_secure: map[string]bool{}
 	node_declared_text: map[string]string{}
-	node_content_sig: map[string]string{}
+	node_content_sig: map[string]TextAreaContent{}
 	node_tooltips: map[string]string{}
 	node_shortened: map[string]ShortenedText{}
 	node_menu_sig: map[string]string{}
 	node_menu_items: map[string][]u64{}
 	textview_ids: map[u64]string{}
 	textview_action_ids: map[u64]string{}
+	undo_managers: map[u64]voidptr{}
 	scroll_ids: map[u64]string{}
 	pending_scroll: map[string]f64{}
 	pending_scroll_x: map[string]f64{}
+	scroll_modes: map[u64]ScrollMode{}
 	scroll_forwarding: map[u64]bool{}
 	pointer_ids: map[u64]string{}
 	pointer_clickable: map[u64]bool{}
@@ -483,7 +487,14 @@ pub fn scroll_to_rect(id string, x f64, y f64, width f64, height f64) {
 // leaves out can still have a range in AppKit's eyes: a scroller that takes room of
 // its own leaves the document that much longer than what shows of it. That is not
 // somewhere to scroll to, so no position along such an axis is reported or asked for.
+//
+// A scroll whose scrollers are hidden (`disable_scroll`) has none to ask, so the
+// mode it was given is kept and asked first: hiding the bars does not stop it
+// scrolling, by wheel or by scroll_to_offset.
 fn scroll_view_has_axis(scroll NativeView, horizontal bool) bool {
+	if mode := state().scroll_modes[u64(scroll)] {
+		return if horizontal { mode != .vertical_only } else { mode != .horizontal_only }
+	}
 	return macos.msg_bool(scroll, if horizontal { 'hasHorizontalScroller' } else { 'hasVerticalScroller' })
 }
 
@@ -1122,6 +1133,7 @@ fn ensure_runtime_classes() {
 		macos.add_method(cls, 'control:textView:doCommandBySelector:', voidptr(ui2_control_do_command), 'B@:@@:')
 		macos.add_method(cls, 'textDidChange:', voidptr(ui2_text_view_changed), 'v@:@')
 		macos.add_method(cls, 'textView:doCommandBySelector:', voidptr(ui2_text_view_do_command), 'B@:@:')
+		macos.add_method(cls, 'undoManagerForTextView:', voidptr(ui2_text_view_undo_manager), '@@:@')
 		macos.add_method(cls, 'textView:clickedOnLink:atIndex:', voidptr(ui2_text_view_clicked_on_link), 'B@:@@Q')
 		macos.add_method(cls, 'ui2BoundsChanged:', voidptr(ui2_bounds_changed), 'v@:@')
 		macos.register_class_pair(cls)
@@ -1225,7 +1237,7 @@ fn render_element(parent NativeView, source Element, key string, mut active map[
 		&& existing_secure != el.secure
 	declared_text_changed := key !in st.node_declared_text || (st.node_declared_text[key] or { '' }) != el.text
 	content_sig := text_area_content_signature(el)
-	content_changed := key !in st.node_content_sig || (st.node_content_sig[key] or { '' }) != content_sig
+	content_changed := key !in st.node_content_sig || (st.node_content_sig[key] or { TextAreaContent{} }) != content_sig
 	if native_is_nil(native) || existing_kind != el.kind || text_area_mode_changed
 		|| interactive_changed || secure_changed || label_boxed_changed {
 		old_native := native
@@ -1472,7 +1484,13 @@ fn render_element(parent NativeView, source Element, key string, mut active map[
 		}
 	}
 	st.node_declared_text[key] = el.text
-	st.node_content_sig[key] = content_sig
+	if content_changed {
+		// The runs belong to the app, which may refill the same buffer next time.
+		st.node_content_sig[key] = TextAreaContent{
+			...content_sig
+			runs: content_sig.runs.clone()
+		}
+	}
 	apply_common_native_state(native, el)
 	apply_embedded_vector_path(native, el)
 	apply_embedded_button_image(native, el)
@@ -1878,10 +1896,18 @@ fn unregister_node(key string, native NativeView, kind Kind, text_direct bool) {
 			st.textview_ids.delete(u64(voidptr(tv)))
 			st.textview_action_ids.delete(u64(voidptr(tv)))
 			macos.msg_void1(tv, 'setDelegate:', native_nil_view())
+			// Its undo history goes with it: left on a shared undo stack, the
+			// typing it recorded pointed at a freed view, and Cmd+Z crashed.
+			if um := st.undo_managers[u64(voidptr(tv))] {
+				macos.msg_void(macos.Id(um), 'removeAllActions')
+				macos.release(macos.Id(um))
+				st.undo_managers.delete(u64(voidptr(tv)))
+			}
 		}
 	}
 	if kind == .scroll {
 		st.scroll_forwarding.delete(u64(voidptr(native)))
+		st.scroll_modes.delete(u64(voidptr(native)))
 		clip := macos.msg_id(native, 'contentView')
 		clip_pointer := u64(voidptr(clip))
 		st.scroll_ids.delete(clip_pointer)
@@ -1940,11 +1966,23 @@ fn native_is_first_responder(view NativeView) bool {
 	return macos.msg_id(st.window, 'firstResponder') == view
 }
 
-fn text_area_content_signature(el Element) string {
+// TextAreaContent is what a text area's styling was last rendered from.
+// Comparing it field by field is cheap; formatting it into a string, as was
+// done before, took ~100 ms per refresh for a syntax-coloured file with a
+// couple of thousand runs.
+struct TextAreaContent {
+	style TextStyle
+	runs  []TextRun
+}
+
+fn text_area_content_signature(el Element) TextAreaContent {
 	if el.kind != .text_area {
-		return ''
+		return TextAreaContent{}
 	}
-	return '${el.text_style}|${el.text_runs}'
+	return TextAreaContent{
+		style: el.text_style
+		runs:  el.text_runs
+	}
 }
 
 fn apply_common_native_state(native NativeView, el Element) {
@@ -2352,6 +2390,8 @@ fn native_new_scroll(frame NativeRect, box BoxStyle, persistent_scrollbars bool,
 // native_set_scroll_axes gives a scroll view a scroller for each axis its mode
 // scrolls, or none at all when the element hides them (`disable_scroll`).
 fn native_set_scroll_axes(scroll NativeView, mode ScrollMode, hidden bool) {
+	mut st := state()
+	st.scroll_modes[u64(scroll)] = mode
 	macos.msg_void_bool(scroll, 'setHasVerticalScroller:', !hidden && mode != .horizontal_only)
 	macos.msg_void_bool(scroll, 'setHasHorizontalScroller:', !hidden && mode != .vertical_only)
 }
@@ -3204,6 +3244,13 @@ fn native_update_text_area(native NativeView, el Element, declared_text_changed 
 	native_match_appearance(native, el.box, el.text_style.color)
 	current := macos.utf8_string(macos.msg_id(tv, 'string'))
 	replace_text := declared_text_changed && current != el.text
+	if replace_text {
+		// The text was replaced from code: the typing recorded before it
+		// no longer fits the text, so it cannot be undone.
+		if um := state().undo_managers[u64(voidptr(tv))] {
+			macos.msg_void(macos.Id(um), 'removeAllActions')
+		}
+	}
 	if replace_text || content_changed {
 		was_editing := native_is_first_responder(tv)
 		selection := native_text_view_selected_range(tv)
@@ -3225,22 +3272,34 @@ fn native_set_text_area_content(tv NativeView, el Element) {
 	selection := native_text_view_selected_range(tv)
 	macos.msg_void_bool(tv, 'setRichText:', true)
 	native_text_view_set_attributed_string(tv, el.text, el.text_style.color, el.text_style.background_color, el.text_style.size, el.text_style.font_family, el.text_style.bold, el.text_style.italic, el.text_style.underline, el.text_style.strikethrough, el.text_style.vertical_align)
+	// The text was just replaced, so it has no shadow or outline: only runs
+	// that ask for one need an effect. Adding a "none" effect moved the
+	// selection twice per run, and with every change made outside one
+	// beginEditing/endEditing, a syntax-coloured file of a few thousand runs
+	// took most of a second to show.
+	storage := macos.msg_id(tv, 'textStorage')
+	macos.msg_void(storage, 'beginEditing')
 	base_length := native_utf16_length(el.text)
-	if base_length > 0 {
-		native_text_view_add_effect(tv, 0, base_length, text_style_effect_value(el.text_style))
+	base_effect := text_style_effect_value(el.text_style)
+	if base_length > 0 && base_effect != 0 {
+		native_text_view_add_effect(tv, 0, base_length, base_effect)
 	}
 	mut location := u64(0)
 	for run in el.text_runs {
 		length := native_utf16_length(run.text)
 		if length > 0 {
 			native_text_view_add_style(tv, location, length, run.style.color, run.style.background_color, run.style.size, run.style.font_family, run.style.bold, run.style.italic, run.style.underline, run.style.strikethrough, run.style.vertical_align)
-			native_text_view_add_effect(tv, location, length, text_style_effect_value(run.style))
+			effect := text_style_effect_value(run.style)
+			if effect != 0 || base_effect != 0 {
+				native_text_view_add_effect(tv, location, length, effect)
+			}
 			if run.style.link.len > 0 {
 				native_text_view_add_link(tv, location, length, run.style.link)
 			}
 		}
 		location += length
 	}
+	macos.msg_void(storage, 'endEditing')
 	// Applying effects changes the selected range; rendering must preserve it.
 	native_text_view_restore_selected_range(tv, selection.location, selection.length, false)
 }
@@ -3787,6 +3846,41 @@ fn ui2_control_do_command(_self voidptr, _cmd voidptr, control voidptr, _text_vi
 	return consumed
 }
 
+// ui2_text_view_undo_manager gives each text view an undo manager of its own,
+// instead of the window's shared one. Views come and go as the tree is
+// rebuilt (a code editor per open file, say), and an undo stack shared by
+// the window kept the typing of views already freed: Cmd+Z then undid into
+// freed memory. A view's own manager is released with the view.
+@[export: 'ui2_text_view_undo_manager']
+fn ui2_text_view_undo_manager(_self voidptr, _cmd voidptr, tv voidptr) voidptr {
+	mut st := state()
+	key := u64(tv)
+	if um := st.undo_managers[key] {
+		return um
+	}
+	um := voidptr(native_new_object('NSUndoManager'))
+	st.undo_managers[key] = um
+	return um
+}
+
+// native_text_view_undo undoes (or redoes) the last change in a text view
+// that has its own undo manager. It returns false for any other view, so
+// the caller can send the action on as before.
+fn native_text_view_undo(view voidptr, redo bool) bool {
+	if view == unsafe { nil } {
+		return false
+	}
+	um := state().undo_managers[u64(view)] or { return false }
+	if redo {
+		if macos.msg_bool(macos.Id(um), 'canRedo') {
+			macos.msg_void(macos.Id(um), 'redo')
+		}
+	} else if macos.msg_bool(macos.Id(um), 'canUndo') {
+		macos.msg_void(macos.Id(um), 'undo')
+	}
+	return true
+}
+
 @[export: 'ui2_text_view_changed']
 fn ui2_text_view_changed(_self voidptr, _cmd voidptr, notification voidptr) {
 	st := state()
@@ -4114,6 +4208,19 @@ fn dispatch_pre_native_command_key(key string) bool {
 }
 
 fn handle_native_edit_key(key string) bool {
+	// A text view keeps its typing in an undo manager of its own (see
+	// ui2_text_view_undo_manager), but undo: sent up the responder chain is
+	// answered by the window, with the window's manager: Cmd+Z found
+	// nothing to undo. Undo in the focused text view's own manager.
+	if key in ['cmd+z', 'cmd+y', 'cmd+shift+z'] {
+		st := state()
+		if !native_is_nil(st.window) {
+			focused := macos.msg_id(st.window, 'firstResponder')
+			if native_text_view_undo(focused, key != 'cmd+z') {
+				return true
+			}
+		}
+	}
 	command := match key {
 		'cmd+a' { 0 }
 		'cmd+x' { 1 }
