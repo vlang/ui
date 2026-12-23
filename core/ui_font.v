@@ -1,11 +1,8 @@
 // ui declares text sizes in points, the unit both native backends take. The
-// custom renderer draws through fontstash, which sizes a glyph by the font's
-// ascender-to-descender height instead of by its em square, so the very same
-// declared size comes out a different height for every font file. That is why
-// a Linux window reads smaller than the Windows one, and why it changes from
-// distribution to distribution: `fc-match` hands gg whatever sans face sorts
-// first. Resolving the point size against the metrics of the font actually
-// being drawn, and picking that font on purpose, makes the two match.
+// custom renderer resolves them to the em square gg sizes glyphs by. The CPU
+// layout measurement still goes through fontstash, which sizes a glyph by the
+// font's ascender-to-descender height instead, so font_render_size converts
+// the same declared size for it with the metrics of the font being measured.
 module ui
 
 import os
@@ -37,6 +34,12 @@ fn font_pixels_per_point() f64 {
 // at, which is the size every native backend is given.
 fn font_em_pixels(points f64) f64 {
 	return points * font_pixels_per_point()
+}
+
+// gg_text_size is the gg.TextCfg.size that draws `points` sized text. gg takes
+// the em square itself, so the font's ascender and descender play no part.
+fn gg_text_size(points f64) int {
+	return int(font_em_pixels(points) + 0.5)
 }
 
 // font_render_size converts a point size into the size fontstash expects: the
