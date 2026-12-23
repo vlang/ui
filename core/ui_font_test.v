@@ -90,6 +90,19 @@ fn test_render_size_scales_the_em_square_by_the_font_metrics() {
 	assert font_render_size(15, noto) > font_render_size(15, roboto) * 1.15
 }
 
+// gg sizes glyphs by the em square, so the size handed to it must not carry
+// the ascender-to-descender factor that fontstash needs.
+fn test_gg_text_size_is_the_em_square() {
+	for points in [f64(9), 12, 15, 24] {
+		assert gg_text_size(points) == int(font_em_pixels(points) + 0.5)
+	}
+	$if linux || windows {
+		assert gg_text_size(15) == 20
+	} $else {
+		assert gg_text_size(15) == 15
+	}
+}
+
 fn test_render_size_falls_back_to_the_em_square_for_unusable_metrics() {
 	broken := FontMetrics{
 		units_per_em: 0

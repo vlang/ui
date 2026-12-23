@@ -270,11 +270,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	__global g_active_toggles = map[string]bool{}
 	__global g_active_scrolls = map[string]bool{}
 	__global g_image_ids = map[string]int{}
-	__global g_font_metrics = FontMetrics{}
 	__global g_font_files = map[string]string{}
 	__global g_font_indexed = false
 	__global g_font_family_files = []FontFileEntry{}
-	__global g_font_family_metrics = map[string]FontMetrics{}
 	__global g_font_symbol_ids = []int{}
 	__global g_font_symbol_bases = map[int]bool{}
 	__global g_font_symbol_fons = voidptr(unsafe { nil })
@@ -562,9 +560,6 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			}
 		}
 		font_regular, font_bold := if g_gg_app.defer_font_init { '', '' } else { font_paths() }
-		if font_regular.len > 0 {
-			g_font_metrics = font_file_metrics(font_regular) or { FontMetrics{} }
-		}
 		mut config := gg.Config{
 			bg_color: gg.hex(0xf4f6f8)
 			font_path: font_regular
@@ -3397,7 +3392,7 @@ fn page_focused_text_area(direction int) {
 		// Measured with the configuration draw_text_in_box draws with, so no
 		// line that fits here is shortened when it is drawn.
 		ctx.set_text_cfg(gg.TextCfg{
-			size: int(font_render_size(style.size, text_font_metrics('')) + 0.5)
+			size: gg_text_size(style.size)
 			align: .left
 			vertical_align: .middle
 		})
@@ -4931,9 +4926,6 @@ fn page_focused_text_area(direction int) {
 					return
 				}
 				regular, bold := font_paths()
-				if regular.len > 0 {
-					g_font_metrics = font_file_metrics(regular) or { FontMetrics{} }
-				}
 				ctx.config = gg.Config{ ...ctx.config, font_path: regular, custom_bold_font_path: bold }
 				ctx.init_font()
 				ensure_symbol_fallbacks(ctx)
@@ -5120,20 +5112,6 @@ fn page_focused_text_area(direction int) {
 		add_symbol_fallbacks(ft, id)
 	}
 
-	// text_font_metrics reports the metrics to size a string with: the chosen
-	// family's own, or the window font's when the element declared none.
-	fn text_font_metrics(path string) FontMetrics {
-		if path.len == 0 {
-			return g_font_metrics
-		}
-		if metrics := g_font_family_metrics[path] {
-			return metrics
-		}
-		metrics := font_file_metrics(path) or { g_font_metrics }
-		g_font_family_metrics[path] = metrics
-		return metrics
-	}
-
 	fn text_align(a Align) gg.HorizontalAlign {
 		return match a {
 			.left { .left }
@@ -5241,7 +5219,7 @@ fn page_focused_text_area(direction int) {
 		ensure_family_fallbacks(ctx, family)
 		ctx.set_text_cfg(gg.TextCfg{
 			color: gg.hex(style.color)
-			size: int(font_render_size(style.size, text_font_metrics(family)) + 0.5)
+			size: gg_text_size(style.size)
 			bold: style.bold
 			italic: style.italic
 			family: family
@@ -5289,7 +5267,7 @@ fn page_focused_text_area(direction int) {
 		family := text_font_file(style.font_family, style.bold, style.italic)
 		ensure_family_fallbacks(ctx, family)
 		ctx.set_text_cfg(gg.TextCfg{
-			size: int(font_render_size(style.size, text_font_metrics(family)) + 0.5)
+			size: gg_text_size(style.size)
 			bold: style.bold
 			italic: style.italic
 			family: family
@@ -5317,7 +5295,7 @@ fn page_focused_text_area(direction int) {
 		ensure_family_fallbacks(ctx, family)
 		cfg := gg.TextCfg{
 			color: gg.hex(style.color)
-			size: int(font_render_size(style.size, text_font_metrics(family)) + 0.5)
+			size: gg_text_size(style.size)
 			bold: style.bold
 			italic: style.italic
 			family: family
