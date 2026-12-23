@@ -159,6 +159,7 @@ mut:
 	observed            map[u64]bool // clip views we already observe for scroll changes
 	pending_scroll      map[string]f64 // Scroll element id -> offset to apply once it exists
 	pending_scroll_x    map[string]f64 // the same, for the sideways axis
+	scroll_modes        map[u64]ScrollMode // NSScrollView pointer -> the axes its element scrolls, scrollers shown or not
 	scroll_forwarding   map[u64]bool // NSScrollView pointer -> the gesture under way belongs to an enclosing Scroll
 	run_config          RunConfig
 	screenshot_pending  bool
@@ -190,6 +191,7 @@ const runtime_state_singleton = &RuntimeState{
 	scroll_ids: map[u64]string{}
 	pending_scroll: map[string]f64{}
 	pending_scroll_x: map[string]f64{}
+	scroll_modes: map[u64]ScrollMode{}
 	scroll_forwarding: map[u64]bool{}
 	pointer_ids: map[u64]string{}
 	pointer_clickable: map[u64]bool{}
@@ -485,7 +487,14 @@ pub fn scroll_to_rect(id string, x f64, y f64, width f64, height f64) {
 // leaves out can still have a range in AppKit's eyes: a scroller that takes room of
 // its own leaves the document that much longer than what shows of it. That is not
 // somewhere to scroll to, so no position along such an axis is reported or asked for.
+//
+// A scroll whose scrollers are hidden (`disable_scroll`) has none to ask, so the
+// mode it was given is kept and asked first: hiding the bars does not stop it
+// scrolling, by wheel or by scroll_to_offset.
 fn scroll_view_has_axis(scroll NativeView, horizontal bool) bool {
+	if mode := state().scroll_modes[u64(scroll)] {
+		return if horizontal { mode != .vertical_only } else { mode != .horizontal_only }
+	}
 	return macos.msg_bool(scroll, if horizontal { 'hasHorizontalScroller' } else { 'hasVerticalScroller' })
 }
 
@@ -1892,6 +1901,7 @@ fn unregister_node(key string, native NativeView, kind Kind, text_direct bool) {
 	}
 	if kind == .scroll {
 		st.scroll_forwarding.delete(u64(voidptr(native)))
+		st.scroll_modes.delete(u64(voidptr(native)))
 		clip := macos.msg_id(native, 'contentView')
 		clip_pointer := u64(voidptr(clip))
 		st.scroll_ids.delete(clip_pointer)
@@ -2362,6 +2372,8 @@ fn native_new_scroll(frame NativeRect, box BoxStyle, persistent_scrollbars bool,
 // native_set_scroll_axes gives a scroll view a scroller for each axis its mode
 // scrolls, or none at all when the element hides them (`disable_scroll`).
 fn native_set_scroll_axes(scroll NativeView, mode ScrollMode, hidden bool) {
+	mut st := state()
+	st.scroll_modes[u64(scroll)] = mode
 	macos.msg_void_bool(scroll, 'setHasVerticalScroller:', !hidden && mode != .horizontal_only)
 	macos.msg_void_bool(scroll, 'setHasHorizontalScroller:', !hidden && mode != .vertical_only)
 }
