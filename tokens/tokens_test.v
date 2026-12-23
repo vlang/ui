@@ -202,7 +202,7 @@ fn test_measure_objects() {
 	assert parse_err(r'{"d": {"$type": "duration", "$value": {"value": 1, "unit": "px"}}}').contains(want)
 	assert parse_err(r'{"d": {"$type": "duration", "$value": {"value": 1, "unit": "0s"}}}').contains(want)
 	// Composite values (shadow, border, typography) are out of scope.
-	for typ in ['', 'shadow', 'border', 'typography', 'color'] {
+	for typ in ['', 'shadow', 'border', 'typography'] {
 		doc := '{"d": {"\$type": "${typ}", "\$value": {"value": 8, "unit": "px"}}}'
 		if typ == '' {
 			assert parse_err(doc).contains('\$type of "d" must be a string')
@@ -211,6 +211,43 @@ fn test_measure_objects() {
 		}
 	}
 	assert parse_err(r'{"d": {"$value": {"value": 8, "unit": "px"}}}').contains(want)
+}
+
+fn color_doc(value string) string {
+	return '{"c": {"\$type": "color", "\$value": ${value}}}'
+}
+
+fn test_color_objects() {
+	for value, want in {
+		r'{"colorSpace":"srgb","components":[1,0,0.5],"alpha":1,"hex":"#ff0080"}':   'color(srgb 1 0 0.5)'
+		r'{"colorSpace":"display-p3","components":[1,"none",1e-7],"alpha":0.5}':     'color(display-p3 1 0 0.000000 / 0.5)'
+		r'{"colorSpace":"hsl","components":[330,100,50]}':                           'hsl(330 100 50)'
+		r'{"colorSpace":"oklch","components":[0.7,0.1,200],"alpha":0}':              'oklch(0.7 0.1 200 / 0)'
+		r'{"colorSpace":"future","components":[1,2,3],"hex":"#ff0080"}':             '#ff0080'
+		r'{"colorSpace":"future","components":[1,2,3],"alpha":0.5,"hex":"#ff0080"}': '#ff008080'
+	} {
+		assert raw_of(color_doc(value), 'c') == want, value
+	}
+	for value in [
+		r'{}',
+		r'{"components":[1,0,0]}',
+		r'{"colorSpace":4,"components":[1,0,0]}',
+		r'{"colorSpace":"srgb"}',
+		r'{"colorSpace":"srgb","components":[1,0]}',
+		r'{"colorSpace":"srgb","components":[1,0,0,1]}',
+		r'{"colorSpace":"srgb","components":[1,0,"0"]}',
+		r'{"colorSpace":"srgb","components":[1,0,null]}',
+		r'{"colorSpace":"srgb","components":[1,0,0],"alpha":1.1}',
+		r'{"colorSpace":"srgb","components":[1,0,0],"alpha":-0.1}',
+		r'{"colorSpace":"srgb","components":[1,0,0],"alpha":"1"}',
+		r'{"colorSpace":"srgb","components":[1,0,0],"hex":"#f00"}',
+		r'{"colorSpace":"srgb","components":[1,0,0],"hex":4}',
+		r'{"colorSpace":"srgb","components":[1,0,0],"extra":1}',
+		r'{"value":8,"unit":"px"}',
+	] {
+		assert parse_err(color_doc(value)).starts_with('tokens: "c" color \$value must be'), value
+	}
+	assert parse_err(color_doc(r'{"colorSpace":"future","components":[1,2,3]}')) == 'tokens: "c" has unsupported colorSpace "future" and no hex fallback'
 }
 
 fn test_cubic_bezier_arrays() {
@@ -533,17 +570,43 @@ fn test_to_vss_renders_resolved_custom_properties() {
 --color-danger: red;
 --color-text: #336699;
 --flag: true;
---font-body: Inter, "Helvetica Neue", sans-serif;
+--font-body: Inter;
 --motion-ease: cubic-bezier(0.2, 0, 0, 1);
 --motion-fast: 120ms;
 --opacity-disabled: 0.5;
 --size-gap: 8px;
---size-radius: 0.5rem;
+--size-radius: 8px;
 '
 	mut t := new_set()
 	t.set(.system, token('Pad_2.x-Y', '  calc(1px + 2px)  '))!
 	t.set(.system, token('q', '"a,b(" \'c)\''))!
 	assert t.to_vss()! == '--Pad_2-x-Y: calc(1px + 2px);\n--q: "a,b(" \'c)\';\n'
+}
+
+fn test_to_vss_adapts_rem_and_font_lists() {
+	for raw, want in {
+		'0.5rem':  '8px'
+		'-1.5rem': '-24px'
+		'1e-1rem': '1.6px'
+		'rem':     'rem'
+		'"1rem"':  '"1rem"'
+	} {
+		assert vss_value(token('v', raw))! == want, raw
+	}
+	for raw, want in {
+		'"Helvetica Neue", sans-serif': '"Helvetica Neue"'
+		'"a,b", serif':                 '"a,b"'
+		'"a\\",b", serif':              '"a\\",b"'
+		'Inter , serif':                'Inter'
+		'Inter':                        'Inter'
+	} {
+		assert vss_value(Token{ path: 'f', token_type: 'fontFamily', raw: raw })! == want, raw
+	}
+	// Only to_vss adapts values; the set and its JSON export keep them whole.
+	s := parse_json(sample)!
+	exported := s.export_json()!
+	assert exported.contains('"0.5rem"')
+	assert parse_json(exported)!.get_raw('font.body')? == 'Inter, "Helvetica Neue", sans-serif'
 }
 
 fn test_to_vss_rejects_unsafe_names() {

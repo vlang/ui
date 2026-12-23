@@ -3,6 +3,7 @@
 module tokens
 
 import math
+import strconv
 import x.json2
 
 // Limits on input size, JSON nesting, tokens per document and alias hops, so
@@ -11,6 +12,15 @@ pub const max_json_bytes = 2 * 1024 * 1024
 pub const max_json_depth = 64
 pub const max_tokens = 16384
 pub const max_alias_depth = 64
+
+// rem_px is the root font size to_vss converts rem lengths with, because ui
+// stylesheets reject font-relative units.
+pub const rem_px = 16
+
+// The DTCG color spaces that color() takes, and those with their own function.
+const color_fn_spaces = ['srgb', 'srgb-linear', 'display-p3', 'a98-rgb', 'prophoto-rgb', 'rec2020',
+	'xyz-d65', 'xyz-d50']!
+const color_functions = ['hsl', 'hwb', 'lab', 'lch', 'oklab', 'oklch']!
 
 // Any other `$` key fails, so a feature such as `$extends` is never ignored.
 const known_keys = ['\$value', '\$type', '\$description', '\$extensions', '\$deprecated', '\$schema']!
@@ -146,7 +156,9 @@ pub fn (s TokenSet) resolve_all() ![]Token {
 }
 
 // to_vss renders each token as `--<path, dots as dashes>: <resolved value>;`
-// and fails on a value ui.parse_stylesheet would read differently.
+// and fails on a value ui.parse_stylesheet would read differently. A rem length
+// becomes px (see rem_px), and a fontFamily list is cut to its first family,
+// because ui's font-family takes a single name.
 pub fn (s TokenSet) to_vss() !string {
 	mut owners := map[string]string{}
 	mut out := []string{}
@@ -159,7 +171,7 @@ pub fn (s TokenSet) to_vss() !string {
 			return error('tokens: "${owners[ident]}" and "${tok.path}" both map to --${ident}')
 		}
 		owners[ident] = tok.path
-		value := tok.raw.trim(' ')
+		value := vss_value(tok)!
 		check_vss_value(value) or { return error('tokens: "${tok.path}" ${err.msg()}') }
 		out << '--${ident}: ${value};\n'
 	}
@@ -253,6 +265,36 @@ fn check_groups(inner map[string]Token, outer map[string]Token) ! {
 			}
 		}
 	}
+}
+
+// vss_value returns the resolved value of tok in the form ui stylesheets accept.
+fn vss_value(tok Token) !string {
+	value := tok.raw.trim(' ')
+	if tok.token_type == 'fontFamily' {
+		return first_family(value)
+	}
+	if value.ends_with('rem') {
+		number := strconv.atof64(value[..value.len - 3]) or { return value }
+		return format_number(number * rem_px)! + 'px'
+	}
+	return value
+}
+
+// first_family returns the part of a font list before its first unquoted comma.
+fn first_family(list string) string {
+	mut quote := u8(0)
+	mut escaped := false
+	for i, c in list {
+		if quote != 0 {
+			quote = if !escaped && c == quote { u8(0) } else { quote }
+			escaped = !escaped && c == `\\`
+		} else if c == `"` || c == `'` {
+			quote = c
+		} else if c == `,` {
+			return list[..i].trim_space()
+		}
+	}
+	return list
 }
 
 // check_vss_value refuses C0/C1 controls (U+0080..U+009F), DEL, and parse_raw_value breakers.
@@ -385,14 +427,20 @@ fn value_raw(value json2.Any, token_type string, path string) !string {
 		string { value }
 		bool { value.str() }
 		f64 { format_number(value)! }
-		map[string]json2.Any { measure_raw(value, token_type, path)! }
+		map[string]json2.Any {
+			if token_type == 'color' {
+				color_raw(value, path)!
+			} else {
+				measure_raw(value, token_type, path)!
+			}
+		}
 		[]json2.Any { array_raw(value, token_type, path)! }
 		else { return error('tokens: "${path}" has a null or unsupported \$value') }
 	}
 }
 
 // measure_raw reads DTCG 2025.10 dimension (section 8.2: px/rem) and duration
-// (section 8.5: ms/s) objects; other composite values are out of scope.
+// (section 8.5: ms/s) objects. Colors go to color_raw; other composite values are out of scope.
 fn measure_raw(obj map[string]json2.Any, token_type string, path string) !string {
 	number := obj['value'] or { json2.null }
 	unit := obj['unit'] or { json2.null }
@@ -403,6 +451,43 @@ fn measure_raw(obj map[string]json2.Any, token_type string, path string) !string
 		return error('tokens: "${path}" object \$value must be a dimension (px/rem) or duration (ms/s) {"value": <number>, "unit": "<unit>"}')
 	}
 	return format_number(number as f64)! + u
+}
+
+// color_raw reads a DTCG 2025.10 color object into the matching CSS color
+// function. `hex` is used only when colorSpace is not one ui can render.
+fn color_raw(obj map[string]json2.Any, path string) !string {
+	space_any := obj['colorSpace'] or { json2.null }
+	components_any := obj['components'] or { json2.null }
+	alpha_any := obj['alpha'] or { json2.Any(1.0) }
+	hex_any := obj['hex'] or { json2.Any('') }
+	space := if space_any is string { space_any } else { '' }
+	components := if components_any is []json2.Any { components_any } else { []json2.Any{} }
+	alpha := if alpha_any is f64 { alpha_any } else { -1.0 }
+	hex := if hex_any is string { hex_any } else { '#' }
+	require(space != '' && obj.keys().all(it in ['colorSpace', 'components', 'alpha', 'hex'])
+		&& components.len == 3 && components.all(it is f64 || (it is string && it == 'none'))
+		&& alpha >= 0 && alpha <= 1 && (hex == '' || is_hex_color(hex)),
+		'tokens: "${path}" color \$value must be {"colorSpace": "<space>", "components": [<number or "none">, x3], "alpha": <0 to 1>, "hex": "#rrggbb"} with alpha and hex optional')!
+	if space !in color_fn_spaces && space !in color_functions {
+		require(hex != '', 'tokens: "${path}" has unsupported colorSpace "${space}" and no hex fallback')!
+		return if alpha == 1 { hex } else { '${hex}${int(math.round(alpha * 255)):02x}' }
+	}
+	// ui has no `none` keyword; outside interpolation CSS reads it as 0.
+	mut args := components.map(if it is f64 { color_number(it)! } else { '0' }).join(' ')
+	if alpha != 1 {
+		args += ' / ' + color_number(alpha)!
+	}
+	return if space in color_functions { '${space}(${args})' } else { 'color(${space} ${args})' }
+}
+
+fn is_hex_color(s string) bool {
+	return s.len == 7 && s[0] == `#` && s[1..].bytes().all(it.is_hex_digit())
+}
+
+// color_number avoids exponents, which ui's color functions do not parse.
+fn color_number(n f64) !string {
+	text := format_number(n)!
+	return if text.contains('e') { '${n:.6f}' } else { text }
 }
 
 fn array_raw(items []json2.Any, token_type string, path string) !string {
