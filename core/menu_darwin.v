@@ -89,6 +89,12 @@ fn native_remove_tray() {
 // keyboard. The Quit item has no explicit target, so its terminate: action
 // travels the responder chain to NSApp, honoring any applicationShouldTerminate:
 // the app's delegate installs.
+//
+// A declared menu titled like the app is not a menu of its own: its rows go
+// at the top of the application menu, where a Mac app keeps About and
+// Settings. The application menu also gets the system's Hide rows, and the bar
+// ends with a Window menu (Minimize, Zoom, Bring All to Front) as on every Mac
+// app; a declared "Window" menu gets those rows after its own.
 fn macos_install_menu_bar(app_name string, menus []Menu) {
 	mut ids := map[u64]string{}
 	main_menu := macos.msg_id(macos.alloc('NSMenu'), 'init')
@@ -97,27 +103,93 @@ fn macos_install_menu_bar(app_name string, menus []Menu) {
 	app_menu_item := macos.msg_id(macos.alloc('NSMenuItem'), 'init')
 	macos.msg_void1(main_menu, 'addItem:', app_menu_item)
 	app_menu := macos.msg_id(macos.alloc('NSMenu'), 'init')
+	macos.msg_void_bool(app_menu, 'setAutoenablesItems:', false)
 	macos.msg_void1(app_menu, 'setTitle:', macos.nsstring(app_name))
-	quit_item := macos.msg_id3(macos.alloc('NSMenuItem'), 'initWithTitle:action:keyEquivalent:', macos.nsstring('Quit ${app_name}'), macos.Id(voidptr(macos.sel('terminate:'))), macos.nsstring('q'))
-	macos.msg_void1(app_menu, 'addItem:', quit_item)
-	macos.release(quit_item)
+	for m in menus {
+		if macos_is_app_menu(m, app_name) && m.items.len > 0 {
+			for item in m.items {
+				macos_add_menu_item(app_menu, item, mut ids)
+			}
+			macos_add_separator(app_menu)
+		}
+	}
+	macos_add_system_item(app_menu, 'Hide ${app_name}', 'hide:', 'h', ns_event_modifier_command)
+	macos_add_system_item(app_menu, 'Hide Others', 'hideOtherApplications:', 'h', ns_event_modifier_command | ns_event_modifier_option)
+	macos_add_system_item(app_menu, 'Show All', 'unhideAllApplications:', '', 0)
+	macos_add_separator(app_menu)
+	macos_add_system_item(app_menu, 'Quit ${app_name}', 'terminate:', 'q', ns_event_modifier_command)
 	macos.msg_void1(app_menu_item, 'setSubmenu:', app_menu)
 	macos.release(app_menu)
 	macos.release(app_menu_item)
 
+	mut window_menu := macos.Id(unsafe { nil })
 	for m in menus {
+		if macos_is_app_menu(m, app_name) {
+			continue
+		}
 		title := macos.msg_id3(macos.alloc('NSMenuItem'), 'initWithTitle:action:keyEquivalent:', macos.nsstring(m.title), macos.Id(unsafe { nil }), macos.nsstring(''))
 		rows := macos_build_menu(m.title, m.items, mut ids)
+		if m.title == 'Window' && window_menu == unsafe { nil } {
+			if m.items.len > 0 {
+				macos_add_separator(rows)
+			}
+			macos_add_window_items(rows)
+			window_menu = rows
+		}
 		macos.msg_void1(title, 'setSubmenu:', rows)
 		macos.release(rows)
 		macos.msg_void1(main_menu, 'addItem:', title)
 		macos.release(title)
 	}
+	if window_menu == unsafe { nil } {
+		title := macos.msg_id3(macos.alloc('NSMenuItem'), 'initWithTitle:action:keyEquivalent:', macos.nsstring('Window'), macos.Id(unsafe { nil }), macos.nsstring(''))
+		rows := macos.msg_id1(macos.alloc('NSMenu'), 'initWithTitle:', macos.nsstring('Window'))
+		macos.msg_void_bool(rows, 'setAutoenablesItems:', false)
+		macos_add_window_items(rows)
+		macos.msg_void1(title, 'setSubmenu:', rows)
+		macos.msg_void1(main_menu, 'addItem:', title)
+		macos.release(title)
+		window_menu = rows
+		macos.release(rows)
+	}
 
-	macos.msg_void1(macos_shared_application(), 'setMainMenu:', main_menu)
+	app := macos_shared_application()
+	macos.msg_void1(app, 'setMainMenu:', main_menu)
+	// The main menu keeps the Window menu alive. Named as the windows menu,
+	// AppKit lists the app's windows in it.
+	macos.msg_void1(app, 'setWindowsMenu:', window_menu)
 	macos.release(main_menu)
 	mut st := macos_menu_state()
 	st.bar_ids = ids.move()
+}
+
+// macos_is_app_menu reports whether a declared menu belongs in the
+// application menu: it carries the app's own name.
+fn macos_is_app_menu(m Menu, app_name string) bool {
+	return app_name.len > 0 && m.title == app_name
+}
+
+fn macos_add_separator(menu macos.Id) {
+	macos.msg_void1(menu, 'addItem:', macos.msg_id(macos.get_class('NSMenuItem'), 'separatorItem'))
+}
+
+// macos_add_system_item adds a row whose action AppKit itself answers, such
+// as hide: or performMiniaturize:. With no target it travels the responder
+// chain, as in any Mac app, and emits nothing.
+fn macos_add_system_item(menu macos.Id, title string, action string, key string, mask u64) {
+	row := macos.msg_id3(macos.alloc('NSMenuItem'), 'initWithTitle:action:keyEquivalent:', macos.nsstring(title), macos.Id(voidptr(macos.sel(action))), macos.nsstring(key))
+	if key.len > 0 {
+		macos.msg_void_u64(row, 'setKeyEquivalentModifierMask:', mask)
+	}
+	macos.msg_void1(menu, 'addItem:', row)
+	macos.release(row)
+}
+
+fn macos_add_window_items(menu macos.Id) {
+	macos_add_system_item(menu, 'Minimize', 'performMiniaturize:', 'm', ns_event_modifier_command)
+	macos_add_system_item(menu, 'Zoom', 'performZoom:', '', 0)
+	macos_add_separator(menu)
+	macos_add_system_item(menu, 'Bring All to Front', 'arrangeInFront:', '', 0)
 }
 
 fn macos_install_status_item(cfg TrayConfig) {
