@@ -151,7 +151,8 @@ fn tv_line_at(lay TextViewLayout, x f64, y f64) ?int {
 }
 
 // tv_offset_in_item is the offset of the character boundary in a text item
-// nearest to `dx` points from where its glyphs start.
+// nearest to `dx` points from where its glyphs start. The ellipsis a clamped
+// item ends with is not in the rendered text, so it counts as the item's end.
 fn tv_offset_in_item(lay TextViewLayout, item TextViewItem, dx f64, floor bool) int {
 	style := tv_text_style(item.size, item.bold, item.italic, item.mono, lay.style)
 	// ends[i] is the byte after the i-th character. The width of a prefix
@@ -177,12 +178,13 @@ fn tv_offset_in_item(lay TextViewLayout, item TextViewItem, dx f64, floor bool) 
 	}
 	prev_end := if lo > 0 { ends[lo - 1] } else { 0 }
 	if floor {
-		return item.rendered_start + prev_end
+		return math.min(item.rendered_start + prev_end, item.rendered_end)
 	}
 	// Nearer to this character's start or its end.
 	prev_w := tv_advance(item.text[..prev_end], style)
 	w := tv_advance(item.text[..ends[lo]], style)
-	return item.rendered_start + if dx - prev_w < w - dx { prev_end } else { ends[lo] }
+	nearest := if dx - prev_w < w - dx { prev_end } else { ends[lo] }
+	return math.min(item.rendered_start + nearest, item.rendered_end)
 }
 
 // text_view_word_at is the word holding the character that starts at `pos`

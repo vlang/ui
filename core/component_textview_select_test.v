@@ -41,6 +41,30 @@ fn test_text_view_position_at_points_in_the_text() {
 	assert p == 'Hello bold world\n'.len
 }
 
+fn test_text_view_position_at_stops_before_a_clamp_ellipsis() {
+	for source in ['Hello wörld this is ééééééé ééééééé',
+		'Hello world this is plain text'] {
+		doc := text_view_parse_markdown(source, TextViewMarkdownOptions{})
+		for width in [88.0, 165.0] {
+			lay := text_view_layout(doc, width: width, max_lines: 1)
+			item := lay.items.filter(it.ellipsis)[0]
+			y := item.frame.y + item.frame.height / 2
+			for back in [0.0, 0.5, 1.0, 2.0] {
+				x := item.text_x + item.advance - back
+				for pos in [text_view_position_at(lay, x, y), text_view_char_at(lay, x, y)] {
+					assert pos == item.rendered_end
+					text_view_check_highlights(lay.document, [
+						TextViewHighlight{
+							start: 0
+							end:   pos
+						},
+					]) or { panic(err) }
+				}
+			}
+		}
+	}
+}
+
 fn test_text_view_selected_text_and_highlight() {
 	lay := tvs_layout('one `two` three', 400)
 	doc := lay.document
