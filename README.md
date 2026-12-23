@@ -770,6 +770,12 @@ not zoom the window on its own, so detect the double click yourself (the
 `title_bar` component's `title_bar_event` does) and call
 `toggle_maximize_window`.
 
+`set_window_always_on_top(true)` keeps the application's windows above those of
+other applications on macOS and Windows; `false` returns them to the normal
+order. It may be called before `run_window`. A window the application opens
+itself afterwards starts at the normal level, so call it again for that one.
+Other platforms report false.
+
 ## Timers
 
 `after` runs a callback on the UI thread once a delay has passed and then

@@ -3736,6 +3736,7 @@ fn ui2_app_did_finish_launching(_self voidptr, _cmd voidptr, _notification voidp
 		st.button_handler = native_new_object('UI2ButtonHandler')
 	}
 	native_make_key_and_order_front(st.window)
+	apply_window_level()
 	native_activate()
 	refresh()
 	fire_window_ready()
