@@ -1,6 +1,14 @@
 module tui
 
+import encoding.utf8.east_asian
 import ui
+
+// default_color selects the terminal's own foreground or background. It lies outside 24-bit
+// RGB, so an explicit black stays black.
+pub const default_color = u32(0xffffffff)
+
+// wide_tail marks the second column of the two-column rune in the cell before it.
+pub const wide_tail = rune(0)
 
 pub struct RenderOptions {
 pub:
@@ -15,8 +23,8 @@ pub:
 pub struct Cell {
 pub:
 	ch      rune = ` `
-	fg      u32 // Zero uses the terminal's default foreground; the encoders refuse values above 0xffffff.
-	bg      u32 // Zero uses the terminal's default background.
+	fg      u32  = default_color // The encoders refuse any other value above 0xffffff.
+	bg      u32  = default_color
 	bold    bool
 	reverse bool
 }
@@ -38,13 +46,31 @@ pub fn (f &Frame) cell_at(x int, y int) Cell {
 	return f.cells[y * f.width + x]
 }
 
-// line_text keeps trailing spaces so a row retains its cell width.
+// line_text keeps trailing spaces so a row retains its display width; a wide rune appears once.
 pub fn (f &Frame) line_text(y int) string {
 	if y < 0 || y >= f.height || f.width <= 0 || y >= f.cells.len / f.width {
 		return ''
 	}
 	start := y * f.width
-	return f.cells[start..start + f.width].map(it.ch).string()
+	return f.cells[start..start + f.width].filter(it.ch != wide_tail).map(it.ch).string()
+}
+
+// terminal_cell returns what the encoders show for cell i. Half of a wide rune, or a rune that
+// does not fill whole columns on its own, becomes a space so the rest of the row stays aligned.
+fn (f &Frame) terminal_cell(i int) Cell {
+	cell := f.cells[i]
+	x := i % f.width
+	if cell.ch == wide_tail {
+		if x > 0 && rune_width(f.cells[i - 1].ch) == 2 {
+			return Cell{ ...f.cells[i - 1], ch: wide_tail }
+		}
+	} else {
+		width := rune_width(cell.ch)
+		if width == 1 || (width == 2 && x + 1 < f.width && f.cells[i + 1].ch == wide_tail) {
+			return cell
+		}
+	}
+	return Cell{ ...cell, ch: ` ` }
 }
 
 fn valid_size(w int, h int) bool {
@@ -115,7 +141,9 @@ pub fn render_element(root &ui.Element, opts RenderOptions) !Frame {
 	mut cells := []Cell{len: opts.width * opts.height, init: Cell{}}
 	viewport := CellRect{ x1: opts.width, y1: opts.height }
 	paint(*root, 0, 0, viewport, opts, mut cells)
-	return Frame{ width: opts.width, height: opts.height, cells: cells }
+	// Later siblings can cover half of a wide rune, so settle the halves once everything is drawn.
+	raw := Frame{ width: opts.width, height: opts.height, cells: cells }
+	return Frame{ ...raw, cells: []Cell{len: cells.len, init: raw.terminal_cell(index)} }
 }
 
 fn paint(el ui.Element, ox f64, oy f64, clip CellRect, opts RenderOptions, mut cells []Cell) {
@@ -152,7 +180,7 @@ fn paint(el ui.Element, ox f64, oy f64, clip CellRect, opts RenderOptions, mut c
 	container := el.kind in [.screen, .view, .scroll]
 	if !el.box.transparent && el.box.opacity > 0
 		&& (container || el.kind in [.button, .toggle_button, .dropdown, .text_field, .text_area]) {
-		fill := Cell{ bg: if opts.no_color { u32(0) } else { el.box.bg & 0xffffff } }
+		fill := Cell{ bg: if opts.no_color { default_color } else { el.box.bg & 0xffffff } }
 		for row in area.y0 .. area.y1 {
 			for col in area.x0 .. area.x1 {
 				cells[row * opts.width + col] = fill
@@ -185,7 +213,7 @@ fn paint_border(box ui.BoxStyle, bounds CellRect, area CellRect, opts RenderOpti
 	if !(left || top || right || bottom) {
 		return bounds
 	}
-	fg := if opts.no_color { u32(0) } else { box.border_color & 0xffffff }
+	fg := if opts.no_color { default_color } else { box.border_color & 0xffffff }
 	for y in area.y0 .. area.y1 {
 		t, b := top && y == bounds.y0, bottom && y == bounds.y1 - 1
 		for x in area.x0 .. area.x1 {
@@ -223,7 +251,40 @@ fn paint_border(box ui.BoxStyle, bounds CellRect, area CellRect, opts RenderOpti
 
 fn printable(ch rune) bool {
 	return ch >= ` ` && (ch < 0x7f || ch >= 0xa0) && ch <= 0x10ffff
-		&& (ch < 0xd800 || ch > 0xdfff)
+		&& (ch < 0xd800 || ch > 0xdfff) && ch !in [rune(0x2028), 0x2029]
+}
+
+fn is_regional_indicator(ch rune) bool {
+	return ch >= 0x1f1e6 && ch <= 0x1f1ff
+}
+
+// rune_width returns the columns ch takes on its own, or 0 when it takes none or when terminals
+// disagree because it joins its neighbors: marks, joiners, bidi controls, Hangul vowels and
+// finals, emoji modifiers and regional indicators.
+fn rune_width(ch rune) int {
+	if !printable(ch) || ch == 0xad {
+		return 0
+	}
+	if ch < 0x300 {
+		return 1
+	}
+	if (ch >= 0x1160 && ch <= 0x11ff) || (ch >= 0xd7b0 && ch <= 0xd7ff)
+		|| ch in [rune(0x061c), 0x180e, 0xfeff] || (ch >= 0x200b && ch <= 0x200f)
+		|| (ch >= 0x202a && ch <= 0x202e) || (ch >= 0x2060 && ch <= 0x206f)
+		|| (ch >= 0xfff9 && ch <= 0xfffb) || (ch >= 0x13430 && ch <= 0x1343f)
+		|| (ch >= 0x1bca0 && ch <= 0x1bca3) || (ch >= 0x1d173 && ch <= 0x1d17a)
+		|| (ch >= 0xe0000 && ch <= 0xe0fff) || is_regional_indicator(ch) {
+		return 0
+	}
+	// Emoji added after the Unicode 13 data in vlib.
+	if (ch >= 0x1f6dc && ch <= 0x1f6df) || ch == 0x1f7f0 || (ch >= 0x1fa70 && ch <= 0x1faff) {
+		return 2
+	}
+	s := ch.str()
+	if utf8_str_visible_length(s) == 0 {
+		return 0
+	}
+	return east_asian.display_width(s, 1)
 }
 
 fn widget_cell(el ui.Element, ch rune, bg u32, no_color bool) Cell {
@@ -280,13 +341,35 @@ fn paint_widget(el ui.Element, bounds CellRect, area CellRect, opts RenderOption
 				}
 				continue
 			}
-			if x >= area.x0 && y >= area.y0 {
-				i := y * opts.width + x
-				glyph := if printable(ch) { ch } else { ` ` }
-				shown := if masked && part_idx == 1 { `*` } else { glyph }
-				cells[i] = widget_cell(el, shown, cells[i].bg, opts.no_color)
+			glyph := if masked && part_idx == 1 {
+				`*`
+			} else if is_regional_indicator(ch) {
+				// Flags show as their country code, since terminals size their halves differently.
+				`A` + (ch - 0x1f1e6)
+			} else if printable(ch) {
+				ch
+			} else {
+				` `
 			}
-			x++
+			width := rune_width(glyph)
+			if y >= area.y0 {
+				clipped := x < area.x0 || x + width > area.x1
+				for col in x .. x + width {
+					if col < area.x0 || col >= area.x1 {
+						continue
+					}
+					shown := if clipped {
+						` `
+					} else if col == x {
+						glyph
+					} else {
+						wide_tail
+					}
+					i := y * opts.width + col
+					cells[i] = widget_cell(el, shown, cells[i].bg, opts.no_color)
+				}
+			}
+			x += width
 		}
 	}
 }
@@ -369,10 +452,14 @@ fn paint_meter(el ui.Element, fraction f64, left f64, right f64, row int, area C
 	}
 }
 
-// Colors above 24 bits have no SGR form, so a frame holding one is refused.
+fn valid_color(color u32) bool {
+	return color <= 0xffffff || color == default_color
+}
+
+// Other colors above 24 bits have no SGR form, so a frame holding one is refused.
 fn (f &Frame) valid() bool {
 	return valid_size(f.width, f.height) && f.cells.len == f.width * f.height
-		&& f.cells.all(it.fg <= 0xffffff && it.bg <= 0xffffff)
+		&& f.cells.all(valid_color(it.fg) && valid_color(it.bg))
 }
 
 // diff_ansi addresses only changed runs so localized updates can leave other cells alone.
@@ -393,7 +480,7 @@ pub fn render_full_ansi(frame &Frame, no_color bool) !string {
 }
 
 fn rgb_sgr(base int, rgb u32) string {
-	if rgb == 0 {
+	if rgb == default_color {
 		return (base + 1).str()
 	}
 	return '${base};2;${(rgb >> 16) & 255};${(rgb >> 8) & 255};${rgb & 255}'
@@ -432,10 +519,17 @@ fn encode_ansi(prev &Frame, next &Frame, full bool, no_color bool) string {
 		mut adjacent := false
 		for x in 0 .. next.width {
 			i := y * next.width + x
-			cell := next.cells[i]
-			if !full && (prev.cells[i] == cell || (no_color && prev.cells[i].ch == cell.ch)) {
-				adjacent = false
+			cell := next.terminal_cell(i)
+			if cell.ch == wide_tail {
+				// The rune before it already covers this column.
 				continue
+			}
+			if !full {
+				old := prev.terminal_cell(i)
+				if old == cell || (no_color && old.ch == cell.ch) {
+					adjacent = false
+					continue
+				}
 			}
 			if !adjacent {
 				out << '\x1b[${y + 1};${x + 1}H'.bytes()
@@ -446,11 +540,10 @@ fn encode_ansi(prev &Frame, next &Frame, full bool, no_color bool) string {
 				out << style_sgr(style, next_style).bytes()
 				style = next_style
 			}
-			ch := if printable(cell.ch) { cell.ch } else { ` ` }
-			if ch < 128 {
-				out << u8(ch)
+			if cell.ch < 128 {
+				out << u8(cell.ch)
 			} else {
-				out << ch.str().bytes()
+				out << cell.ch.str().bytes()
 			}
 		}
 	}

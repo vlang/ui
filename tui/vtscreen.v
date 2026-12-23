@@ -64,7 +64,18 @@ pub fn (s &VtScreen) text() string {
 	return []string{len: s.height, init: s.line(index)}.join('\n')
 }
 
+// split blanks a wide rune that straddles the left edge of cell i, as terminals do
+// when only half of it is overwritten.
+fn (mut s VtScreen) split(i int) {
+	if i % s.width != 0 && s.cells[i].ch == wide_tail {
+		s.cells[i - 1] = Cell{ ...s.cells[i - 1], ch: ` ` }
+		s.cells[i] = Cell{ ...s.cells[i], ch: ` ` }
+	}
+}
+
 fn (mut s VtScreen) erase(start int, end int) {
+	s.split(start)
+	s.split(end)
 	blank := Cell{ bg: s.style.bg }
 	for i in start .. end {
 		s.cells[i] = blank
@@ -83,20 +94,27 @@ fn (mut s VtScreen) next_line() {
 	s.erase(s.cells.len - s.width, s.cells.len)
 }
 
-// One Unicode scalar occupies one cell so the verifier shares the frame's indexing.
+// A rune takes the columns a terminal gives it, and one of no width is ignored.
 fn (mut s VtScreen) put(ch rune) {
-	if !printable(ch) {
+	width := rune_width(ch)
+	if width == 0 || width > s.width {
 		return
 	}
-	if s.wrap {
+	if s.wrap || s.x + width > s.width {
 		s.x = 0
 		s.next_line()
 	}
-	s.cells[s.y * s.width + s.x] = Cell{ ...s.style, ch: ch }
-	if s.x == s.width - 1 {
+	i := s.y * s.width + s.x
+	s.split(i)
+	s.split(i + width)
+	s.cells[i] = Cell{ ...s.style, ch: ch }
+	if width == 2 {
+		s.cells[i + 1] = Cell{ ...s.style, ch: wide_tail }
+	}
+	s.x += width
+	if s.x == s.width {
+		s.x--
 		s.wrap = true
-	} else {
-		s.x++
 	}
 }
 
@@ -245,8 +263,8 @@ fn (mut s VtScreen) apply_sgr() {
 			0 { s.style = Cell{} }
 			1, 22 { s.style = Cell{ ...s.style, bold: code == 1 } }
 			7, 27 { s.style = Cell{ ...s.style, reverse: code == 7 } }
-			39 { s.style = Cell{ ...s.style, fg: 0 } }
-			49 { s.style = Cell{ ...s.style, bg: 0 } }
+			39 { s.style = Cell{ ...s.style, fg: default_color } }
+			49 { s.style = Cell{ ...s.style, bg: default_color } }
 			38, 48 {
 				mode := s.params[i + 1] or { break }
 				if mode == 5 {

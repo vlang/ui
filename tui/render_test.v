@@ -119,7 +119,7 @@ fn test_nested_borders_and_clipping() {
 	}, []), viewport)!
 	assert one_side.line_text(0) == '        '
 	assert one_side.line_text(1) == '───     '
-	assert one_side.cell_at(0, 0).bg == 0
+	assert one_side.cell_at(0, 0).bg == default_color
 }
 
 fn test_secure_and_control_text() {
@@ -268,9 +268,9 @@ fn feed_bytes(mut screen VtScreen, data string) {
 fn test_vt_streaming_utf8_csi_and_styles() {
 	mut screen := new_vt_screen(8, 2)!
 	feed_bytes(mut screen, '\x1b[1;2H\x1b[1;7;38;2;12;34;56;48;2;78;90;123m┌é🙂\x1b[22;27;39;49mZ')
-	assert screen.line(0) == ' ┌é🙂Z   '
+	assert screen.line(0) == ' ┌é🙂Z  '
 	assert screen.cell_at(1, 0) == Cell{ ch: `┌`, fg: 0x0c2238, bg: 0x4e5a7b, bold: true, reverse: true }
-	assert screen.cell_at(4, 0) == Cell{ ch: `Z` }
+	assert screen.cell_at(5, 0) == Cell{ ch: `Z` }
 	feed_bytes(mut screen, '\x1b[2;1H\x1b[48;2;9;8;7m\x1b[2K\x1b[mX')
 	assert screen.cell_at(0, 1) == Cell{ ch: `X` }
 	assert screen.cell_at(7, 1) == Cell{ bg: 0x090807 }
@@ -371,7 +371,7 @@ fn test_invalid_and_extreme_geometry() {
 	])
 	dot := render_element(specks, RenderOptions{ width: 10, height: 2, cell_px_w: 1e6, cell_px_h: 1 })!
 	assert scaled.cell_at(1, 0).bg == 1
-	assert scaled.cell_at(2, 0).bg == 0 && dot.cell_at(0, 0).bg == 2 && dot.cell_at(1, 0).bg == 0
+	assert scaled.cell_at(2, 0).bg == default_color && dot.cell_at(0, 0).bg == 2 && dot.cell_at(1, 0).bg == 0
 		&& dot.cell_at(8, 0).bg == 3 && dot.cell_at(9, 0).bg == 0 && dot.cell_at(0, 1).bg == 6
 		&& dot.cell_at(5, 1).bg == 4 && dot.cell_at(6, 1).bg == 0
 }
@@ -421,4 +421,97 @@ fn test_meter_exact_cell_boundary_survives_normalization() {
 	exact := '[' + '='.repeat(15) + '-'.repeat(7) + ']' + pad
 	assert f.line_text(1) == exact && f.line_text(2) == exact && f.line_text(3) == exact
 		&& f.line_text(4) == '[' + '='.repeat(29) + '-'.repeat(21) + ']'
+}
+
+fn test_explicit_black_is_not_the_terminal_default() {
+	opts := RenderOptions{ width: 8, height: 3, cell_px_w: 1, cell_px_h: 1 }
+	ink := ui.TextStyle{ color: 0 }
+	border := ui.BoxStyle{ transparent: true, border_left: 1 }
+	light := render_element(ui.screen(0xffffff, [
+		ui.label('ink', 'ink', ui.rect(0, 0, 8, 1), ink),
+		ui.view('edge', ui.rect(0, 1, 8, 1), border, []),
+	]), opts)!
+	assert light.cell_at(0, 0) == Cell{ ch: `i`, fg: 0, bg: 0xffffff }
+	assert light.cell_at(0, 1) == Cell{ ch: `│`, fg: 0, bg: 0xffffff }
+	dark := render_element(ui.screen(0, []), opts)!
+	assert dark.cell_at(0, 0) == Cell{ bg: 0 } && dark.cell_at(0, 0) != Cell{}
+	assert render_full_ansi(light, false)!.contains('38;2;0;0;0')
+	assert render_full_ansi(dark, false)!.contains('\x1b[48;2;0;0;0m')
+	assert !render_full_ansi(dark, true)!.contains('m')
+	mut screen := new_vt_screen(8, 3)!
+	screen.feed(render_full_ansi(light, false)!)
+	require_screen_cells(screen, light)
+	screen.feed(diff_ansi(light, dark, false)!)
+	require_screen_cells(screen, dark)
+	screen.feed(diff_ansi(dark, light, false)!)
+	require_screen_cells(screen, light)
+	// Without a fill the terminal's own background stays.
+	bare := render_element(ui.label('bare', 'a', ui.rect(0, 0, 8, 1), ink), opts)!
+	assert bare.cell_at(0, 0) == Cell{ ch: `a`, fg: 0 }
+	assert !render_full_ansi(bare, false)!.contains('48;')
+}
+
+fn wide_frame(text string, x int, width int) !Frame {
+	return render_element(ui.screen(0x102030, [
+		ui.label('wide', text, ui.rect(x, 0, width, 1), ui.TextStyle{ color: 0x405060 }),
+	]), RenderOptions{ width: 10, height: 1, cell_px_w: 1, cell_px_h: 1 })
+}
+
+fn test_wide_and_zero_width_runes_keep_columns() {
+	f := wide_frame('日本🙂x', 0, 10)!
+	assert f.line_text(0) == '日本🙂x   '
+	assert f.cell_at(0, 0).ch == `日` && f.cell_at(1, 0) == Cell{ ...f.cell_at(0, 0), ch: wide_tail }
+	assert f.cell_at(6, 0).ch == `x`
+	y := wide_frame('日本🙂y', 0, 10)!
+	assert diff_ansi(f, y, true)! == '\x1b[1;7Hy'
+	assert diff_ansi(f, wide_frame('月木🙂x', 0, 10)!, true)! == '\x1b[1;1H月木'
+	// A wide rune cut by either edge leaves a blank, and so does one half covered by a sibling.
+	assert wide_frame('a日b', 0, 2)!.line_text(0) == 'a         '
+	assert wide_frame('日ab', -1, 10)!.line_text(0) == ' ab       '
+	covered := render_element(ui.screen(0, [
+		ui.label('under', '日本', ui.rect(0, 0, 6, 1), ui.TextStyle{}),
+		ui.label('over', 'ab', ui.rect(1, 0, 2, 1), ui.TextStyle{}),
+	]), RenderOptions{ width: 6, height: 1, cell_px_w: 1, cell_px_h: 1 })!
+	assert covered.line_text(0) == ' ab   '
+	// Marks, joiners, bidi controls and emoji modifiers take no cell; flags show their letters.
+	assert wide_frame('a\u200b\u202eb\u0301\u2028c', 0, 10)!.line_text(0) == 'ab c      '
+	assert wide_frame('👍\U0001f3fd\u200d❤\ufe0f🇫🇷', 0, 10)!.line_text(0) == '👍❤FR     '
+	mut prev := f
+	for no_color in [false, true] {
+		mut screen := new_vt_screen(10, 1)!
+		screen.feed(render_full_ansi(prev, no_color)!)
+		for next in [y, wide_frame('a日本🙂x', 0, 10)!, wide_frame('ab', 1, 10)!,
+			wide_frame('日本語日本', 0, 10)!, wide_frame('x日本語日本', 0, 10)!, f] {
+			screen.feed(diff_ansi(prev, next, no_color)!)
+			for col in 0 .. next.width {
+				assert screen.cell_at(col, 0).ch == next.cell_at(col, 0).ch
+				assert no_color || screen.cell_at(col, 0) == next.cell_at(col, 0)
+			}
+			prev = next
+		}
+	}
+	// The encoders blank the stray halves and unsized runes a caller's own frame may hold.
+	stray := Frame{
+		width:  6
+		height: 1
+		cells:  [Cell{ ch: wide_tail }, Cell{ ch: `日` }, Cell{ ch: `a` }, Cell{ ch: `\u202e` },
+			Cell{ ch: `b` }, Cell{ ch: `本` }]
+	}
+	assert render_full_ansi(stray, true)! == '\x1b[2J\x1b[1;1H  a b '
+}
+
+fn test_vt_wide_runes() {
+	mut screen := new_vt_screen(5, 2)!
+	screen.feed('日本語')
+	assert screen.text() == '日本 \n語   '
+	assert screen.cursor_x() == 2 && screen.cursor_y() == 1
+	screen.feed('\x1b[1;2Ha')
+	assert screen.line(0) == ' a本 '
+	screen.feed('\x1b[1;4H\x1b[K')
+	assert screen.line(0) == ' a   '
+	screen.feed('\x1b[1;4H日\u200b!')
+	assert screen.text() == ' a 日\n!    '
+	mut narrow := new_vt_screen(1, 1)!
+	narrow.feed('日a')
+	assert narrow.text() == 'a'
 }
