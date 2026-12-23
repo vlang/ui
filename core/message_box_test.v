@@ -109,3 +109,20 @@ fn test_vml_message_box_turns_button_children_into_dialog_actions() {
 	assert element_action_id(dialog.children[2]) == 'dismiss'
 	assert dialog.children[2].native_style
 }
+
+fn test_message_box_custom_titles_keep_button_results() {
+	cfg := MessageBoxConfig{
+		buttons:       .ok_cancel
+		button_titles: ['Delete', 'Keep', 'Extra']
+	}
+	assert cfg.resolved_button_titles() == ['Delete', 'Keep']
+	assert message_box_result_at(cfg.buttons, 0) == .ok
+	assert message_box_result_at(cfg.buttons, 1) == .cancel
+	assert message_box_result_at(cfg.buttons, -1) == .cancel
+	partial := MessageBoxConfig{
+		buttons:       .yes_no_cancel
+		button_titles: ['Save', '  ']
+	}
+	assert partial.resolved_button_titles() == ['Save', 'No', 'Cancel']
+	assert MessageBoxConfig{}.resolved_button_titles() == ['OK']
+}
