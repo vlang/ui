@@ -370,6 +370,16 @@ fn test_vml_hot_reload_template_matches_parse_vml_file() {
 	assert misnamed.error == parse_err
 	assert vml_hot_reload_same_tree(reloader.template(), good)
 
+	// A name that parse_vml_file refuses is refused even if a file matches it.
+	os.mkdir_all(os.join_path(dir, 'a')) or { panic(err) }
+	os.write_file(os.join_path(dir, 'a', 'b.vml'), 'module a..b\n\nColumn {}\n') or { panic(err) }
+	os.write_file(card_path, 'module InfoCard\nimport a..b\n\nColumn {}\n') or { panic(err) }
+	bad_name := reloader.poll()
+	assert bad_name.status == .failed
+	assert bad_name.error == 'invalid VML import name `a..b`'
+	parse_vml_file(main_path) or { parse_err = err.msg() }
+	assert bad_name.error == parse_err
+
 	// The name is checked before the imports of that file are looked up, and for a
 	// second import of a file that is already loaded.
 	os.write_file(card_path, 'module OtherCard\nimport NoSuchPart\n\nColumn {}\n') or { panic(err) }

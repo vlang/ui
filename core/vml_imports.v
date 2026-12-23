@@ -222,11 +222,15 @@ fn parse_vml_file_with_stack(path string, expected_module string, mut stack []st
 	return root, subtree_depth
 }
 
-fn vml_import_path(directory string, module_name string) !string {
+fn check_vml_import_name(module_name string) ! {
 	if module_name == '' || module_name.contains('/') || module_name.contains('\\')
 		|| module_name.split('.').any(it.len == 0) {
 		return error('invalid VML import name `${module_name}`')
 	}
+}
+
+fn vml_import_path(directory string, module_name string) !string {
+	check_vml_import_name(module_name)!
 	mut candidates := [os.join_path(directory, '${module_name}.vml')]
 	snake_name := vml_module_file_name(module_name)
 	if snake_name != module_name {

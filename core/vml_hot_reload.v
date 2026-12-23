@@ -511,6 +511,7 @@ fn (mut g VmlHotReloadGraph) look(path string) VmlHotReloadRead {
 // it tried: a file created later at a path it passed over wins the import. The
 // path it returns counts as present until load uses the contents.
 fn (mut g VmlHotReloadGraph) find_import(directory string, module_name string) !string {
+	check_vml_import_name(module_name)!
 	candidates := vml_hot_reload_import_candidates(directory, module_name)
 	for candidate in candidates {
 		stamp := g.look(candidate).stamp
