@@ -154,25 +154,35 @@ fn tv_line_at(lay TextViewLayout, x f64, y f64) ?int {
 // nearest to `dx` points from where its glyphs start.
 fn tv_offset_in_item(lay TextViewLayout, item TextViewItem, dx f64, floor bool) int {
 	style := tv_text_style(item.size, item.bold, item.italic, item.mono, lay.style)
-	mut prev_w := 0.0
-	mut prev_end := 0
-	runes := item.text.runes()
+	// ends[i] is the byte after the i-th character. The width of a prefix
+	// only grows, so a binary search finds the first character whose end
+	// lies past dx, measuring about log n prefixes rather than all n.
+	mut ends := []int{cap: item.text.len}
 	mut bytes := 0
-	for r in runes {
+	for r in item.text.runes() {
 		bytes += r.length_in_bytes()
-		w := tv_advance(item.text[..bytes], style)
-		if dx < w {
-			// Nearer to this character's start or its end.
-			return item.rendered_start + if floor || dx - prev_w < w - dx {
-				prev_end
-			} else {
-				bytes
-			}
-		}
-		prev_w = w
-		prev_end = bytes
+		ends << bytes
 	}
-	return item.rendered_end
+	mut lo, mut hi := 0, ends.len
+	for lo < hi {
+		mid := (lo + hi) / 2
+		if dx < tv_advance(item.text[..ends[mid]], style) {
+			hi = mid
+		} else {
+			lo = mid + 1
+		}
+	}
+	if lo == ends.len {
+		return item.rendered_end
+	}
+	prev_end := if lo > 0 { ends[lo - 1] } else { 0 }
+	if floor {
+		return item.rendered_start + prev_end
+	}
+	// Nearer to this character's start or its end.
+	prev_w := tv_advance(item.text[..prev_end], style)
+	w := tv_advance(item.text[..ends[lo]], style)
+	return item.rendered_start + if dx - prev_w < w - dx { prev_end } else { ends[lo] }
 }
 
 // text_view_word_at is the word holding the character that starts at `pos`
