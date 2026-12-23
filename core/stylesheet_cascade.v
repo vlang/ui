@@ -55,6 +55,9 @@ pub mut:
 	direction       string = 'normal'
 	fill_mode       string = 'none'
 	play_state      string = 'running'
+mut:
+	timing_bezier    [4]f64
+	timing_bezier_id u64
 }
 
 // is_style_animation_prop reports whether prop is an animation declaration

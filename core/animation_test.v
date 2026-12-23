@@ -3,6 +3,12 @@ module ui
 
 import math
 
+// These tests check animation timelines, so they run with full motion
+// whatever the reduce-motion setting of the machine is.
+fn testsuite_begin() {
+	set_reduced_motion_policy(.allow)
+}
+
 __global g_animation_test_events = []AnimationEvent{}
 __global g_animation_test_clear_refreshes = 0
 

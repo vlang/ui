@@ -8,6 +8,12 @@ fn test_key_code_names_match_normalized_shortcut_names() {
 	assert KeyCode.kp_7.name() == '7'
 	assert KeyCode.kp_enter.name() == 'enter'
 	assert KeyCode.invalid.name() == ''
+	assert KeyCode.media_play_pause.name() == 'media_play_pause'
+	assert KeyCode.media_stop.name() == 'media_stop'
+	assert KeyCode.media_next.name() == 'media_next'
+	assert KeyCode.media_previous.name() == 'media_previous'
+	assert KeyCode.media_rewind.name() == 'media_rewind'
+	assert KeyCode.media_fast_forward.name() == 'media_fast_forward'
 }
 
 fn test_transparent_box_does_not_draw_a_fill() {

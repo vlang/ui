@@ -157,10 +157,10 @@ fn feedback_clear_parts(id string, group string) {
 // one group, whose first part id is first. Loops are started together, so the
 // first part speaks for the group. Before a restart every animation left in the
 // group by an earlier configuration is cleared. A one-shot sweep that has
-// completed stays completed.
+// completed stays completed, and so does a loop that reduced motion ended.
 fn feedback_should_start(id string, group string, first string, once bool) bool {
 	status := animation_info(first).status
-	if status == .running || (once && status == .completed) {
+	if status == .running || (status == .completed && (once || effective_reduced_motion())) {
 		return false
 	}
 	feedback_clear_parts(id, group)
