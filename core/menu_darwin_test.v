@@ -1,0 +1,73 @@
+module ui
+
+import macos
+
+// macos_menu_titles lists the row titles of an NSMenu ('-' for a separator).
+fn macos_menu_titles(menu macos.Id) []string {
+	mut out := []string{}
+	for i in 0 .. macos.msg_i64(menu, 'numberOfItems') {
+		item := macos.msg_id_u64(menu, 'itemAtIndex:', u64(i))
+		if macos.msg_bool(item, 'isSeparatorItem') {
+			out << '-'
+		} else {
+			out << macos.utf8_string(macos.msg_id(item, 'title'))
+		}
+	}
+	return out
+}
+
+fn macos_submenu(main_menu macos.Id, i int) macos.Id {
+	return macos.msg_id(macos.msg_id_u64(main_menu, 'itemAtIndex:', u64(i)), 'submenu')
+}
+
+fn test_macos_menu_bar_puts_the_apps_rows_in_its_application_menu() {
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	macos_install_menu_bar('Demo', [
+		Menu{
+			title: 'Demo'
+			items: [menu_item('about', 'About Demo'),
+				menu_item_with_shortcut('settings', 'Settings…', 'cmd+,')]
+		},
+		Menu{
+			title: 'File'
+			items: [menu_item_with_shortcut('new', 'New', 'cmd+n')]
+		},
+	])
+	main_menu := macos.msg_id(macos_shared_application(), 'mainMenu')
+	// The app's own menu is not a second menu: the bar is the application
+	// menu, File, and the Window menu every Mac app has.
+	assert macos.msg_i64(main_menu, 'numberOfItems') == 3
+	assert macos_menu_titles(macos_submenu(main_menu, 0)) == ['About Demo', 'Settings…', '-',
+		'Hide Demo', 'Hide Others', 'Show All', '-', 'Quit Demo']
+	assert macos_menu_titles(macos_submenu(main_menu, 1)) == ['New']
+	window := macos_submenu(main_menu, 2)
+	assert macos_menu_titles(window) == ['Minimize', 'Zoom', '-', 'Bring All to Front']
+	assert macos.msg_id(macos_shared_application(), 'windowsMenu') == window
+	// Settings still emits its id; Hide is AppKit's own.
+	settings := macos.msg_id_u64(macos_submenu(main_menu, 0), 'itemAtIndex:', 1)
+	assert macos_menu_state().bar_ids[u64(voidptr(settings))] == 'settings'
+	hide := macos.msg_id_u64(macos_submenu(main_menu, 0), 'itemAtIndex:', 3)
+	assert u64(voidptr(hide)) !in macos_menu_state().bar_ids
+}
+
+fn test_macos_menu_bar_adds_the_window_rows_to_a_declared_window_menu() {
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	macos_install_menu_bar('Demo', [
+		Menu{
+			title: 'Window'
+			items: [menu_item('float', 'Float on Top')]
+		},
+	])
+	main_menu := macos.msg_id(macos_shared_application(), 'mainMenu')
+	assert macos.msg_i64(main_menu, 'numberOfItems') == 2
+	assert macos_menu_titles(macos_submenu(main_menu, 1)) == ['Float on Top', '-', 'Minimize',
+		'Zoom', '-', 'Bring All to Front']
+	// Without rows of its own, the application menu starts at Hide.
+	assert macos_menu_titles(macos_submenu(main_menu, 0))[0] == 'Hide Demo'
+}
