@@ -8,23 +8,24 @@ pub const max_bindings = 4096
 pub const max_chord_bytes = 256
 
 const named_keys = ['enter', 'escape', 'tab', 'space', 'backspace', 'delete', 'insert', 'home',
-	'end', 'pageup', 'pagedown', 'up', 'down', 'left', 'right']!
+	'end', 'page_up', 'page_down', 'up', 'down', 'left', 'right']!
 
 const key_aliases = {
-	'return':    'enter'
-	'esc':       'escape'
-	'spacebar':  'space'
-	'del':       'delete'
-	'ins':       'insert'
-	'page_up':   'pageup'
-	'page_down': 'pagedown'
-	'comma':     ','
-	'period':    '.'
-	'slash':     '/'
-	'backslash': '\\'
-	'minus':     '-'
-	'equal':     '='
-	'plus':      '+'
+	'return':         'enter'
+	'esc':            'escape'
+	'spacebar':       'space'
+	'del':            'delete'
+	'forward_delete': 'delete' // ui's name for the Delete key
+	'ins':            'insert'
+	'pageup':         'page_up'
+	'pagedown':       'page_down'
+	'comma':          ','
+	'period':         '.'
+	'slash':          '/'
+	'backslash':      '\\'
+	'minus':          '-'
+	'equal':          '='
+	'plus':           '+'
 }
 
 const key_labels = {
@@ -41,8 +42,8 @@ const key_labels = {
 	'insert':    'Ins'
 	'home':      'Home'
 	'end':       'End'
-	'pageup':    'PgUp'
-	'pagedown':  'PgDn'
+	'page_up':   'PgUp'
+	'page_down': 'PgDn'
 }
 
 // Platform controls how `primary` resolves and how accelerators format for display.
@@ -207,7 +208,8 @@ pub fn parse_stroke(raw string, platform Platform) !Stroke {
 
 // canonical returns the lowercase accelerator form (such as 'ctrl+shift+p', or '++' for
 // an unmodified '+' key), or '' if key is invalid. Single strokes match ui.parse_menu_shortcut
-// on macOS, and off macOS when `cmd` is not used.
+// on macOS, and off macOS when `cmd` is not used. The Delete key is the exception: it
+// stays 'delete' here, while ui reports its presses as 'forward_delete'.
 pub fn (s Stroke) canonical() string {
 	return format_stroke(s, ['ctrl', 'alt', 'shift', 'cmd']!, '+', false)
 }

@@ -100,6 +100,26 @@ fn test_parse_stroke_and_platform_primary() {
 	assert parse_stroke('9', .linux)!.canonical() == '9'
 }
 
+// These are the names ui.KeyCode.name() and ui's key handlers report for named keys.
+fn test_ui_key_names_resolve_bindings() {
+	for name in ['enter', 'escape', 'tab', 'space', 'backspace', 'insert', 'home', 'end', 'page_up',
+		'page_down', 'up', 'down', 'left', 'right'] {
+		assert parse_stroke('cmd+${name}', .macos)!.canonical() == 'cmd+${name}'
+	}
+	for chord, pressed in {
+		'primary+delete':   'forward_delete'
+		'primary+pageup':   'page_up'
+		'primary+pagedown': 'page_down'
+	} {
+		mut km := new_keymap(.macos)
+		km.bind(Binding{ id: 'test', command: 'test', chord: chord })!
+		assert km.resolve([Stroke{ cmd: true, key: pressed }], []).status == .matched
+		assert km.resolve([parse_stroke('cmd+${pressed}', .macos)!], []).status == .matched
+	}
+	assert parse_stroke('cmd+pageup', .macos)!.canonical() == 'cmd+page_up'
+	assert parse_stroke('cmd+pagedown', .macos)!.canonical() == 'cmd+page_down'
+}
+
 fn test_parse_stroke_and_chord_validation_rejects_bad_input() {
 	bad_strokes := [
 		'',
