@@ -839,6 +839,29 @@ fn schedule_screenshot_capture() {
 		return
 	}
 	st.screenshot_pending = true
+	// UI_SCREENSHOT_DELAY waits this many seconds after launch, for content
+	// that loads asynchronously. Capture then happens even without a render.
+	remaining := screenshot_delay() - time.since(screenshot_start)
+	if remaining > 0 {
+		spawn delayed_screenshot_capture(remaining)
+		return
+	}
+	cb := capture_screenshot_on_main
+	native_dispatch_main(cb)
+}
+
+const screenshot_start = time.now()
+
+fn screenshot_delay() time.Duration {
+	seconds := os.getenv('UI_SCREENSHOT_DELAY').f64()
+	if seconds <= 0 || seconds != seconds {
+		return 0
+	}
+	return time.Duration(i64(seconds * f64(time.second)))
+}
+
+fn delayed_screenshot_capture(wait time.Duration) {
+	time.sleep(wait)
 	cb := capture_screenshot_on_main
 	native_dispatch_main(cb)
 }

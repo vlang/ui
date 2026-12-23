@@ -99,7 +99,7 @@ pub:
 // bounds() is backend-provided and nil-safe; dpi comes from the frame's
 // interaction env, filled in by each backend.
 pub fn stylesheet_query_env(dark bool, dpi f64) StyleQueryEnv {
-	area := bounds()
+	area := stylesheet_bounds()
 	mut insets := ?SafeInsets(none)
 	$if !ui_headless ? {
 		insets = native_safe_insets()
@@ -112,6 +112,21 @@ pub fn stylesheet_query_env(dark bool, dpi f64) StyleQueryEnv {
 		coarse:   stylesheet_is_coarse_pointer()
 		dark:     dark
 		insets:   insets
+	}
+}
+
+// stylesheet_bounds is the window size for media queries. Headless builds,
+// such as hosts that mount ui views as native widgets, have no backend
+// bounds(); their tests supply one.
+fn stylesheet_bounds() Rect {
+	$if ui_headless ? {
+		$if test {
+			return bounds()
+		} $else {
+			return Rect{}
+		}
+	} $else {
+		return bounds()
 	}
 }
 
