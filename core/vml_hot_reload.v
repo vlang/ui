@@ -19,12 +19,11 @@ pub const vml_hot_reload_max_interval_ms = 10_000
 const vml_hot_reload_default_max_file_bytes = 4 * 1024 * 1024
 const vml_hot_reload_default_max_import_depth = 64
 const vml_hot_reload_default_max_watched_files = 256
-const vml_hot_reload_max_node_copies = 1_000_000
 
 // VmlHotReloadConfig configures bounds and polling cadence for VmlHotReloader.
 // max_import_depth counts the files on an import chain, the root included. Whatever
-// these settings, a load that would copy more than a million nodes to expand its
-// imports is refused.
+// these settings, a load whose imports expand to more than 100,000 nodes in total
+// is refused, as parse_vml_file refuses it.
 pub struct VmlHotReloadConfig {
 pub:
 	interval_ms       int = vml_hot_reload_default_interval_ms
@@ -426,12 +425,13 @@ struct VmlHotReloadGraph {
 	max_file_bytes    int
 	max_import_depth  int
 	max_watched_files int
-	max_node_copies   int = vml_hot_reload_max_node_copies
 mut:
-	reads       map[string]VmlHotReloadRead // every path looked at
-	stamps      map[string]VmlWatchStamp    // the paths the load used
-	files       map[string]VmlHotReloadFile
-	node_copies int
+	reads  map[string]VmlHotReloadRead // every path looked at
+	stamps map[string]VmlWatchStamp    // the paths the load used
+	files  map[string]VmlHotReloadFile
+	budget VmlExpandBudget = VmlExpandBudget{
+		max_nodes: vml_max_expanded_nodes
+	}
 }
 
 fn (mut g VmlHotReloadGraph) load_root(abs_root string) !&VNode {
@@ -487,10 +487,8 @@ fn (mut g VmlHotReloadGraph) load(abs_path string, module_name string, stack []s
 		}
 	}
 	mut template := document.root
-	g.check_expansion(template, components, [], 1) or {
-		return error('could not expand VML file `${abs_path}`: ${err}')
-	}
-	expand_vml_imports(mut template, components)!
+	g.budget.take()!
+	expand_vml_imports(mut template, components, mut g.budget)!
 	loaded := VmlHotReloadFile{
 		module_name: document.module_name
 		template:    template
@@ -498,32 +496,6 @@ fn (mut g VmlHotReloadGraph) load(abs_path string, module_name string, stack []s
 	}
 	g.files[abs_path] = loaded
 	return loaded
-}
-
-// check_expansion refuses a tree that expand_vml_imports could not build in
-// reasonable time, or at all. That function expands the body of a component again
-// with the components of the file that uses it, so a component whose body holds
-// its own tag, directly or through another component, would recurse until the
-// stack overflows. It also copies a node once for every level above it, so the
-// walk counts copies: each child of node costs level of them. inside lists the
-// components whose bodies the walk is in.
-fn (mut g VmlHotReloadGraph) check_expansion(node &VNode, components map[string]&VNode, inside []string, level int) ! {
-	for child in node.children {
-		g.node_copies += level
-		if g.node_copies > g.max_node_copies {
-			return error('more than ${g.max_node_copies} node copies')
-		}
-		if component := components[child.tag] {
-			mut body := inside.clone()
-			body << child.tag
-			if child.tag in inside {
-				return error('component `${child.tag}` contains itself (${body.join(' -> ')})')
-			}
-			// A body is copied whole for each use and then once more per level.
-			g.check_expansion(component, components, body, 2)!
-		}
-		g.check_expansion(child, components, inside, level + 1)!
-	}
 }
 
 // look reads path the first time it is asked for and repeats that answer for the

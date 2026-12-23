@@ -385,47 +385,31 @@ fn test_vml_hot_reload_template_matches_parse_vml_file() {
 	assert second_name.error == parse_err
 }
 
-fn test_vml_hot_reload_refuses_a_component_that_contains_itself() {
+// A file sees only its own imports, so a component's own tag in its body is not
+// expanded again, just as in parse_vml_file.
+fn test_vml_hot_reload_scopes_components_like_parse_vml_file() {
 	dir := vml_hot_reload_test_dir('own_tag')
 	defer {
 		os.rmdir_all(dir) or {}
 	}
-	main_path := os.join_path(dir, 'main.vml')
+	main_path := os.abs_path(os.join_path(dir, 'main.vml'))
 	card_path := os.join_path(dir, 'card.vml')
-	good_card := 'module Card\n\nColumn { Label { text: "Good" } }\n'
-	os.write_file(card_path, good_card) or { panic(err) }
 	os.write_file(os.join_path(dir, 'pane.vml'), 'module Pane\n\nColumn { Row { Card {} } }\n') or {
 		panic(err)
 	}
-	os.write_file(main_path, 'import Card\nimport Pane\n\nScreen {\n\tCard {}\n}\n') or { panic(err) }
-	mut reloader := new_vml_hot_reloader(main_path, VmlHotReloadConfig{}) or { panic(err) }
-
-	// Expanding either of these bodies would never end.
-	os.write_file(card_path, 'module Card\n\nColumn { Card {} }\n') or { panic(err) }
-	itself := reloader.poll()
-	assert itself.status == .failed
-	assert itself.error.contains('contains itself (Card -> Card)')
-	os.write_file(card_path, 'module Card\n\nColumn { Pane {} }\n') or { panic(err) }
-	through := reloader.poll()
-	assert through.status == .failed
-	assert through.error.contains('contains itself (Card -> Pane -> Card)')
-	frame := rect(0, 0, 400, 300)
-	assert vml_hot_reload_first_label_text(reloader.build(frame) or { panic(err) }) == 'Good'
-
-	// A component inside another use of it ends, and so does one nobody uses.
-	os.write_file(card_path, good_card) or { panic(err) }
-	os.write_file(main_path, 'import Card\n\nScreen {\n\tCard { Card {} }\n}\n') or { panic(err) }
-	nested := reloader.poll()
-	assert nested.status == .reloaded
-	nested_tree := parse_vml_file(main_path) or { panic(err) }
-	assert vml_hot_reload_same_tree(reloader.template(), nested_tree)
-	os.write_file(card_path, 'module Card\n\nColumn { Card {} }\n') or { panic(err) }
-	os.write_file(main_path, 'import Card\n\nScreen {\n\tLabel { text: "Unused" }\n}\n') or {
+	os.write_file(main_path, 'import Card\nimport Pane\n\nScreen {\n\tCard { Card {} }\n\tPane {}\n}\n') or {
 		panic(err)
 	}
-	unused := reloader.poll()
-	assert unused.status == .reloaded
-	assert vml_hot_reload_first_label_text(reloader.build(frame) or { panic(err) }) == 'Unused'
+	for card in ['Column { Card {} }', 'Column { Pane {} }', 'Column { Label { text: "Good" } }'] {
+		os.write_file(card_path, 'module Card\n\n${card}\n') or { panic(err) }
+		mut graph := VmlHotReloadGraph{
+			max_file_bytes:    1000
+			max_import_depth:  2
+			max_watched_files: 3
+		}
+		tree := graph.load_root(main_path) or { panic(err) }
+		assert vml_hot_reload_same_tree(tree, parse_vml_file(main_path) or { panic(err) })
+	}
 }
 
 fn test_vml_hot_reload_limits_the_work_of_an_expansion() {
@@ -437,26 +421,27 @@ fn test_vml_hot_reload_limits_the_work_of_an_expansion() {
 	os.write_file(os.join_path(dir, 'twin.vml'), 'module Twin\n\nRow { Label {} Label {} }\n') or {
 		panic(err)
 	}
-	// Expanding twin.vml copies its 2 labels once. In main.vml the 2 uses of Twin
-	// each copy a row with 2 labels and then the labels again, and the label in a
-	// column is copied with the column and again by itself: 2 + 2 * 5 + 1 + 2.
+	// twin.vml has 3 nodes. main.vml has its root, 3 more for each of the 2 uses
+	// of Twin, and a column with a label: 3 + 1 + 2 * 3 + 2.
 	os.write_file(main_path, 'import Twin\n\nScreen { Twin {} Twin {} Column { Label {} } }\n') or {
 		panic(err)
 	}
 	for limit, fits in {
-		15: true
-		14: false
+		12: true
+		11: false
 	} {
 		mut graph := VmlHotReloadGraph{
 			max_file_bytes:    1000
 			max_import_depth:  2
 			max_watched_files: 2
-			max_node_copies:   limit
+			budget:            VmlExpandBudget{
+				max_nodes: limit
+			}
 		}
 		mut msg := ''
 		graph.load_root(main_path) or { msg = err.msg() }
 		assert (msg == '') == fits
-		assert fits || msg.contains('more than 14 node copies')
+		assert fits || msg == 'VML document expansion exceeded 11 nodes'
 	}
 }
 
