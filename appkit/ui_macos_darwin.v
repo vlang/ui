@@ -253,7 +253,7 @@ fn run_window_with_min_size(title string, width int, height int, min_width int, 
 	}
 	publish_menu_context(event_fn, title, unsafe { nil })
 	ensure_runtime_classes()
-	native_set_activation_policy_regular()
+	native_set_dock_icon_visible(!dock_icon_state.hidden)
 	delegate := native_new_object('UI2AppDelegate')
 	st.app_delegate = delegate
 	native_set_delegate(delegate)
@@ -2307,10 +2307,6 @@ fn native_current_app() macos.Id {
 
 fn native_activate() {
 	macos.msg_void_bool(native_current_app(), 'activateIgnoringOtherApps:', true)
-}
-
-fn native_set_activation_policy_regular() {
-	macos.msg_void_i64(native_current_app(), 'setActivationPolicy:', 0)
 }
 
 fn native_set_delegate(delegate NativeView) {
