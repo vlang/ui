@@ -1164,12 +1164,7 @@ fn element_rect(r Rect) NativeRect {
 	return native_rect(r.x, r.y, r.width, r.height)
 }
 
-fn render_root(declared Element) {
-	root := apply_widget_animations(declared)
-	validate_element_tree(root) or {
-		eprintln('ui: ${err}')
-		return
-	}
+fn reset_window_registrations() {
 	mut st := state()
 	st.views = map[string]NativeView{}
 	st.view_keys = map[string]string{}
@@ -1193,9 +1188,27 @@ fn render_root(declared Element) {
 	st.textview_ids = map[u64]string{}
 	st.textview_action_ids = map[u64]string{}
 	st.scroll_ids = map[u64]string{}
+}
+
+fn render_root(declared Element) {
+	root := apply_widget_animations(declared)
+	validate_element_tree(root) or {
+		eprintln('ui: ${err}')
+		return
+	}
+	st := state()
+	// Panels share the control registry but have their own native roots.
+	// A host refresh must leave their controls and editing state alone.
+	has_panels := embedded_panels().panels.len > 0
+	if !has_panels {
+		reset_window_registrations()
+	}
 	native_set_box_background(st.root_view, root.box)
 	mut active := map[string]bool{}
 	render_children(st.root_view, root.children, '', mut active)
+	if has_panels {
+		reconcile_embedded_registrations(root.children, mut active)
+	}
 	remove_stale_nodes(active)
 	// Content can move under a pointer that stays put: a dialog that opens
 	// under it needs its hover and its cursor without waiting for a move.

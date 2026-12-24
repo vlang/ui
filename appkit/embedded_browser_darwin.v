@@ -61,11 +61,6 @@ pub fn update_embedded_browser(elements []Element) {
 	parent_height := native_bounds(st.root_view).height
 	flipped := macos.msg_bool(st.root_view, 'isFlipped')
 	mut active := map[string]bool{}
-	// The settings window shares UI's control registry, but owns its native
-	// root. Toolbar reconciliation must retain that separate subtree.
-	for key, _ in st.nodes {
-		if key == 'ui-embedded-settings' || key.starts_with('ui-embedded-settings/') || key.starts_with('ui-panel/') { active[key] = true }
-	}
 	for i, element in elements {
 		frame := element.frame
 		placed := Element{
@@ -78,10 +73,20 @@ pub fn update_embedded_browser(elements []Element) {
 		key := reconciliation_child_key('', i, placed)
 		render_element(st.root_view, placed, key, mut active)
 	}
+	reconcile_embedded_registrations(elements, mut active)
+	remove_stale_nodes(active)
+}
+
+fn reconcile_embedded_registrations(elements []Element, mut active map[string]bool) {
+	st := state()
+	// Settings and panels share UI's control registry, but own separate
+	// roots. Host reconciliation must retain those subtrees.
+	for key, _ in st.nodes {
+		if key == 'ui-embedded-settings' || key.starts_with('ui-embedded-settings/') || key.starts_with('ui-panel/') { active[key] = true }
+	}
 	mut ids := map[string]bool{}
 	collect_embedded_control_ids(elements, mut ids)
 	remove_stale_embedded_registrations(active, ids)
-	remove_stale_nodes(active)
 }
 
 // UI removes native nodes separately from its control-ID registry. Dynamic
