@@ -3704,13 +3704,16 @@ fn page_focused_text_area(direction int) {
 					draw_rect(ctx, off_x, off_y, w - off_x, h - off_y, el.box.bg, 0)
 				}
 				draw_box_borders(ctx, off_x, off_y, w - off_x, h - off_y, el.box)
+				// Screen children use absolute window coordinates: pass the
+				// incoming offsets through unchanged (child_origin_screen).
 				for child in el.children {
 					render_element(ctx, child, off_x, off_y, clip, scroll_parent_id)
 				}
 			}
 			.view {
-				x := el.frame.x + off_x
-				y := el.frame.y + off_y
+				// View children use frames relative to this view's own frame:
+				// add its origin to the incoming offsets (child_origin_view).
+				x, y := child_origin_view(el, off_x, off_y)
 				draw_box_fill(ctx, x, y, el.frame.width, el.frame.height, el.box)
 				// A shape is content: above the fill, beneath the borders, as the
 				// native backends layer it.
