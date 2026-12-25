@@ -776,6 +776,13 @@ order. It may be called before `run_window`. A window the application opens
 itself afterwards starts at the normal level, so call it again for that one.
 Other platforms report false.
 
+Window order and keyboard focus are independent. Call
+`keep_application_focus(true)` on the UI thread while a visible window
+needs keyboard focus, then `keep_application_focus(false)` to release it.
+The native macOS backend requests application activation. Windows asks the
+system to block foreground changes by other processes until user input
+releases the lock. The desktop can decline either request.
+
 ## Timers
 
 `after` runs a callback on the UI thread once a delay has passed and then
