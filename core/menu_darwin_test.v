@@ -58,16 +58,52 @@ fn test_macos_menu_bar_adds_the_window_rows_to_a_declared_window_menu() {
 	defer {
 		macos.release(pool)
 	}
+	// Declared before File, the Window menu still ends the bar.
 	macos_install_menu_bar('Demo', [
+		Menu{
+			title: 'Window'
+			items: [menu_item('float', 'Float on Top')]
+		},
+		Menu{
+			title: 'File'
+			items: [menu_item('open', 'Open')]
+		},
+	])
+	main_menu := macos.msg_id(macos_shared_application(), 'mainMenu')
+	assert macos.msg_i64(main_menu, 'numberOfItems') == 3
+	assert macos_menu_titles(macos_submenu(main_menu, 1)) == ['Open']
+	window := macos_submenu(main_menu, 2)
+	assert macos_menu_titles(window) == ['Float on Top', '-', 'Minimize', 'Zoom', '-',
+		'Bring All to Front']
+	assert macos.msg_id(macos_shared_application(), 'windowsMenu') == window
+	// Without rows of its own, the application menu starts at Hide.
+	assert macos_menu_titles(macos_submenu(main_menu, 0))[0] == 'Hide Demo'
+}
+
+fn test_macos_menu_bar_tolerates_empty_and_repeated_menus() {
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	macos_install_menu_bar('Demo', [
+		Menu{
+			title: 'Demo'
+		},
+		Menu{
+			title: 'Window'
+		},
 		Menu{
 			title: 'Window'
 			items: [menu_item('float', 'Float on Top')]
 		},
 	])
 	main_menu := macos.msg_id(macos_shared_application(), 'mainMenu')
-	assert macos.msg_i64(main_menu, 'numberOfItems') == 2
-	assert macos_menu_titles(macos_submenu(main_menu, 1)) == ['Float on Top', '-', 'Minimize',
-		'Zoom', '-', 'Bring All to Front']
-	// Without rows of its own, the application menu starts at Hide.
+	assert macos.msg_i64(main_menu, 'numberOfItems') == 3
+	// An empty app menu adds no separator before the system rows.
 	assert macos_menu_titles(macos_submenu(main_menu, 0))[0] == 'Hide Demo'
+	// The first Window menu takes the window rows, even with none of its own,
+	// and ends the bar; a second one stays as declared.
+	assert macos_menu_titles(macos_submenu(main_menu, 1)) == ['Float on Top']
+	assert macos_menu_titles(macos_submenu(main_menu, 2)) == ['Minimize', 'Zoom', '-',
+		'Bring All to Front']
 }
