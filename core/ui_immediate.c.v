@@ -279,6 +279,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	__global g_font_symbol_ids = []int{}
 	__global g_font_symbol_bases = map[int]bool{}
 	__global g_font_symbol_fons = voidptr(unsafe { nil })
+	__global g_label_layout_cache = []LabelLayoutEntry{}
+	__global g_label_layout_cursor = 0
 	__global g_active_images = map[string]bool{}
 	__global g_opengl_surface_frames = map[string]Rect{}
 	__global g_gl_surface_textures = map[string]GlSurfaceTexture{}
@@ -621,12 +623,18 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 // an idle window has nothing new to build.
 	// The keep-alive checks the clock every idle_keepalive_check_ms and repaints once the
 	// last presented frame is idle_keepalive_period_ms old.
-	const idle_keepalive_check_ms = 5000
+	const idle_keepalive_check_ms = 10000
 	const idle_keepalive_period_ms = 10000
 
 	fn idle_keepalive_waker() {
 		for {
 			time.sleep(idle_keepalive_check_ms * time.millisecond)
+			if g_gg_app.scheduler.is_closed() {
+				return
+			}
+			if !g_present_on_demand {
+				continue
+			}
 			// Frames flowing for another reason keep g_last_frame_ticks fresh;
 			// stepping over those intervals keeps the keep-alive from adding
 			// work on top of live traffic.
@@ -1556,6 +1564,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		g_tooltip = TooltipState{}
 		g_touch = TouchState{}
 		g_pending_field_focus = ''
+		g_label_layout_cache.clear()
+		g_label_layout_cursor = 0
 		field_validation_clear_entries()
 		$if linux && ui_linux_atspi ? && !ui_headless ? {
 			atspi_clear_frame()
@@ -5212,6 +5222,8 @@ fn page_focused_text_area(direction int) {
 			g_font_symbol_fons = voidptr(ft)
 			g_text_area_layouts = map[string]TextAreaLayout{}
 			g_text_widths.clear()
+			g_label_layout_cache.clear()
+			g_label_layout_cursor = 0
 			g_font_symbol_ids = []int{}
 			g_font_symbol_bases = map[int]bool{}
 			for path in font_symbol_paths() {
@@ -5433,6 +5445,51 @@ fn page_focused_text_area(direction int) {
 	// The result reports text the reader cannot see: a line cut short with the
 	// ellipsis, or a line of a bounded block that falls mostly below its box and is
 	// clipped away. A caller offers the full text on hover when there is any.
+	const label_layout_cache_limit = 256
+
+	struct LabelLayoutEntry {
+		text             string
+		font_family      string
+		bold             bool
+		italic           bool
+		size             int
+		width_q          int
+		limit            int
+		fit              bool
+		single_line_path bool
+		fons             voidptr
+		lines            []string
+		fitted_truncated bool
+	}
+
+	fn cached_label_layout(t string, font_family string, bold bool, italic bool, size int, width_q int, limit int, fit bool, single_line_path bool, fons voidptr) ?LabelLayoutEntry {
+		if fons == unsafe { nil } {
+			return none
+		}
+		for i := g_label_layout_cache.len - 1; i >= 0; i-- {
+			entry := g_label_layout_cache[i]
+			if entry.size == size && entry.width_q == width_q && entry.limit == limit
+				&& entry.bold == bold && entry.italic == italic && entry.fit == fit
+				&& entry.single_line_path == single_line_path && entry.fons == fons
+				&& entry.font_family == font_family && entry.text == t {
+				return entry
+			}
+		}
+		return none
+	}
+
+	fn store_label_layout(entry LabelLayoutEntry) {
+		if entry.fons == unsafe { nil } {
+			return
+		}
+		if g_label_layout_cache.len < label_layout_cache_limit {
+			g_label_layout_cache << entry
+			return
+		}
+		g_label_layout_cache[g_label_layout_cursor % label_layout_cache_limit] = entry
+		g_label_layout_cursor = (g_label_layout_cursor + 1) % label_layout_cache_limit
+	}
+
 	fn draw_text_in_box(ctx &gg.Context, t string, x f64, y f64, w f64, h f64, style TextStyle, fit bool, clip Rect) bool {
 		if t.len == 0 {
 			return false
@@ -5455,7 +5512,54 @@ fn page_focused_text_area(direction int) {
 		}
 		line_h := font_line_height(style.size)
 		line_budget := text_line_budget(style)
-		if t.index_u8(`\n`) < 0 && !(line_h > h && clip.width > 0 && clip.height > 0) {
+		width_q := if w <= 0 { 0 } else { int(math.round(w * 2.0)) }
+		fons_ptr := if ctx.font_inited { voidptr(ctx.ft) } else { voidptr(unsafe { nil }) }
+		allow_single_fast := t.index_u8(`\n`) < 0 && !(line_h > h && clip.width > 0 && clip.height > 0)
+
+		if cached := cached_label_layout(t, style.font_family, style.bold, style.italic, cfg.size,
+			width_q, line_budget, fit, allow_single_fast, fons_ptr) {
+			if cached.single_line_path && cached.lines.len == 1 {
+				line := cached.lines[0]
+				line_y := text_block_top(y, h, line_h, style.valign) + line_h / 2
+				ctx.draw_text(text_x, int(line_y), line, cfg)
+				if style.underline || style.strikethrough {
+					draw_text_decorations(ctx, line, f64(text_x), line_y, cfg, style)
+				}
+				return cached.fitted_truncated
+			}
+			block_h := f64(cached.lines.len) * line_h
+			bounded := block_h > h && clip.width > 0 && clip.height > 0
+			if bounded {
+				inside := intersect_rect(Rect{
+					x:      x
+					y:      y
+					width:  w
+					height: h
+				}, clip)
+				if inside.width <= 0 || inside.height <= 0 {
+					return false
+				}
+				apply_clip(ctx, inside)
+			}
+			start_y := text_block_top(y, h, block_h, style.valign) + line_h / 2
+			mut shortened := cached.fitted_truncated
+			for i, line in cached.lines {
+				line_y := start_y + f64(i) * line_h
+				if bounded && line_y > y + h {
+					shortened = true
+				}
+				ctx.draw_text(int(text_x), int(line_y), line, cfg)
+				if style.underline || style.strikethrough {
+					draw_text_decorations(ctx, line, f64(text_x), line_y, cfg, style)
+				}
+			}
+			if bounded {
+				apply_clip(ctx, clip)
+			}
+			return shortened
+		}
+
+		if allow_single_fast {
 			// The usual label: one line of text. Measured once, it either fits
 			// as it is or is a line the wrapper below has to break, so the common
 			// case is drawn without splitting it into words and measuring each.
@@ -5468,7 +5572,22 @@ fn page_focused_text_area(direction int) {
 				if style.underline || style.strikethrough {
 					draw_text_decorations(ctx, line, f64(text_x), line_y, cfg, style)
 				}
-				return line != t
+				truncated := line != t
+				store_label_layout(LabelLayoutEntry{
+					text:             t.clone()
+					font_family:      style.font_family.clone()
+					bold:             style.bold
+					italic:           style.italic
+					size:             cfg.size
+					width_q:          width_q
+					limit:            line_budget
+					fit:              fit
+					single_line_path: true
+					fons:             fons_ptr
+					lines:            [line.clone()]
+					fitted_truncated: truncated
+				})
+				return truncated
 			}
 		}
 		parts := if line_budget > 1 {
@@ -5476,7 +5595,30 @@ fn page_focused_text_area(direction int) {
 		} else {
 			[t]
 		}
-		block_h := f64(parts.len) * line_h
+		mut fitted_lines := []string{cap: parts.len}
+		mut any_fitted := false
+		for part in parts {
+			line := if fit { fit_text(ctx, part, w, cfg) } else { part }
+			if line != part {
+				any_fitted = true
+			}
+			fitted_lines << line
+		}
+		store_label_layout(LabelLayoutEntry{
+			text:             t.clone()
+			font_family:      style.font_family.clone()
+			bold:             style.bold
+			italic:           style.italic
+			size:             cfg.size
+			width_q:          width_q
+			limit:            line_budget
+			fit:              fit
+			single_line_path: false
+			fons:             fons_ptr
+			lines:            fitted_lines
+			fitted_truncated: any_fitted
+		})
+		block_h := f64(fitted_lines.len) * line_h
 		// A block with more lines than its box has room for is anchored at the top of
 		// the box and would run on out of the bottom of it, over whatever is drawn
 		// below. A native control draws only inside itself, so the lines that do not
@@ -5498,11 +5640,10 @@ fn page_focused_text_area(direction int) {
 		// where that block sits in a frame with room to spare. draw_text is given the
 		// centre of each line because the config centres a line on its baseline box.
 		start_y := text_block_top(y, h, block_h, style.valign) + line_h / 2
-		mut shortened := false
-		for i, part in parts {
+		mut shortened := any_fitted
+		for i, line in fitted_lines {
 			line_y := start_y + f64(i) * line_h
-			line := if fit { fit_text(ctx, part, w, cfg) } else { part }
-			if line != part || (bounded && line_y > y + h) {
+			if bounded && line_y > y + h {
 				shortened = true
 			}
 			ctx.draw_text(int(text_x), int(line_y), line, cfg)
