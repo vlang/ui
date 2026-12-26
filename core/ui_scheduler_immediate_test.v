@@ -428,4 +428,68 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		assert animation_info('animated').progress == 0.75
 		assert custom_animations_need_frame(root)
 	}
+
+	fn test_label_layout_cache_hits_invalidations_and_bounds() {
+		previous_cache := g_label_layout_cache.clone()
+		previous_cursor := g_label_layout_cursor
+		g_label_layout_cache.clear()
+		g_label_layout_cursor = 0
+		defer {
+			g_label_layout_cache = previous_cache.clone()
+			g_label_layout_cursor = previous_cursor
+		}
+
+		fake_fons := voidptr(uint(0x1234))
+		store_label_layout(LabelLayoutEntry{
+			text:             'Untrusted configuration'
+			font_family:      ''
+			bold:             true
+			italic:           false
+			size:             18
+			width_q:          800
+			limit:            10000
+			fit:              true
+			single_line_path: false
+			fons:             fake_fons
+			lines:            ['Untrusted', 'configuration']
+			fitted_truncated: false
+		})
+		hit := cached_label_layout('Untrusted configuration', '', true, false, 18, 800, 10000,
+			true, false, fake_fons) or { panic('expected label layout cache hit') }
+		assert hit.lines == ['Untrusted', 'configuration']
+		assert !hit.fitted_truncated
+
+		// Width, size, text, and FT pointer changes must miss cleanly.
+		assert cached_label_layout('Untrusted configuration', '', true, false, 18, 600, 10000,
+			true, false, fake_fons) == none
+		assert cached_label_layout('Untrusted configuration', '', true, false, 20, 800, 10000,
+			true, false, fake_fons) == none
+		assert cached_label_layout('Other text', '', true, false, 18, 800, 10000, true, false,
+			fake_fons) == none
+		assert cached_label_layout('Untrusted configuration', '', true, false, 18, 800, 10000,
+			true, false, voidptr(uint(0x5678))) == none
+
+		// Cache remains strictly bounded by label_layout_cache_limit.
+		for i in 0 .. label_layout_cache_limit + 25 {
+			store_label_layout(LabelLayoutEntry{
+				text:  'entry-${i}'
+				size:  13
+				fons:  fake_fons
+				lines: ['entry-${i}']
+			})
+		}
+		assert g_label_layout_cache.len == label_layout_cache_limit
+	}
+
+	fn test_ui2_frame_deadline_returns_negative_when_idle() {
+		previous_app := g_gg_app
+		mut app := &GgApp{
+			scheduler: new_frame_coordinator()
+		}
+		g_gg_app = app
+		defer {
+			g_gg_app = previous_app
+		}
+		assert ui2_frame_deadline_cb() < 0.0
+	}
 }
