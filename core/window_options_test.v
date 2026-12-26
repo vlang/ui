@@ -11,4 +11,15 @@ fn test_window_options_default_to_the_run_window_behaviour() {
 	assert opts.height == 0
 	assert opts.min_width == 0
 	assert opts.min_height == 0
+	assert !opts.alpha
+	assert opts.app_id == ''
+}
+
+fn test_window_options_accept_alpha_and_app_id() {
+	opts := WindowOptions{
+		alpha:  true
+		app_id: 'org.vlang.ui.demo'
+	}
+	assert opts.alpha
+	assert opts.app_id == 'org.vlang.ui.demo'
 }

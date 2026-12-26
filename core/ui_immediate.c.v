@@ -522,6 +522,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		defer_font_init bool
 		// Render top-level surface children from the current screen layout.
 		render_root_surfaces bool
+		alpha bool
+		app_id string
 	}
 
 // run_window_with_options opens the window with per-application control over
@@ -564,7 +566,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		}
 		font_regular, font_bold := if g_gg_app.defer_font_init { '', '' } else { font_paths() }
 		mut config := gg.Config{
-			bg_color: gg.hex(0xf4f6f8)
+			bg_color: if opts.alpha { gg.rgba(0, 0, 0, 0) } else { gg.hex(0xf4f6f8) }
 			font_path: font_regular
 			custom_bold_font_path: font_bold
 			width: opts.width
@@ -599,6 +601,18 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		g_gg_app.ctx = gg.new_context(config)
 		g_gg_app.ctx.window.gl = opts.gl
 		$for field in sapp.Desc.fields {
+			$if field.name == 'alpha' {
+				g_gg_app.ctx.window.alpha = opts.alpha
+			}
+			$if field.name == 'app_id' {
+				if opts.app_id.len > 0 {
+					$if field.typ is string {
+						g_gg_app.ctx.window.app_id = opts.app_id
+					} $else {
+						g_gg_app.ctx.window.app_id = &char(opts.app_id.str)
+					}
+				}
+			}
 			$if field.name == 'macos_hidden_window' {
 				g_gg_app.ctx.window.macos_hidden_window = opts.macos_hidden_window
 				g_gg_app.hidden_window = opts.macos_hidden_window
