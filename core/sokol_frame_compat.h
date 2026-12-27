@@ -16,6 +16,15 @@ extern void sapp_set_frame_deadline_cb(double (*)(void)) UI2_SAPP_OPTIONAL;
 extern void sapp_wake(void) UI2_SAPP_OPTIONAL;
 #endif
 
+#if defined(__linux__)
+extern bool sapp_is_wayland_active(void) UI2_SAPP_OPTIONAL;
+extern const void *sapp_wl_get_display(void) UI2_SAPP_OPTIONAL;
+extern const void *sapp_wl_get_surface(void) UI2_SAPP_OPTIONAL;
+extern const void *sapp_egl_get_display(void) UI2_SAPP_OPTIONAL;
+extern const void *sapp_x11_get_display(void) UI2_SAPP_OPTIONAL;
+extern void sapp_set_ime_cursor_rect(float x, float y, float w, float h) UI2_SAPP_OPTIONAL;
+#endif
+
 static inline bool ui2_sapp_set_present_on_demand(bool enabled) {
 #if defined(__unix__) || defined(__APPLE__)
     if (sapp_set_present_on_demand && sapp_request_present &&
@@ -45,6 +54,50 @@ static inline void ui2_sapp_set_frame_deadline_cb(double (*cb)(void)) {
 static inline void ui2_sapp_wake(void) {
 #if defined(__unix__) || defined(__APPLE__)
     if (sapp_wake) sapp_wake();
+#endif
+}
+
+static inline bool ui2_sapp_is_wayland_active(void) {
+#if defined(__linux__)
+    if (sapp_is_wayland_active) {
+        return sapp_is_wayland_active();
+    }
+#if defined(SOKOL_WAYLAND) && !defined(SOKOL_X11)
+    return sapp_egl_get_display && sapp_egl_get_display() != (void *)0 &&
+           (!sapp_x11_get_display || sapp_x11_get_display() == (void *)0);
+#endif
+#endif
+    return false;
+}
+
+static inline void *ui2_sapp_wl_get_display(void) {
+#if defined(__linux__)
+    if (sapp_wl_get_display) {
+        return (void *)sapp_wl_get_display();
+    }
+#endif
+    return (void *)0;
+}
+
+static inline void *ui2_sapp_wl_get_surface(void) {
+#if defined(__linux__)
+    if (sapp_wl_get_surface) {
+        return (void *)sapp_wl_get_surface();
+    }
+#endif
+    return (void *)0;
+}
+
+static inline void ui2_sapp_set_ime_cursor_rect(double x, double y, double w, double h) {
+#if defined(__linux__)
+    if (sapp_set_ime_cursor_rect) {
+        sapp_set_ime_cursor_rect((float)x, (float)y, (float)w, (float)h);
+    }
+#else
+    (void)x;
+    (void)y;
+    (void)w;
+    (void)h;
 #endif
 }
 #endif

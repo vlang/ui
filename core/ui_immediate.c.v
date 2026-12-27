@@ -100,9 +100,11 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		has_root bool
 		iconified bool
 		suspended bool
-		dpi_scale f32
-		draining_tasks bool
-		render_root_surfaces bool
+		dpi_scale               f32
+		wayland_scale           f32
+		idle_keepalive_started  bool
+		draining_tasks          bool
+		render_root_surfaces    bool
 	}
 
 	// DropdownPopup caches the geometry of the open dropdown list. The list is
@@ -392,6 +394,41 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		return if s > 0 { f64(sapp.height()) / s } else { f64(sapp.height()) }
 	}
 
+	fn snap_fractional_scale(ratio f64, logical int, physical int) f32 {
+		if ratio < 0.5 || ratio > 8.0 {
+			return 1.0
+		}
+		// Wayland wp_fractional_scale_v1 reports scales in 1/120 increments.
+		snapped := math.round(ratio * 120.0) / 120.0
+		if logical >= 120 && math.abs(math.floor(f64(logical) * snapped) - f64(physical)) <= 1.0 {
+			return f32(snapped)
+		}
+		return f32(ratio)
+	}
+
+	// effective_wayland_scale recovers the active scale factor when Wayland's
+	// wp_viewporter reports sapp.dpi_scale() == 1.0 while the framebuffer is
+	// sized at logical_size * fractional_scale.
+	fn effective_wayland_scale(raw_dpi f32, win_w int, win_h int, fb_w int, fb_h int, wayland bool) f32 {
+		if !wayland || raw_dpi > 1.0 || raw_dpi <= 0 {
+			return raw_dpi
+		}
+		if win_w > 0 && fb_w > 0 && fb_w != win_w {
+			return snap_fractional_scale(f64(fb_w) / f64(win_w), win_w, fb_w)
+		}
+		if win_h > 0 && fb_h > 0 && fb_h != win_h {
+			return snap_fractional_scale(f64(fb_h) / f64(win_h), win_h, fb_h)
+		}
+		return raw_dpi
+	}
+
+	fn current_effective_dpi(app &GgApp, raw_dpi f32) f32 {
+		if app != unsafe { nil } && app.wayland_scale > 0 && raw_dpi <= 1.0 && is_wayland() {
+			return app.wayland_scale
+		}
+		return raw_dpi
+	}
+
 	// scale is the factor between framebuffer pixels and layout pixels: framebuffer
 	// pixels divide by it to become layout pixels, the conversion between sapp's
 	// pixel height and bounds()'s layout rect. It is the gg context's scale, which
@@ -405,22 +442,27 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		if g_gg_app.ctx != unsafe { nil } {
 			return f64(g_gg_app.ctx.scale)
 		}
-		return f64(sapp.dpi_scale())
+		return f64(current_effective_dpi(g_gg_app, sapp.dpi_scale()))
 	}
 
-	// apply_scale_override pins the gg context to the override's scale. gg
+	// apply_scale_override pins the gg context to the override's scale (or
+	// the Wayland viewport's fractional scale when sapp reports 1.0). gg
 	// rewrites ctx.scale from the platform's DPI on window events, so this
 	// re-runs on every event batch (on_event), on resize and once after the
 	// context is created.
 	fn apply_scale_override() {
-		if g_scale_override <= 0 {
-			return
-		}
 		mut ctx := g_gg_app.ctx
 		if ctx == unsafe { nil } {
 			return
 		}
-		ctx.scale = f32(g_scale_override)
+		if g_scale_override > 0 {
+			ctx.scale = f32(g_scale_override)
+		} else {
+			wl_scale := current_effective_dpi(g_gg_app, sapp.dpi_scale())
+			if wl_scale > 0 && is_wayland() {
+				ctx.scale = wl_scale
+			}
+		}
 		if ctx.font_inited {
 			ctx.ft.scale = ctx.scale
 		}
@@ -606,6 +648,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			$if field.name == 'alpha' {
 				g_gg_app.ctx.window.alpha = opts.alpha
 			}
+			$if field.name == 'borderless_window' {
+				g_gg_app.ctx.window.borderless_window = opts.borderless
+			}
 			$if field.name == 'app_id' {
 				if opts.app_id.len > 0 {
 					$if field.typ is string {
@@ -620,11 +665,26 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 				g_gg_app.hidden_window = opts.macos_hidden_window
 			}
 		}
-		if opts.refresh == .on_demand {
-			spawn idle_keepalive_waker()
-		}
 		apply_scale_override()
 		g_gg_app.ctx.run()
+	}
+
+// should_schedule_idle_keepalive reports whether X11's missing-Expose keep-alive
+// thread is needed. On Wayland compositors retain surface pixels and dispatch
+// frame callbacks directly, so no periodic keep-alive wakeups are needed.
+	fn should_schedule_idle_keepalive(refresh RefreshMode, wayland bool) bool {
+		return refresh == .on_demand && !wayland
+	}
+
+	fn maybe_start_idle_keepalive() {
+		if g_gg_app == unsafe { nil } || g_gg_app.idle_keepalive_started {
+			return
+		}
+		if !should_schedule_idle_keepalive(g_refresh_mode, is_wayland()) {
+			return
+		}
+		g_gg_app.idle_keepalive_started = true
+		spawn idle_keepalive_waker()
 	}
 
 // idle_keepalive_waker redraws an idle on_demand window at a slow fixed
@@ -643,7 +703,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	fn idle_keepalive_waker() {
 		for {
 			time.sleep(idle_keepalive_check_ms * time.millisecond)
-			if g_gg_app.scheduler.is_closed() {
+			if g_gg_app.scheduler.is_closed() || is_wayland() {
 				return
 			}
 			if !g_present_on_demand {
@@ -732,6 +792,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			if mode != .continuous {
 				g_present_on_demand = C.ui2_sapp_set_present_on_demand(true)
 				C.ui2_sapp_set_frame_deadline_cb(ui2_frame_deadline_cb)
+				maybe_start_idle_keepalive()
 			} else {
 				// Continuous keeps sokol's stock pacing: the deadline hook
 				// steps aside and present-on-demand stops gating the swap.
@@ -1493,6 +1554,32 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	fn C.ui2_sapp_request_present()
 	fn C.ui2_sapp_set_frame_deadline_cb(cb FrameDeadlineFn)
 	fn C.ui2_sapp_wake()
+	fn C.ui2_sapp_is_wayland_active() bool
+	fn C.ui2_sapp_wl_get_display() voidptr
+	fn C.ui2_sapp_wl_get_surface() voidptr
+	fn C.ui2_sapp_set_ime_cursor_rect(x f64, y f64, w f64, h f64)
+
+	$if linux {
+		fn immediate_is_wayland() bool {
+			return C.ui2_sapp_is_wayland_active()
+		}
+
+		fn immediate_wayland_handles() (voidptr, voidptr) {
+			if !C.ui2_sapp_is_wayland_active() {
+				return unsafe { nil }, unsafe { nil }
+			}
+			disp := C.ui2_sapp_wl_get_display()
+			surf := C.ui2_sapp_wl_get_surface()
+			if disp == unsafe { nil } || surf == unsafe { nil } {
+				return unsafe { nil }, unsafe { nil }
+			}
+			return disp, surf
+		}
+
+		fn immediate_set_ime_cursor_rect(x f64, y f64, width f64, height f64) {
+			C.ui2_sapp_set_ime_cursor_rect(x, y, width, height)
+		}
+	}
 
 // ui2_frame_deadline_cb tells sokol how long the event loop may sleep before
 // the next scheduled frame. It runs on the frame thread just before the loop
@@ -1522,6 +1609,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	}
 
 	fn on_init(app &GgApp) {
+		mut state := unsafe { app }
+		state.wayland_scale = 0
+		state.idle_keepalive_started = false
 		// Sokol's loops swap even when frame_fn returns early, so an undrawn backbuffer
 		// can be presented on drivers that discard it. Metal skips idle callbacks. X11
 		// skips them too when sokol honors sapp_set_present_on_demand: frames UI did
@@ -1537,6 +1627,11 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			if g_refresh_mode != .continuous {
 				C.ui2_sapp_set_frame_deadline_cb(ui2_frame_deadline_cb)
 			}
+			maybe_start_idle_keepalive()
+		}
+		if g_has_ime_cursor_rect {
+			C.ui2_sapp_set_ime_cursor_rect(g_ime_cursor_rect.x, g_ime_cursor_rect.y,
+				g_ime_cursor_rect.width, g_ime_cursor_rect.height)
 		}
 		// A reference field of an immutable pointer cannot be popped through to a
 		// mut method on V 0.5.2; bind it through a mutable local instead.
@@ -1573,6 +1668,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		state.ctx = unsafe { nil }
 		state.declared_root = Element{}
 		state.has_root = false
+		state.wayland_scale = 0
+		state.idle_keepalive_started = false
 		configure_animation_driver(unsafe { nil }, false)
 		reset_widget_animations()
 		g_tooltip = TooltipState{}
@@ -1663,6 +1760,14 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			}
 		}
 		mut ctx := app.ctx
+		apply_effective_scale_frame := current_effective_dpi(app, sapp.dpi_scale())
+		if g_scale_override <= 0 && apply_effective_scale_frame > 0 && is_wayland()
+			&& ctx.scale != apply_effective_scale_frame {
+			ctx.scale = apply_effective_scale_frame
+			if ctx.font_inited {
+				ctx.ft.scale = ctx.scale
+			}
+		}
 		live_size := ctx.window_size()
 		if live_size.width > 0 && live_size.height > 0
 			&& (ctx.width != live_size.width || ctx.height != live_size.height) {
@@ -1672,7 +1777,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			ctx.window.height = live_size.height
 			app.scheduler.invalidate(.surface)
 		}
-		dpi := sapp.dpi_scale()
+		dpi := apply_effective_scale_frame
 		if dpi != app.dpi_scale {
 			app.dpi_scale = dpi
 			app.scheduler.invalidate(.surface)
@@ -1968,9 +2073,36 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		if state.scheduler.is_closed() {
 			return
 		}
+		if is_wayland() && (e.window_width > 0 || e.window_height > 0) {
+			detected := effective_wayland_scale(sapp.dpi_scale(), e.window_width, e.window_height,
+				e.framebuffer_width, e.framebuffer_height, true)
+			if detected > 0 && detected != state.wayland_scale {
+				state.wayland_scale = detected
+				state.scheduler.invalidate(.surface)
+			}
+		}
 		// Window events (resize, DPI change) rewrite gg's own scale; the pin
 		// goes back on before anything reads it this batch.
 		apply_scale_override()
+		$for field in gg.Event.fields {
+			$if field.name == 'ime_text' {
+				ime_kind_code := int(e.ime_kind)
+				ime_kind := match ime_kind_code {
+					1 { ImeEventKind.commit }
+					2 { ImeEventKind.clear }
+					else { ImeEventKind.preedit }
+				}
+				if dispatch_ime_event(ImeEvent{
+					kind:   ime_kind
+					text:   e.ime_text
+					cursor: e.ime_cursor
+					length: e.ime_length
+				}) {
+					state.scheduler.invalidate(.build)
+					return
+				}
+			}
+		}
 		g_key_modifiers = KeyModifiers{
 			shift: e.modifiers & u32(gg.Modifier.shift) != 0
 			ctrl: e.modifiers & u32(gg.Modifier.ctrl) != 0

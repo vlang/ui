@@ -214,6 +214,25 @@ pub type MouseButtonFn = fn (button int, down bool, x f64, y f64)
 // WheelFn reports raw wheel deltas before any scroll element sees them.
 pub type WheelFn = fn (dx f64, dy f64)
 
+// ImeEventKind identifies the phase of an Input Method Editor (IME) composition update.
+pub enum ImeEventKind {
+	preedit
+	commit
+	clear
+}
+
+// ImeEvent carries IME composition updates from the platform backend.
+pub struct ImeEvent {
+pub:
+	kind   ImeEventKind
+	text   string
+	cursor int
+	length int
+}
+
+// ImeFn receives IME preedit, commit, or clear updates for the active window.
+pub type ImeFn = fn (ImeEvent)
+
 // WindowReadyFn receives the main window's native handle once the window has
 // been created and shown, before the event loop starts. It lets an embedder
 // (e.g. a webview child) attach to the window. Each backend has built its
