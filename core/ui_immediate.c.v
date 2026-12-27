@@ -2097,6 +2097,16 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		}
 	}
 
+	fn dispatch_native_ime_event(typ sapp.EventType, ime_kind_code int, text string, cursor int, length int) bool {
+		kind := ime_event_kind_from_event(typ, ime_kind_code) or { return false }
+		return dispatch_ime_event(ImeEvent{
+			kind:   kind
+			text:   text
+			cursor: cursor
+			length: length
+		})
+	}
+
 	fn on_event(e &gg.Event, app &GgApp) {
 		mut state := unsafe { app }
 		if state.scheduler.is_closed() {
@@ -2116,16 +2126,10 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		if is_ime_event_type(e.typ) {
 			$for field in gg.Event.fields {
 				$if field.name == 'ime_text' {
-					if kind := ime_event_kind_from_event(e.typ, int(e.ime_kind)) {
-						if dispatch_ime_event(ImeEvent{
-							kind:   kind
-							text:   e.ime_text
-							cursor: e.ime_cursor
-							length: e.ime_length
-						}) {
-							state.scheduler.invalidate(.build)
-							return
-						}
+					if dispatch_native_ime_event(e.typ, int(e.ime_kind), e.ime_text, e.ime_cursor,
+						e.ime_length) {
+						state.scheduler.invalidate(.build)
+						return
 					}
 				}
 			}
