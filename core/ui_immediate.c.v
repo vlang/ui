@@ -2068,6 +2068,35 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		handle_touch_up(x, y)
 	}
 
+	fn is_ime_event_type(typ sapp.EventType) bool {
+		return typ.str() in ['ime', 'ime_preedit', 'ime_commit', 'ime_clear']
+	}
+
+	fn ime_event_kind_from_event(typ sapp.EventType, ime_kind_code int) ?ImeEventKind {
+		if !is_ime_event_type(typ) {
+			return none
+		}
+		return match typ.str() {
+			'ime_preedit' {
+				ImeEventKind.preedit
+			}
+			'ime_commit' {
+				ImeEventKind.commit
+			}
+			'ime_clear' {
+				ImeEventKind.clear
+			}
+			else {
+				match ime_kind_code {
+					0 { ImeEventKind.preedit }
+					1 { ImeEventKind.commit }
+					2 { ImeEventKind.clear }
+					else { none }
+				}
+			}
+		}
+	}
+
 	fn on_event(e &gg.Event, app &GgApp) {
 		mut state := unsafe { app }
 		if state.scheduler.is_closed() {
@@ -2084,22 +2113,20 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// Window events (resize, DPI change) rewrite gg's own scale; the pin
 		// goes back on before anything reads it this batch.
 		apply_scale_override()
-		$for field in gg.Event.fields {
-			$if field.name == 'ime_text' {
-				ime_kind_code := int(e.ime_kind)
-				ime_kind := match ime_kind_code {
-					1 { ImeEventKind.commit }
-					2 { ImeEventKind.clear }
-					else { ImeEventKind.preedit }
-				}
-				if dispatch_ime_event(ImeEvent{
-					kind:   ime_kind
-					text:   e.ime_text
-					cursor: e.ime_cursor
-					length: e.ime_length
-				}) {
-					state.scheduler.invalidate(.build)
-					return
+		if is_ime_event_type(e.typ) {
+			$for field in gg.Event.fields {
+				$if field.name == 'ime_text' {
+					if kind := ime_event_kind_from_event(e.typ, int(e.ime_kind)) {
+						if dispatch_ime_event(ImeEvent{
+							kind:   kind
+							text:   e.ime_text
+							cursor: e.ime_cursor
+							length: e.ime_length
+						}) {
+							state.scheduler.invalidate(.build)
+							return
+						}
+					}
 				}
 			}
 		}

@@ -4,19 +4,25 @@
 
 /* Older Sokol releases have no on-demand hooks. Weak imports let those builds
    retain continuous presentation while newer builds keep sleeping and waking. */
-#if defined(__unix__) || defined(__APPLE__)
-#ifdef __APPLE__
+#if defined(__APPLE__) && (defined(__GNUC__) || defined(__clang__))
 #define UI2_SAPP_OPTIONAL __attribute__((weak_import))
-#else
+#define UI2_HAS_SAPP_OPTIONAL 1
+#elif defined(__unix__) && (defined(__GNUC__) || defined(__clang__) || defined(__TINYC__))
 #define UI2_SAPP_OPTIONAL __attribute__((weak))
+#define UI2_HAS_SAPP_OPTIONAL 1
+#else
+#define UI2_SAPP_OPTIONAL
+#define UI2_HAS_SAPP_OPTIONAL 0
 #endif
+
+#if UI2_HAS_SAPP_OPTIONAL
 extern bool sapp_set_present_on_demand(bool) UI2_SAPP_OPTIONAL;
 extern void sapp_request_present(void) UI2_SAPP_OPTIONAL;
 extern void sapp_set_frame_deadline_cb(double (*)(void)) UI2_SAPP_OPTIONAL;
 extern void sapp_wake(void) UI2_SAPP_OPTIONAL;
 #endif
 
-#if defined(__linux__)
+#if defined(__linux__) && UI2_HAS_SAPP_OPTIONAL
 extern bool sapp_is_wayland_active(void) UI2_SAPP_OPTIONAL;
 extern const void *sapp_wl_get_display(void) UI2_SAPP_OPTIONAL;
 extern const void *sapp_wl_get_surface(void) UI2_SAPP_OPTIONAL;
@@ -26,39 +32,43 @@ extern void sapp_set_ime_cursor_rect(float x, float y, float w, float h) UI2_SAP
 #endif
 
 static inline bool ui2_sapp_set_present_on_demand(bool enabled) {
-#if defined(__unix__) || defined(__APPLE__)
+#if UI2_HAS_SAPP_OPTIONAL
     if (sapp_set_present_on_demand && sapp_request_present &&
         sapp_set_frame_deadline_cb && sapp_wake) {
         return sapp_set_present_on_demand(enabled);
     }
+#else
+    (void)enabled;
 #endif
     return false;
 }
 
 static inline void ui2_sapp_request_present(void) {
-#if defined(__unix__) || defined(__APPLE__)
+#if UI2_HAS_SAPP_OPTIONAL
     if (sapp_request_present) sapp_request_present();
 #endif
 }
 
 static inline void ui2_sapp_set_frame_deadline_cb(double (*cb)(void)) {
-#if defined(__unix__) || defined(__APPLE__)
+#if UI2_HAS_SAPP_OPTIONAL
     /* Install a sleeping loop only when it can also be woken by workers. */
     if (sapp_set_frame_deadline_cb && sapp_wake &&
         sapp_set_present_on_demand && sapp_request_present) {
         sapp_set_frame_deadline_cb(cb);
     }
+#else
+    (void)cb;
 #endif
 }
 
 static inline void ui2_sapp_wake(void) {
-#if defined(__unix__) || defined(__APPLE__)
+#if UI2_HAS_SAPP_OPTIONAL
     if (sapp_wake) sapp_wake();
 #endif
 }
 
 static inline bool ui2_sapp_is_wayland_active(void) {
-#if defined(__linux__)
+#if defined(__linux__) && UI2_HAS_SAPP_OPTIONAL
     if (sapp_is_wayland_active) {
         return sapp_is_wayland_active();
     }
@@ -71,7 +81,7 @@ static inline bool ui2_sapp_is_wayland_active(void) {
 }
 
 static inline void *ui2_sapp_wl_get_display(void) {
-#if defined(__linux__)
+#if defined(__linux__) && UI2_HAS_SAPP_OPTIONAL
     if (sapp_wl_get_display) {
         return (void *)sapp_wl_get_display();
     }
@@ -80,7 +90,7 @@ static inline void *ui2_sapp_wl_get_display(void) {
 }
 
 static inline void *ui2_sapp_wl_get_surface(void) {
-#if defined(__linux__)
+#if defined(__linux__) && UI2_HAS_SAPP_OPTIONAL
     if (sapp_wl_get_surface) {
         return (void *)sapp_wl_get_surface();
     }
@@ -89,7 +99,7 @@ static inline void *ui2_sapp_wl_get_surface(void) {
 }
 
 static inline void ui2_sapp_set_ime_cursor_rect(double x, double y, double w, double h) {
-#if defined(__linux__)
+#if defined(__linux__) && UI2_HAS_SAPP_OPTIONAL
     if (sapp_set_ime_cursor_rect) {
         sapp_set_ime_cursor_rect((float)x, (float)y, (float)w, (float)h);
     }
