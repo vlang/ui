@@ -23,6 +23,7 @@ extern void sapp_wake(void) UI2_SAPP_OPTIONAL;
 #endif
 
 #if defined(__linux__) && UI2_HAS_SAPP_OPTIONAL
+extern bool sapp_isvalid(void) UI2_SAPP_OPTIONAL;
 extern bool sapp_is_wayland_active(void) UI2_SAPP_OPTIONAL;
 extern const void *sapp_wl_get_display(void) UI2_SAPP_OPTIONAL;
 extern const void *sapp_wl_get_surface(void) UI2_SAPP_OPTIONAL;
@@ -69,6 +70,9 @@ static inline void ui2_sapp_wake(void) {
 
 static inline bool ui2_sapp_is_wayland_active(void) {
 #if defined(__linux__) && UI2_HAS_SAPP_OPTIONAL
+    if (sapp_isvalid && !sapp_isvalid()) {
+        return false;
+    }
     if (sapp_is_wayland_active) {
         return sapp_is_wayland_active();
     }
@@ -82,6 +86,9 @@ static inline bool ui2_sapp_is_wayland_active(void) {
 
 static inline void *ui2_sapp_wl_get_display(void) {
 #if defined(__linux__) && UI2_HAS_SAPP_OPTIONAL
+    if (sapp_isvalid && !sapp_isvalid()) {
+        return (void *)0;
+    }
     if (sapp_wl_get_display) {
         return (void *)sapp_wl_get_display();
     }
@@ -91,6 +98,9 @@ static inline void *ui2_sapp_wl_get_display(void) {
 
 static inline void *ui2_sapp_wl_get_surface(void) {
 #if defined(__linux__) && UI2_HAS_SAPP_OPTIONAL
+    if (sapp_isvalid && !sapp_isvalid()) {
+        return (void *)0;
+    }
     if (sapp_wl_get_surface) {
         return (void *)sapp_wl_get_surface();
     }
@@ -100,6 +110,9 @@ static inline void *ui2_sapp_wl_get_surface(void) {
 
 static inline void ui2_sapp_set_ime_cursor_rect(double x, double y, double w, double h) {
 #if defined(__linux__) && UI2_HAS_SAPP_OPTIONAL
+    if (sapp_isvalid && !sapp_isvalid()) {
+        return;
+    }
     if (sapp_set_ime_cursor_rect) {
         sapp_set_ime_cursor_rect((float)x, (float)y, (float)w, (float)h);
     }

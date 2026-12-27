@@ -96,3 +96,57 @@ fn test_ime_handler_never_blocks_normal_key_and_mouse_events() {
 		assert mouse_calls == 1
 	}
 }
+
+fn test_dispatch_native_ime_event_maps_kinds_and_rejects_non_ime() {
+	$if linux && !ui_headless ? {
+		previous_ime := g_ime_handler
+		defer {
+			on_ime(previous_ime)
+		}
+
+		mut captured := []ImeEvent{}
+		mut captured_ptr := &captured
+		on_ime(fn [mut captured_ptr] (ev ImeEvent) {
+			unsafe {
+				(*captured_ptr) << ev
+			}
+		})
+
+		assert !dispatch_native_ime_event(sapp.EventType.key_down, 0, 'x', 0, 1)
+		assert !dispatch_native_ime_event(sapp.EventType.mouse_down, 1, 'y', 0, 1)
+		assert captured.len == 0
+
+		mut tested_native_ime := false
+		$for item in sapp.EventType.values {
+			if is_ime_event_type(item.value) && item.value.str() == 'ime' {
+				tested_native_ime = true
+				assert dispatch_native_ime_event(item.value, 0, 'nihao', 5, 0)
+				assert dispatch_native_ime_event(item.value, 1, '你好', 0, 2)
+				assert dispatch_native_ime_event(item.value, 2, '', 0, 0)
+				assert !dispatch_native_ime_event(item.value, 99, 'bad', 0, 0)
+			}
+		}
+		if tested_native_ime {
+			assert captured == [
+				ImeEvent{
+					kind:   .preedit
+					text:   'nihao'
+					cursor: 5
+					length: 0
+				},
+				ImeEvent{
+					kind:   .commit
+					text:   '你好'
+					cursor: 0
+					length: 2
+				},
+				ImeEvent{
+					kind:   .clear
+					text:   ''
+					cursor: 0
+					length: 0
+				},
+			]
+		}
+	}
+}
