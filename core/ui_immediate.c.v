@@ -1865,7 +1865,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			}
 		}
 		sync_gl_surface_textures()
-		g_opengl_surface_frames = map[string]Rect{}
+		g_opengl_surface_frames.clear()
 		// The per-frame registration maps are cleared after the host's surface
 		// renderer ran, not before it. That renderer is where the host drains
 		// its player's events, and the writes it makes there — a slider value
@@ -1875,7 +1875,9 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// either way, so what this clears is last frame's leftovers.
 		g_hit_targets.clear()
 		g_hover_regions.clear()
-		g_hover_chain = []string{}
+		if g_hover_chain.len > 0 {
+			g_hover_chain = []string{}
+		}
 		g_tooltip_targets.clear()
 		g_tooltip_owners = 0
 		reset_scroll_frame()
@@ -3724,111 +3726,138 @@ fn page_focused_text_area(direction int) {
 	}
 
 	fn prune_unmounted_state() {
-		mut stale_fields := []string{}
-		for id, _ in g_text_values {
-			if id !in g_active_fields {
-				stale_fields << id
+		if g_text_values.len > 0 {
+			mut stale_fields := []string{}
+			for id, _ in g_text_values {
+				if id !in g_active_fields {
+					stale_fields << id
+				}
+			}
+			for id in stale_fields {
+				forget_text_state(id)
+				forget_portable_text_area_selection(id)
+				field_validation_forget_entry(id)
+				if g_focused_field == id {
+					g_focused_field = ''
+				}
 			}
 		}
-		for id in stale_fields {
-			forget_text_state(id)
-			forget_portable_text_area_selection(id)
-			field_validation_forget_entry(id)
-			if g_focused_field == id {
-				g_focused_field = ''
+		if g_slider_values.len > 0 {
+			mut stale_sliders := []string{}
+			for id, _ in g_slider_values {
+				if id !in g_active_sliders {
+					stale_sliders << id
+				}
+			}
+			for id in stale_sliders {
+				g_slider_values.delete(id)
+				g_slider_declared.delete(id)
+				g_slider_specs.delete(id)
 			}
 		}
-		mut stale_sliders := []string{}
-		for id, _ in g_slider_values {
-			if id !in g_active_sliders {
-				stale_sliders << id
+		if g_switch_values.len > 0 {
+			mut stale_switches := []string{}
+			for id, _ in g_switch_values {
+				if id !in g_active_switches {
+					stale_switches << id
+				}
+			}
+			for id in stale_switches {
+				g_switch_values.delete(id)
+				g_switch_declared.delete(id)
 			}
 		}
-		for id in stale_sliders {
-			g_slider_values.delete(id)
-			g_slider_declared.delete(id)
-			g_slider_specs.delete(id)
-		}
-		mut stale_switches := []string{}
-		for id, _ in g_switch_values {
-			if id !in g_active_switches {
-				stale_switches << id
+		if g_checkbox_values.len > 0 {
+			mut stale_checkboxes := []string{}
+			for id, _ in g_checkbox_values {
+				if id !in g_active_checkboxes {
+					stale_checkboxes << id
+				}
+			}
+			for id in stale_checkboxes {
+				g_checkbox_values.delete(id)
+				g_checkbox_declared.delete(id)
 			}
 		}
-		for id in stale_switches {
-			g_switch_values.delete(id)
-			g_switch_declared.delete(id)
-		}
-		mut stale_checkboxes := []string{}
-		for id, _ in g_checkbox_values {
-			if id !in g_active_checkboxes {
-				stale_checkboxes << id
+		if g_toggle_values.len > 0 {
+			mut stale_toggles := []string{}
+			for id, _ in g_toggle_values {
+				if id !in g_active_toggles {
+					stale_toggles << id
+				}
+			}
+			for id in stale_toggles {
+				g_toggle_values.delete(id)
+				g_toggle_declared.delete(id)
+				g_toggle_groups.delete(id)
+				g_toggle_allow_no_selection.delete(id)
 			}
 		}
-		for id in stale_checkboxes {
-			g_checkbox_values.delete(id)
-			g_checkbox_declared.delete(id)
-		}
-		mut stale_toggles := []string{}
-		for id, _ in g_toggle_values {
-			if id !in g_active_toggles {
-				stale_toggles << id
+		if g_scroll_offsets.len > 0 {
+			mut stale_scrolls := []string{}
+			for id, _ in g_scroll_offsets {
+				if id !in g_active_scrolls {
+					stale_scrolls << id
+				}
+			}
+			for id in stale_scrolls {
+				g_scroll_offsets.delete(id)
+				g_scroll_content_h.delete(id)
+				g_scroll_offsets_x.delete(id)
+				g_scroll_content_w.delete(id)
+				// Auxiliary scroll state lives in separate maps; a dead id must
+				// release every one of them or it leaks across frame lifetimes.
+				g_scroll_viewports.delete(id)
+				g_pending_scroll.delete(id)
+				g_scrollbar_geometries.delete(id)
+				g_pending_scroll_x.delete(id)
+				g_scrollbar_geometries_x.delete(id)
+				g_scroll_parents.delete(id)
+				g_scroll_areas.delete(id)
 			}
 		}
-		for id in stale_toggles {
-			g_toggle_values.delete(id)
-			g_toggle_declared.delete(id)
-			g_toggle_groups.delete(id)
-			g_toggle_allow_no_selection.delete(id)
-		}
-		mut stale_scrolls := []string{}
-		for id, _ in g_scroll_offsets {
-			if id !in g_active_scrolls {
-				stale_scrolls << id
+		if g_scroll_order.len > 0 {
+			mut all_scrolls_active := true
+			for id in g_scroll_order {
+				if id !in g_active_scrolls {
+					all_scrolls_active = false
+					break
+				}
+			}
+			if !all_scrolls_active {
+				// g_scroll_order survives only entries for live scroll areas; the
+				// draw pass iterates it to keep stacking order stable.
+				mut live_order := []string{}
+				for id in g_scroll_order {
+					if id in g_active_scrolls {
+						live_order << id
+					}
+				}
+				// The purge runs on the sweep path; the local array must not alias
+				// the global that outlives this frame.
+				g_scroll_order = live_order.clone()
 			}
 		}
-		for id in stale_scrolls {
-			g_scroll_offsets.delete(id)
-			g_scroll_content_h.delete(id)
-			g_scroll_offsets_x.delete(id)
-			g_scroll_content_w.delete(id)
-			// Auxiliary scroll state lives in separate maps; a dead id must
-			// release every one of them or it leaks across frame lifetimes.
-			g_scroll_viewports.delete(id)
-			g_pending_scroll.delete(id)
-			g_scrollbar_geometries.delete(id)
-			g_pending_scroll_x.delete(id)
-			g_scrollbar_geometries_x.delete(id)
-			g_scroll_parents.delete(id)
-			g_scroll_areas.delete(id)
-		}
-		// g_scroll_order survives only entries for live scroll areas; the
-		// draw pass iterates it to keep stacking order stable.
-		mut live_order := []string{}
-		for id in g_scroll_order {
-			if id in g_active_scrolls {
-				live_order << id
+		if g_text_area_layouts.len > 0 {
+			for id in g_text_area_layouts.keys() {
+				if id !in g_active_fields || (g_text_kinds[id] or { Kind.screen }) != .text_area {
+					g_text_area_layouts.delete(id)
+				}
 			}
 		}
-		// The purge runs on the sweep path; the local array must not alias
-		// the global that outlives this frame.
-		g_scroll_order = live_order.clone()
-		for id in g_text_area_layouts.keys() {
-			if id !in g_active_fields || (g_text_kinds[id] or { Kind.screen }) != .text_area {
-				g_text_area_layouts.delete(id)
+		if g_image_ids.len > 0 {
+			mut stale_images := []string{}
+			for path, _ in g_image_ids {
+				if path !in g_active_images {
+					stale_images << path
+				}
 			}
-		}
-		mut stale_images := []string{}
-		for path, _ in g_image_ids {
-			if path !in g_active_images {
-				stale_images << path
+			mut image_ctx := g_gg_app.ctx
+			for path in stale_images {
+				image_id := g_image_ids[path] or { continue }
+				image_ctx.remove_cached_image_by_idx(image_id)
+				g_image_ids.delete(path)
 			}
-		}
-		mut image_ctx := g_gg_app.ctx
-		for path in stale_images {
-			image_id := g_image_ids[path] or { continue }
-			image_ctx.remove_cached_image_by_idx(image_id)
-			g_image_ids.delete(path)
 		}
 		// Open dropdown state refers to an element id; if the id left the tree,
 		// the popup can never close by itself.

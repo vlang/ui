@@ -570,4 +570,47 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		assert 'hidden-pane' !in g_opengl_surface_frames
 		assert g_opengl_surface_frames['pane-1'] or { Rect{} } == rect(0, 0, 640, 480)
 	}
+
+	fn test_prune_unmounted_state_keeps_active_and_drops_stale_ids() {
+		prev_sliders := g_slider_values.clone()
+		prev_active_sliders := g_active_sliders.clone()
+		prev_scroll_offsets := g_scroll_offsets.clone()
+		prev_active_scrolls := g_active_scrolls.clone()
+		prev_scroll_order := g_scroll_order.clone()
+		defer {
+			g_slider_values = prev_sliders.clone()
+			g_active_sliders = prev_active_sliders.clone()
+			g_scroll_offsets = prev_scroll_offsets.clone()
+			g_active_scrolls = prev_active_scrolls.clone()
+			g_scroll_order = prev_scroll_order.clone()
+		}
+
+		g_slider_values = {
+			'keep-slider':  0.4
+			'stale-slider': 0.9
+		}
+		g_active_sliders = {
+			'keep-slider': true
+		}
+		g_scroll_offsets = {
+			'keep-scroll':  12.0
+			'stale-scroll': 45.0
+		}
+		g_active_scrolls = {
+			'keep-scroll': true
+		}
+		g_scroll_order = ['keep-scroll', 'stale-scroll']
+
+		prune_unmounted_state()
+
+		assert 'keep-slider' in g_slider_values
+		assert 'stale-slider' !in g_slider_values
+		assert 'keep-scroll' in g_scroll_offsets
+		assert 'stale-scroll' !in g_scroll_offsets
+		assert g_scroll_order == ['keep-scroll']
+
+		// Second pass with only active entries preserves g_scroll_order cleanly.
+		prune_unmounted_state()
+		assert g_scroll_order == ['keep-scroll']
+	}
 }
