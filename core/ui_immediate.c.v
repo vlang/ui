@@ -855,8 +855,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	}
 
 	// on_window_ready registers a handler called with nil inside gg's init
-	// callback, after the screen has been built once and before the frame
-	// loop. Embedding is not supported on the gg backends (custom renderer,
+	// callback, before the initial screen build/preload and the frame loop.
+	// Embedding is not supported on the gg backends (custom renderer,
 	// and Linux which shares this file), so the nil keeps embedder code
 	// uniform across backends.
 	pub fn on_window_ready(handler WindowReadyFn) {
@@ -1608,6 +1608,20 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		return f64(delta) / 1000.0
 	}
 
+	fn run_initial_screen_setup() {
+		// Fire window_ready before building/preloading the initial screen so
+		// applications that populate surfaces, tabs, or images inside
+		// on_window_ready are already reflected in the initial screen build.
+		custom_fire_window_ready()
+		if voidptr(g_build_screen) == unsafe { nil } {
+			return
+		}
+		// gg/Sokol must receive images during initialization to make their GPU
+		// textures available for the first rendered frame.
+		g_gg_app.scheduler.record_build()
+		preload_images(g_build_screen())
+	}
+
 	fn on_init(app &GgApp) {
 		mut state := unsafe { app }
 		state.wayland_scale = 0
@@ -1638,15 +1652,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		mut scheduler := app.scheduler
 		scheduler.set_presentation_required(gfx.query_backend() != .metal_macos
 			&& !g_present_on_demand)
-		if voidptr(g_build_screen) == unsafe { nil } {
-			custom_fire_window_ready()
-			return
-		}
-		// gg/Sokol must receive images during initialization to make their GPU
-		// textures available for the first rendered frame.
-		g_gg_app.scheduler.record_build()
-		preload_images(g_build_screen())
-		custom_fire_window_ready()
+		run_initial_screen_setup()
 	}
 
 	fn on_cleanup(app &GgApp) {
@@ -1852,17 +1858,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 				}
 			}
 		}
-		if app.render_root_surfaces && root.kind == .screen {
-			// Register the current layout before rendering or pruning its textures.
-			g_opengl_surface_frames.clear()
-			top := menu_bar_height()
-			for child in root.children {
-				if child.kind == .opengl && !child.hidden && child.id != '' {
-					frame := child.frame
-					register_gl_surface(child.id, frame.x, frame.y + top, frame.width, frame.height)
-				}
-			}
-		}
+		prepare_root_gl_surfaces(app, root)
 		if surface_result == .unhandled && voidptr(g_gl_surface_renderer) != unsafe { nil } {
 			for id, frame in g_opengl_surface_frames {
 				g_gl_surface_renderer(id, frame, f64(ctx.scale), layout_window_height(ctx))
@@ -4534,6 +4530,25 @@ fn page_focused_text_area(direction int) {
 			y: visible.y
 			w: visible.width
 			h: visible.height
+		}
+	}
+
+	fn prepare_root_gl_surfaces(app &GgApp, root Element) {
+		if root.kind != .screen {
+			return
+		}
+		if !app.render_root_surfaces && (g_opengl_surface_frames.len > 0
+			|| voidptr(g_gl_surface_renderer) == unsafe { nil }) {
+			return
+		}
+		// Register the current layout before rendering or pruning its textures.
+		g_opengl_surface_frames.clear()
+		top := menu_bar_height()
+		for child in root.children {
+			if child.kind == .opengl && !child.hidden && child.id != '' {
+				frame := child.frame
+				register_gl_surface(child.id, frame.x, frame.y + top, frame.width, frame.height)
+			}
 		}
 	}
 

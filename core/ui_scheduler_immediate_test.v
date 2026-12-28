@@ -492,4 +492,82 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		}
 		assert ui2_frame_deadline_cb() < 0.0
 	}
+
+	fn test_initial_screen_setup_fires_window_ready_before_first_build() {
+		previous_app := g_gg_app
+		previous_build := g_build_screen
+		previous_ready := g_window_ready_handler
+		mut app := &GgApp{
+			scheduler: new_frame_coordinator()
+		}
+		g_gg_app = app
+		defer {
+			g_gg_app = previous_app
+			g_build_screen = previous_build
+			g_window_ready_handler = previous_ready
+		}
+
+		mut events := []string{}
+		mut surface_ready := false
+		mut events_ptr := &events
+		mut surface_ready_ptr := &surface_ready
+
+		on_window_ready(fn [mut events_ptr, mut surface_ready_ptr] (_ voidptr) {
+			unsafe {
+				(*events_ptr) << 'window_ready'
+				*surface_ready_ptr = true
+			}
+		})
+		g_build_screen = fn [mut events_ptr, surface_ready_ptr] () Element {
+			ready_now := unsafe { *surface_ready_ptr }
+			unsafe {
+				(*events_ptr) << if ready_now { 'build:ready' } else { 'build:empty' }
+			}
+			return screen(0x112233, if ready_now {
+				[opengl('surface-1', rect(0, 0, 800, 600))]
+			} else {
+				[]Element{}
+			})
+		}
+
+		run_initial_screen_setup()
+		assert events == ['window_ready', 'build:ready']
+		assert app.scheduler.stats().builds == 1
+
+		// When no build callback is registered, window_ready still runs.
+		events.clear()
+		g_build_screen = BuildFn(unsafe { nil })
+		run_initial_screen_setup()
+		assert events == ['window_ready']
+	}
+
+	fn test_prepare_root_gl_surfaces_populates_first_frame_when_renderer_set() {
+		previous_renderer := g_gl_surface_renderer
+		previous_frames := g_opengl_surface_frames.clone()
+		defer {
+			set_gl_surface_renderer(previous_renderer)
+			g_opengl_surface_frames = previous_frames.clone()
+		}
+
+		g_opengl_surface_frames.clear()
+		set_gl_surface_renderer(fn (_ string, _ Rect, _ f64, _ f64) {})
+
+		root := screen(0x000000, [
+			opengl('pane-1', rect(0, 0, 640, 480)),
+			Element{
+				...opengl('hidden-pane', rect(0, 0, 100, 100))
+				hidden: true
+			},
+			opengl('', rect(0, 0, 50, 50)),
+		])
+
+		app_default := &GgApp{
+			scheduler: new_frame_coordinator()
+		}
+		prepare_root_gl_surfaces(app_default, root)
+		assert g_opengl_surface_frames.len == 1
+		assert 'pane-1' in g_opengl_surface_frames
+		assert 'hidden-pane' !in g_opengl_surface_frames
+		assert g_opengl_surface_frames['pane-1'] or { Rect{} } == rect(0, 0, 640, 480)
+	}
 }
