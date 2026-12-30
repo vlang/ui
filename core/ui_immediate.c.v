@@ -96,6 +96,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		defer_font_init bool
 		hidden_window bool
 		scheduler &FrameCoordinator = new_frame_coordinator()
+		frame_reasons_scratch []RenderReason = []RenderReason{cap: 8}
+		task_scratch []FrameTask = []FrameTask{cap: 8}
 		declared_root Element
 		has_root bool
 		iconified bool
@@ -1751,12 +1753,14 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// Callbacks run outside the coordinator lock, on this UI thread. Business
 		// messages may run while minimized, but visual work stays suspended.
 		app.draining_tasks = true
-		for task in app.scheduler.take_tasks() {
+		app.scheduler.drain_tasks_into(mut app.task_scratch)
+		for task in app.task_scratch {
 			if app.scheduler.is_closed() {
 				break
 			}
 			task()
 		}
+		app.task_scratch.clear()
 		app.draining_tasks = false
 		$if linux && ui_linux_atspi ? && !ui_headless ? {
 			// gg holds the frame callback back between asks in a window opened
@@ -1789,7 +1793,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			app.scheduler.invalidate(.surface)
 		}
 		now := renderer_now_ms()
-		work := app.scheduler.begin_frame(now) or { return }
+		work := app.scheduler.begin_frame_into(now, mut app.frame_reasons_scratch) or { return }
 		defer { app.scheduler.finish_frame(work) }
 		ensure_symbol_fallbacks(ctx)
 		// Manual mode suppresses the frame callback between asks, so a pending
@@ -1798,7 +1802,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// flowing frame callback, and only long-press and tooltip rests set
 		// deadlines, so this stays rare.
 		if g_refresh_mode == .manual {
-			deadline := app.scheduler.stats().next_deadline
+			deadline := app.scheduler.next_deadline()
 			if deadline >= 0 {
 				after(f64(deadline - now) / 1000.0, fn () {})
 			}
@@ -1875,9 +1879,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// either way, so what this clears is last frame's leftovers.
 		g_hit_targets.clear()
 		g_hover_regions.clear()
-		if g_hover_chain.len > 0 {
-			g_hover_chain = []string{}
-		}
+		g_hover_chain.clear()
 		g_tooltip_targets.clear()
 		g_tooltip_owners = 0
 		reset_scroll_frame()

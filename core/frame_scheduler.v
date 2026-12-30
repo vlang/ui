@@ -15,6 +15,13 @@ pub enum RenderReason {
 	presentation
 }
 
+const build_reason_mask = u8((1 << int(RenderReason.build)) | (1 << int(RenderReason.surface)) | (1 << int(RenderReason.animation)) | (1 << int(RenderReason.worker)))
+
+@[inline]
+fn render_reason_bit(reason RenderReason) u8 {
+	return u8(1) << u8(reason)
+}
+
 // RenderStats separates callbacks from actual work. Skipping builds and draws
 // does not imply that the platform event loop stopped waking up.
 pub struct RenderStats {
@@ -60,6 +67,8 @@ mut:
 	generation            u64
 	finished_generation   u64
 	pending_reasons       []RenderReason
+	pending_mask          u8
+	presentation_reasons  []RenderReason = [RenderReason.presentation]
 	next_serial           u64
 	active_serial         u64
 	next_deadline         i64 = -1
@@ -76,7 +85,10 @@ mut:
 }
 
 fn new_frame_coordinator() &FrameCoordinator {
-	mut coordinator := &FrameCoordinator{}
+	mut coordinator := &FrameCoordinator{
+		pending_reasons: []RenderReason{cap: 8}
+		tasks:           []FrameTask{cap: 8}
+	}
 	coordinator.invalidate(.surface)
 	return coordinator
 }
@@ -105,7 +117,9 @@ fn (mut coordinator FrameCoordinator) invalidate_locked(reason RenderReason) {
 	}
 	coordinator.requests++
 	coordinator.generation++
-	if reason !in coordinator.pending_reasons {
+	bit := render_reason_bit(reason)
+	if (coordinator.pending_mask & bit) == 0 {
+		coordinator.pending_mask |= bit
 		coordinator.pending_reasons << reason
 		// New work the loop may not know about: in fully manual refresh modes
 		// the frame callback stays suppressed between asks, so new pending work
@@ -126,6 +140,7 @@ pub fn (mut coordinator FrameCoordinator) set_wake_fn(wake fn ()) {
 	defer { coordinator.mutex.unlock() }
 	coordinator.wake_fn = wake
 }
+
 // arriving while the caller works therefore belong to the following frame.
 // now and deadlines use the same caller-supplied monotonic millisecond clock.
 fn (mut coordinator FrameCoordinator) begin_frame(now i64) ?FrameWork {
@@ -142,26 +157,29 @@ fn (mut coordinator FrameCoordinator) begin_frame(now i64) ?FrameWork {
 	if coordinator.animation_active {
 		coordinator.invalidate_locked(.animation)
 	}
-	if coordinator.pending_reasons.len == 0 && !coordinator.presentation_required {
-		return none
-	}
-	reasons := if coordinator.pending_reasons.len == 0 && coordinator.presentation_required {
+	if coordinator.pending_reasons.len == 0 {
+		if !coordinator.presentation_required {
+			return none
+		}
 		// This is a platform presentation requirement, not a new invalidation.
-		// Keep request/generation counters about actual application work.
-		[RenderReason.presentation]
-	} else {
-		coordinator.pending_reasons
-	}
-	coordinator.pending_reasons = []RenderReason{}
-	coordinator.next_serial++
-	coordinator.active_serial = coordinator.next_serial
-	mut build := false
-	for reason in reasons {
-		if reason in [.build, .surface, .animation, .worker] {
-			build = true
-			break
+		// Keep request/generation counters about actual application work and
+		// reuse the pre-allocated presentation slice without allocating.
+		coordinator.next_serial++
+		coordinator.active_serial = coordinator.next_serial
+		return FrameWork{
+			generation: coordinator.generation
+			serial:     coordinator.active_serial
+			build:      false
+			draw:       true
+			reasons:    coordinator.presentation_reasons
 		}
 	}
+	reasons := coordinator.pending_reasons
+	build := (coordinator.pending_mask & build_reason_mask) != 0
+	coordinator.pending_reasons = []RenderReason{cap: 8}
+	coordinator.pending_mask = 0
+	coordinator.next_serial++
+	coordinator.active_serial = coordinator.next_serial
 	return FrameWork{
 		generation: coordinator.generation
 		serial:     coordinator.active_serial
@@ -169,6 +187,62 @@ fn (mut coordinator FrameCoordinator) begin_frame(now i64) ?FrameWork {
 		draw:       true
 		reasons:    reasons
 	}
+}
+
+// begin_frame_into is the zero-allocation warm-frame counterpart to begin_frame:
+// it swaps the pending reasons buffer with `scratch` (which retains its capacity
+// across frames) instead of allocating a fresh array each frame.
+fn (mut coordinator FrameCoordinator) begin_frame_into(now i64, mut scratch []RenderReason) ?FrameWork {
+	coordinator.mutex.lock()
+	defer { coordinator.mutex.unlock() }
+	coordinator.callbacks++
+	if coordinator.closed || coordinator.suspended || coordinator.active_serial != 0 {
+		return none
+	}
+	if coordinator.next_deadline >= 0 && now >= coordinator.next_deadline {
+		coordinator.next_deadline = -1
+		coordinator.invalidate_locked(.timer)
+	}
+	if coordinator.animation_active {
+		coordinator.invalidate_locked(.animation)
+	}
+	if coordinator.pending_reasons.len == 0 {
+		if !coordinator.presentation_required {
+			return none
+		}
+		coordinator.next_serial++
+		coordinator.active_serial = coordinator.next_serial
+		return FrameWork{
+			generation: coordinator.generation
+			serial:     coordinator.active_serial
+			build:      false
+			draw:       true
+			reasons:    coordinator.presentation_reasons
+		}
+	}
+	build := (coordinator.pending_mask & build_reason_mask) != 0
+	scratch.clear()
+	unsafe {
+		reasons := coordinator.pending_reasons
+		coordinator.pending_reasons = scratch
+		scratch = reasons
+		coordinator.pending_mask = 0
+		coordinator.next_serial++
+		coordinator.active_serial = coordinator.next_serial
+		return FrameWork{
+			generation: coordinator.generation
+			serial:     coordinator.active_serial
+			build:      build
+			draw:       true
+			reasons:    reasons
+		}
+	}
+}
+
+fn (mut coordinator FrameCoordinator) next_deadline() i64 {
+	coordinator.mutex.lock()
+	defer { coordinator.mutex.unlock() }
+	return coordinator.next_deadline
 }
 
 fn (mut coordinator FrameCoordinator) finish_frame(work FrameWork) {
@@ -246,8 +320,9 @@ fn (mut coordinator FrameCoordinator) close() {
 	coordinator.animation_active = false
 	coordinator.next_deadline = -1
 	coordinator.active_serial = 0
-	coordinator.pending_reasons = []RenderReason{}
-	coordinator.tasks = []FrameTask{}
+	coordinator.pending_mask = 0
+	coordinator.pending_reasons.clear()
+	coordinator.tasks.clear()
 }
 
 fn (mut coordinator FrameCoordinator) is_closed() bool {
@@ -273,18 +348,37 @@ fn (mut coordinator FrameCoordinator) post(task FrameTask) bool {
 fn (mut coordinator FrameCoordinator) take_tasks() []FrameTask {
 	coordinator.mutex.lock()
 	defer { coordinator.mutex.unlock() }
-	if coordinator.closed || coordinator.active_serial != 0 {
+	if coordinator.closed || coordinator.active_serial != 0 || coordinator.tasks.len == 0 {
 		return []FrameTask{}
 	}
 	tasks := coordinator.tasks
-	coordinator.tasks = []FrameTask{}
+	coordinator.tasks = []FrameTask{cap: 8}
 	// A callback in an earlier batch can post another task before begin_frame.
 	// Its post may have been acknowledged by that frame while the task itself
 	// waited for the next drain. Delivery must still invalidate its own frame.
-	if tasks.len > 0 && RenderReason.worker !in coordinator.pending_reasons {
+	if (coordinator.pending_mask & render_reason_bit(.worker)) == 0 {
 		coordinator.invalidate_locked(.worker)
 	}
 	return tasks
+}
+
+// drain_tasks_into swaps queued tasks into `out` while retaining both buffers'
+// capacities across frames (zero allocations when empty or warm).
+fn (mut coordinator FrameCoordinator) drain_tasks_into(mut out []FrameTask) {
+	out.clear()
+	coordinator.mutex.lock()
+	defer { coordinator.mutex.unlock() }
+	if coordinator.closed || coordinator.active_serial != 0 || coordinator.tasks.len == 0 {
+		return
+	}
+	unsafe {
+		tasks := coordinator.tasks
+		coordinator.tasks = out
+		out = tasks
+	}
+	if (coordinator.pending_mask & render_reason_bit(.worker)) == 0 {
+		coordinator.invalidate_locked(.worker)
+	}
 }
 
 fn (mut coordinator FrameCoordinator) stats() RenderStats {
@@ -301,7 +395,11 @@ fn (mut coordinator FrameCoordinator) stats() RenderStats {
 		finished_generation:   coordinator.finished_generation
 		pending:               coordinator.pending_reasons.len > 0
 		in_flight:             coordinator.active_serial != 0
-		pending_reasons:       coordinator.pending_reasons.clone()
+		pending_reasons:       if coordinator.pending_reasons.len > 0 {
+			coordinator.pending_reasons.clone()
+		} else {
+			[]RenderReason{}
+		}
 		next_deadline:         coordinator.next_deadline
 		animation_active:      coordinator.animation_active
 		presentation_required: coordinator.presentation_required
