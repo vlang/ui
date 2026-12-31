@@ -788,13 +788,16 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		}
 		g_refresh_mode = mode
 		$if gg_record ? {
-		} $else $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
-			// These run sokol's X11 loop, where the hooks below exist; the
-			// patched sokol_app.h compiles them for any __unix__ target.
+		} $else $if linux || windows || freebsd || openbsd || netbsd || dragonfly || solaris {
+			// These run sokol's X11 or Win32 loop, where the hooks below exist;
+			// Unix targets use weak imports while Win32 calls them directly when
+			// sokol defines SAPP_WIN32_PRESENT_ON_DEMAND.
 			if mode != .continuous {
 				g_present_on_demand = C.ui2_sapp_set_present_on_demand(true)
 				C.ui2_sapp_set_frame_deadline_cb(ui2_frame_deadline_cb)
-				maybe_start_idle_keepalive()
+				$if !windows {
+					maybe_start_idle_keepalive()
+				}
 			} else {
 				// Continuous keeps sokol's stock pacing: the deadline hook
 				// steps aside and present-on-demand stops gating the swap.
@@ -1634,16 +1637,19 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// not draw are not presented, so the window keeps its last picture. Other
 		// backends repaint the retained tree on every callback.
 		$if gg_record ? {
-		} $else $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
+		} $else $if linux || windows || freebsd || openbsd || netbsd || dragonfly || solaris {
 			g_present_on_demand = g_refresh_mode != .continuous && C.ui2_sapp_set_present_on_demand(true)
-			// The deadline hook makes the X11 loop sleep until the earliest of
-			// the scheduler's next deadline, an X event or a sapp_wake, instead
-			// of pacing itself at the swap interval all night. Continuous mode
-			// draws every frame and must keep the stock pacing.
+			// The deadline hook makes the X11 and Win32 loops sleep until the
+			// earliest of the scheduler's next deadline, a platform event or a
+			// sapp_wake, instead of pacing themselves at the swap interval all
+			// night. Continuous mode draws every frame and must keep the stock
+			// pacing.
 			if g_refresh_mode != .continuous {
 				C.ui2_sapp_set_frame_deadline_cb(ui2_frame_deadline_cb)
 			}
-			maybe_start_idle_keepalive()
+			$if !windows {
+				maybe_start_idle_keepalive()
+			}
 		}
 		if g_has_ime_cursor_rect {
 			C.ui2_sapp_set_ime_cursor_rect(g_ime_cursor_rect.x, g_ime_cursor_rect.y,
