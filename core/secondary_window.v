@@ -56,7 +56,8 @@ pub fn open_window(config WindowConfig) ?Window {
 
 // run_modal_window opens a window and returns once it has closed. The
 // application's other windows take no input meanwhile, but keep drawing. Call it on
-// the UI thread. It reports whether a window was shown.
+// the UI thread. It reports whether the window was shown; macOS refuses, and this
+// returns false at once, inside a view's drawing callback.
 pub fn run_modal_window(config WindowConfig) bool {
 	$if macos {
 		$if !ui_custom_rendering ? {

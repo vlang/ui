@@ -127,6 +127,12 @@ fn native_open_window(config WindowConfig, modal bool) ?Window {
 		enter_state(unsafe { nil })
 		st.modal_running = true
 		macos.msg_void1(native_current_app(), 'runModalForWindow:', st.window)
+		if !st.closing {
+			// AppKit returns at once when asked from inside a drawing pass.
+			st.modal_running = false
+			native_close_window(st.window_id)
+			return none
+		}
 	}
 	return Window{ id: st.window_id }
 }
