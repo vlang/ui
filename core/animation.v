@@ -208,11 +208,21 @@ fn is_reverted_reduced_run(run &AnimationRun) bool {
 }
 
 fn unseen_reverted_reduced_runs(mut runtime AnimationRuntime, root &Element) []string {
+	mut has_reverted := false
+	for _, run in runtime.runs {
+		if is_reverted_reduced_run(&run) {
+			has_reverted = true
+			break
+		}
+	}
+	if !has_reverted {
+		return []string{}
+	}
 	mut unseen := map[string]bool{}
 	for id, mut run in runtime.runs {
 		if is_reverted_reduced_run(run) { unseen[id] = true }
 	}
-	mut stack := if unseen.len > 0 { [root] } else { []&Element{} }
+	mut stack := [root]
 	for stack.len > 0 && unseen.len > 0 {
 		el := stack.pop()
 		if el.id.len > 0 { unseen.delete(el.id) }
@@ -1023,7 +1033,7 @@ fn apply_widget_animation_node_base(declared Element, now i64, visible_only bool
 	}
 	// Every backend renders what this pass returns, so `lines: 0` ("as many lines
 	// as fit") is resolved here once instead of in each backend's text code.
-	if children.len == 0 {
+	if children.len == 0 && declared.children.len > 0 {
 		// Nothing below this node changed, so the declared children are the
 		// processed children.
 		children = declared.children.clone()

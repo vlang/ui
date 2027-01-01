@@ -83,6 +83,19 @@ pub fn share_text(content string) bool {
 	return native_share_text(content)
 }
 
+// is_wayland reports whether the active display connection is Wayland.
+// Returns false on X11, non-Linux platforms, headless builds, or before a
+// Wayland window is active.
+pub fn is_wayland() bool {
+	return native_is_wayland()
+}
+
+// wayland_handles returns the active `(wl_display, wl_surface)` native pointers
+// for the running Wayland window, or `(nil, nil)` otherwise.
+pub fn wayland_handles() (voidptr, voidptr) {
+	return native_wayland_handles()
+}
+
 // platform_valid_url accepts the links open_url can hand over: http and https
 // URLs with a host, and mailto links with an address. It judges the string
 // exactly as given — open_url trims once before calling this and forwards

@@ -8,6 +8,9 @@ module ui
 __global g_pointer_move_handler = PointerMoveFn(unsafe { nil })
 __global g_mouse_button_handler = MouseButtonFn(unsafe { nil })
 __global g_wheel_handler = WheelFn(unsafe { nil })
+__global g_ime_handler = ImeFn(unsafe { nil })
+__global g_ime_cursor_rect = Rect{}
+__global g_has_ime_cursor_rect = false
 __global g_menu_bar_hidden = false
 
 // on_pointer_move reports every pointer move over the window, wherever it lands, in
@@ -39,4 +42,38 @@ pub fn set_menu_bar_hidden(hidden bool) {
 // menu_bar_hidden reports the state set by set_menu_bar_hidden.
 pub fn menu_bar_hidden() bool {
 	return g_menu_bar_hidden
+}
+
+// on_ime registers a handler for Input Method Editor (IME) composition
+// updates (preedit, commit, or clear).
+pub fn on_ime(handler ImeFn) {
+	g_ime_handler = handler
+}
+
+// set_ime_cursor_rect notifies the active IME of the text insertion caret
+// rectangle in logical window coordinates.
+pub fn set_ime_cursor_rect(x f64, y f64, width f64, height f64) {
+	g_ime_cursor_rect = Rect{
+		x:      x
+		y:      y
+		width:  width
+		height: height
+	}
+	g_has_ime_cursor_rect = true
+	native_set_ime_cursor_rect(x, y, width, height)
+}
+
+// clear_ime_cursor_rect resets any previously reported IME caret rectangle.
+pub fn clear_ime_cursor_rect() {
+	g_has_ime_cursor_rect = false
+	g_ime_cursor_rect = Rect{}
+	native_set_ime_cursor_rect(0, 0, 0, 0)
+}
+
+fn dispatch_ime_event(event ImeEvent) bool {
+	if voidptr(g_ime_handler) == unsafe { nil } {
+		return false
+	}
+	g_ime_handler(event)
+	return true
 }

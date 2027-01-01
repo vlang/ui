@@ -281,3 +281,71 @@ fn test_frame_scheduler_contexts_keep_independent_lifetimes() {
 	assert first.stats().flushes == 1
 	assert second.stats().flushes == 2
 }
+
+fn test_frame_scheduler_scratch_reuse_and_bitmask_coalescing() {
+	mut coordinator := new_frame_coordinator()
+	mut scratch := []RenderReason{cap: 8}
+	mut task_scratch := []FrameTask{cap: 8}
+
+	// Initial frame swaps pending_reasons into scratch.
+	initial := coordinator.begin_frame_into(0, mut scratch) or { panic('expected initial frame') }
+	assert initial.build && initial.draw
+	assert initial.reasons == [.surface]
+	assert coordinator.next_deadline() == -1
+	coordinator.finish_frame(initial)
+
+	// Record scratch backing address after warm-up; subsequent frames must reuse
+	// the swapped capacities without reallocating or dropping capacity.
+	initial_cap := scratch.cap
+	assert initial_cap >= 8
+
+	coordinator.set_deadline(250)
+	assert coordinator.next_deadline() == 250
+
+	for i in 1 .. 64 {
+		coordinator.invalidate(.build)
+		coordinator.invalidate(.paint)
+		coordinator.invalidate(.build)
+		work := coordinator.begin_frame_into(i64(i), mut scratch) or {
+			panic('expected frame at ${i}')
+		}
+		assert work.build && work.draw
+		assert work.reasons == [.build, .paint]
+		assert scratch.cap >= initial_cap
+		coordinator.finish_frame(work)
+	}
+	assert coordinator.stats().coalesced == 63
+
+	// Presentation-required idle frames reuse the single pre-allocated slice.
+	coordinator.set_presentation_required(true)
+	p1 := coordinator.begin_frame_into(100, mut scratch) or { panic('expected presentation 1') }
+	coordinator.finish_frame(p1)
+	p2 := coordinator.begin_frame_into(101, mut scratch) or { panic('expected presentation 2') }
+	coordinator.finish_frame(p2)
+	assert p1.reasons == [.presentation]
+	assert p2.reasons == [.presentation]
+	assert unsafe { p1.reasons.data == p2.reasons.data }
+
+	// drain_tasks_into preserves task_scratch capacity across empty and warm drains.
+	coordinator.drain_tasks_into(mut task_scratch)
+	assert task_scratch.len == 0
+	assert task_scratch.cap >= 8
+
+	mut ran := 0
+	ran_ptr := &ran
+	assert coordinator.post(fn [ran_ptr] () {
+		unsafe {
+			*ran_ptr += 1
+		}
+	})
+	coordinator.drain_tasks_into(mut task_scratch)
+	assert task_scratch.len == 1
+	for task in task_scratch {
+		task()
+	}
+	assert ran == 1
+	// Empty drain after task execution keeps capacity and triggers no extra tasks.
+	coordinator.drain_tasks_into(mut task_scratch)
+	assert task_scratch.len == 0
+	assert task_scratch.cap >= 8
+}

@@ -1502,3 +1502,23 @@ fn test_reduced_motion_adds_no_fields_to_element() {
 		assert !field.name.contains('motion_policy')
 	}
 }
+
+fn test_active_animations_under_reduced_motion_keep_reverted_cleanup_intact() {
+	previous := reduced_motion_policy()
+	defer {
+		set_reduced_motion_policy(previous)
+		rm_test_reset()
+	}
+	rm_test_reset()
+	set_reduced_motion_policy(.allow)
+	tile := rm_test_tile()
+	root := view('root', rect(0, 0, 120, 60), BoxStyle{}, [tile])
+	anim := animation(duration: 1.0, x: 100)
+	start_widget_animation_at(tile.id, anim, 0, false)
+	for frame in 1 .. 60 {
+		out := apply_widget_animations_at(root, i64(frame * 16))
+		assert out.children.len == 1
+	}
+	assert g_animation_runtime.runs.len == 1
+	assert animation_info(tile.id).status == .running
+}

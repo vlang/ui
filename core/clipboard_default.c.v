@@ -10,6 +10,10 @@ fn native_set_clipboard_text(_text string) bool {
 	return false
 }
 
+fn native_set_clipboard_image(_ string) bool {
+	return false
+}
+
 fn native_clipboard_text() ?string {
 	return none
 }
