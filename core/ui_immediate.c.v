@@ -96,13 +96,17 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		defer_font_init bool
 		hidden_window bool
 		scheduler &FrameCoordinator = new_frame_coordinator()
+		frame_reasons_scratch []RenderReason = []RenderReason{cap: 8}
+		task_scratch []FrameTask = []FrameTask{cap: 8}
 		declared_root Element
 		has_root bool
 		iconified bool
 		suspended bool
-		dpi_scale f32
-		draining_tasks bool
-		render_root_surfaces bool
+		dpi_scale               f32
+		wayland_scale           f32
+		idle_keepalive_started  bool
+		draining_tasks          bool
+		render_root_surfaces    bool
 	}
 
 	// DropdownPopup caches the geometry of the open dropdown list. The list is
@@ -279,6 +283,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	__global g_font_symbol_ids = []int{}
 	__global g_font_symbol_bases = map[int]bool{}
 	__global g_font_symbol_fons = voidptr(unsafe { nil })
+	__global g_label_layout_cache = []LabelLayoutEntry{}
+	__global g_label_layout_cursor = 0
 	__global g_active_images = map[string]bool{}
 	__global g_opengl_surface_frames = map[string]Rect{}
 	__global g_gl_surface_textures = map[string]GlSurfaceTexture{}
@@ -390,6 +396,41 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		return if s > 0 { f64(sapp.height()) / s } else { f64(sapp.height()) }
 	}
 
+	fn snap_fractional_scale(ratio f64, logical int, physical int) f32 {
+		if ratio < 0.5 || ratio > 8.0 {
+			return 1.0
+		}
+		// Wayland wp_fractional_scale_v1 reports scales in 1/120 increments.
+		snapped := math.round(ratio * 120.0) / 120.0
+		if logical >= 120 && math.abs(math.floor(f64(logical) * snapped) - f64(physical)) <= 1.0 {
+			return f32(snapped)
+		}
+		return f32(ratio)
+	}
+
+	// effective_wayland_scale recovers the active scale factor when Wayland's
+	// wp_viewporter reports sapp.dpi_scale() == 1.0 while the framebuffer is
+	// sized at logical_size * fractional_scale.
+	fn effective_wayland_scale(raw_dpi f32, win_w int, win_h int, fb_w int, fb_h int, wayland bool) f32 {
+		if !wayland || raw_dpi > 1.0 || raw_dpi <= 0 {
+			return raw_dpi
+		}
+		if win_w > 0 && fb_w > 0 && fb_w != win_w {
+			return snap_fractional_scale(f64(fb_w) / f64(win_w), win_w, fb_w)
+		}
+		if win_h > 0 && fb_h > 0 && fb_h != win_h {
+			return snap_fractional_scale(f64(fb_h) / f64(win_h), win_h, fb_h)
+		}
+		return raw_dpi
+	}
+
+	fn current_effective_dpi(app &GgApp, raw_dpi f32) f32 {
+		if app != unsafe { nil } && app.wayland_scale > 0 && raw_dpi <= 1.0 && is_wayland() {
+			return app.wayland_scale
+		}
+		return raw_dpi
+	}
+
 	// scale is the factor between framebuffer pixels and layout pixels: framebuffer
 	// pixels divide by it to become layout pixels, the conversion between sapp's
 	// pixel height and bounds()'s layout rect. It is the gg context's scale, which
@@ -403,22 +444,27 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		if g_gg_app.ctx != unsafe { nil } {
 			return f64(g_gg_app.ctx.scale)
 		}
-		return f64(sapp.dpi_scale())
+		return f64(current_effective_dpi(g_gg_app, sapp.dpi_scale()))
 	}
 
-	// apply_scale_override pins the gg context to the override's scale. gg
+	// apply_scale_override pins the gg context to the override's scale (or
+	// the Wayland viewport's fractional scale when sapp reports 1.0). gg
 	// rewrites ctx.scale from the platform's DPI on window events, so this
 	// re-runs on every event batch (on_event), on resize and once after the
 	// context is created.
 	fn apply_scale_override() {
-		if g_scale_override <= 0 {
-			return
-		}
 		mut ctx := g_gg_app.ctx
 		if ctx == unsafe { nil } {
 			return
 		}
-		ctx.scale = f32(g_scale_override)
+		if g_scale_override > 0 {
+			ctx.scale = f32(g_scale_override)
+		} else {
+			wl_scale := current_effective_dpi(g_gg_app, sapp.dpi_scale())
+			if wl_scale > 0 && is_wayland() {
+				ctx.scale = wl_scale
+			}
+		}
 		if ctx.font_inited {
 			ctx.ft.scale = ctx.scale
 		}
@@ -522,6 +568,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		defer_font_init bool
 		// Render top-level surface children from the current screen layout.
 		render_root_surfaces bool
+		alpha bool
+		app_id string
 	}
 
 // run_window_with_options opens the window with per-application control over
@@ -564,7 +612,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		}
 		font_regular, font_bold := if g_gg_app.defer_font_init { '', '' } else { font_paths() }
 		mut config := gg.Config{
-			bg_color: gg.hex(0xf4f6f8)
+			bg_color: if opts.alpha { gg.rgba(0, 0, 0, 0) } else { gg.hex(0xf4f6f8) }
 			font_path: font_regular
 			custom_bold_font_path: font_bold
 			width: opts.width
@@ -599,16 +647,46 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		g_gg_app.ctx = gg.new_context(config)
 		g_gg_app.ctx.window.gl = opts.gl
 		$for field in sapp.Desc.fields {
+			$if field.name == 'alpha' {
+				g_gg_app.ctx.window.alpha = opts.alpha
+			}
+			$if field.name == 'borderless_window' {
+				g_gg_app.ctx.window.borderless_window = opts.borderless
+			}
+			$if field.name == 'app_id' {
+				if opts.app_id.len > 0 {
+					$if field.typ is string {
+						g_gg_app.ctx.window.app_id = opts.app_id
+					} $else {
+						g_gg_app.ctx.window.app_id = &char(opts.app_id.str)
+					}
+				}
+			}
 			$if field.name == 'macos_hidden_window' {
 				g_gg_app.ctx.window.macos_hidden_window = opts.macos_hidden_window
 				g_gg_app.hidden_window = opts.macos_hidden_window
 			}
 		}
-		if opts.refresh == .on_demand {
-			spawn idle_keepalive_waker()
-		}
 		apply_scale_override()
 		g_gg_app.ctx.run()
+	}
+
+// should_schedule_idle_keepalive reports whether X11's missing-Expose keep-alive
+// thread is needed. On Wayland compositors retain surface pixels and dispatch
+// frame callbacks directly, so no periodic keep-alive wakeups are needed.
+	fn should_schedule_idle_keepalive(refresh RefreshMode, wayland bool) bool {
+		return refresh == .on_demand && !wayland
+	}
+
+	fn maybe_start_idle_keepalive() {
+		if g_gg_app == unsafe { nil } || g_gg_app.idle_keepalive_started {
+			return
+		}
+		if !should_schedule_idle_keepalive(g_refresh_mode, is_wayland()) {
+			return
+		}
+		g_gg_app.idle_keepalive_started = true
+		spawn idle_keepalive_waker()
 	}
 
 // idle_keepalive_waker redraws an idle on_demand window at a slow fixed
@@ -621,12 +699,18 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 // an idle window has nothing new to build.
 	// The keep-alive checks the clock every idle_keepalive_check_ms and repaints once the
 	// last presented frame is idle_keepalive_period_ms old.
-	const idle_keepalive_check_ms = 5000
+	const idle_keepalive_check_ms = 10000
 	const idle_keepalive_period_ms = 10000
 
 	fn idle_keepalive_waker() {
 		for {
 			time.sleep(idle_keepalive_check_ms * time.millisecond)
+			if g_gg_app.scheduler.is_closed() || is_wayland() {
+				return
+			}
+			if !g_present_on_demand {
+				continue
+			}
 			// Frames flowing for another reason keep g_last_frame_ticks fresh;
 			// stepping over those intervals keeps the keep-alive from adding
 			// work on top of live traffic.
@@ -704,12 +788,16 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		}
 		g_refresh_mode = mode
 		$if gg_record ? {
-		} $else $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
-			// These run sokol's X11 loop, where the hooks below exist; the
-			// patched sokol_app.h compiles them for any __unix__ target.
+		} $else $if linux || windows || freebsd || openbsd || netbsd || dragonfly || solaris {
+			// These run sokol's X11 or Win32 loop, where the hooks below exist;
+			// Unix targets use weak imports while Win32 calls them directly when
+			// sokol defines SAPP_WIN32_PRESENT_ON_DEMAND.
 			if mode != .continuous {
 				g_present_on_demand = C.ui2_sapp_set_present_on_demand(true)
 				C.ui2_sapp_set_frame_deadline_cb(ui2_frame_deadline_cb)
+				$if !windows {
+					maybe_start_idle_keepalive()
+				}
 			} else {
 				// Continuous keeps sokol's stock pacing: the deadline hook
 				// steps aside and present-on-demand stops gating the swap.
@@ -772,8 +860,8 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	}
 
 	// on_window_ready registers a handler called with nil inside gg's init
-	// callback, after the screen has been built once and before the frame
-	// loop. Embedding is not supported on the gg backends (custom renderer,
+	// callback, before the initial screen build/preload and the frame loop.
+	// Embedding is not supported on the gg backends (custom renderer,
 	// and Linux which shares this file), so the nil keeps embedder code
 	// uniform across backends.
 	pub fn on_window_ready(handler WindowReadyFn) {
@@ -1471,6 +1559,32 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 	fn C.ui2_sapp_request_present()
 	fn C.ui2_sapp_set_frame_deadline_cb(cb FrameDeadlineFn)
 	fn C.ui2_sapp_wake()
+	fn C.ui2_sapp_is_wayland_active() bool
+	fn C.ui2_sapp_wl_get_display() voidptr
+	fn C.ui2_sapp_wl_get_surface() voidptr
+	fn C.ui2_sapp_set_ime_cursor_rect(x f64, y f64, w f64, h f64)
+
+	$if linux {
+		fn immediate_is_wayland() bool {
+			return C.ui2_sapp_is_wayland_active()
+		}
+
+		fn immediate_wayland_handles() (voidptr, voidptr) {
+			if !C.ui2_sapp_is_wayland_active() {
+				return unsafe { nil }, unsafe { nil }
+			}
+			disp := C.ui2_sapp_wl_get_display()
+			surf := C.ui2_sapp_wl_get_surface()
+			if disp == unsafe { nil } || surf == unsafe { nil } {
+				return unsafe { nil }, unsafe { nil }
+			}
+			return disp, surf
+		}
+
+		fn immediate_set_ime_cursor_rect(x f64, y f64, width f64, height f64) {
+			C.ui2_sapp_set_ime_cursor_rect(x, y, width, height)
+		}
+	}
 
 // ui2_frame_deadline_cb tells sokol how long the event loop may sleep before
 // the next scheduled frame. It runs on the frame thread just before the loop
@@ -1499,7 +1613,24 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		return f64(delta) / 1000.0
 	}
 
+	fn run_initial_screen_setup() {
+		// Fire window_ready before building/preloading the initial screen so
+		// applications that populate surfaces, tabs, or images inside
+		// on_window_ready are already reflected in the initial screen build.
+		custom_fire_window_ready()
+		if voidptr(g_build_screen) == unsafe { nil } {
+			return
+		}
+		// gg/Sokol must receive images during initialization to make their GPU
+		// textures available for the first rendered frame.
+		g_gg_app.scheduler.record_build()
+		preload_images(g_build_screen())
+	}
+
 	fn on_init(app &GgApp) {
+		mut state := unsafe { app }
+		state.wayland_scale = 0
+		state.idle_keepalive_started = false
 		apply_window_level()
 		// Sokol's loops swap even when frame_fn returns early, so an undrawn backbuffer
 		// can be presented on drivers that discard it. Metal skips idle callbacks. X11
@@ -1507,30 +1638,30 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// not draw are not presented, so the window keeps its last picture. Other
 		// backends repaint the retained tree on every callback.
 		$if gg_record ? {
-		} $else $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
+		} $else $if linux || windows || freebsd || openbsd || netbsd || dragonfly || solaris {
 			g_present_on_demand = g_refresh_mode != .continuous && C.ui2_sapp_set_present_on_demand(true)
-			// The deadline hook makes the X11 loop sleep until the earliest of
-			// the scheduler's next deadline, an X event or a sapp_wake, instead
-			// of pacing itself at the swap interval all night. Continuous mode
-			// draws every frame and must keep the stock pacing.
+			// The deadline hook makes the X11 and Win32 loops sleep until the
+			// earliest of the scheduler's next deadline, a platform event or a
+			// sapp_wake, instead of pacing themselves at the swap interval all
+			// night. Continuous mode draws every frame and must keep the stock
+			// pacing.
 			if g_refresh_mode != .continuous {
 				C.ui2_sapp_set_frame_deadline_cb(ui2_frame_deadline_cb)
 			}
+			$if !windows {
+				maybe_start_idle_keepalive()
+			}
+		}
+		if g_has_ime_cursor_rect {
+			C.ui2_sapp_set_ime_cursor_rect(g_ime_cursor_rect.x, g_ime_cursor_rect.y,
+				g_ime_cursor_rect.width, g_ime_cursor_rect.height)
 		}
 		// A reference field of an immutable pointer cannot be popped through to a
 		// mut method on V 0.5.2; bind it through a mutable local instead.
 		mut scheduler := app.scheduler
 		scheduler.set_presentation_required(gfx.query_backend() != .metal_macos
 			&& !g_present_on_demand)
-		if voidptr(g_build_screen) == unsafe { nil } {
-			custom_fire_window_ready()
-			return
-		}
-		// gg/Sokol must receive images during initialization to make their GPU
-		// textures available for the first rendered frame.
-		g_gg_app.scheduler.record_build()
-		preload_images(g_build_screen())
-		custom_fire_window_ready()
+		run_initial_screen_setup()
 	}
 
 	fn on_cleanup(app &GgApp) {
@@ -1552,11 +1683,15 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		state.ctx = unsafe { nil }
 		state.declared_root = Element{}
 		state.has_root = false
+		state.wayland_scale = 0
+		state.idle_keepalive_started = false
 		configure_animation_driver(unsafe { nil }, false)
 		reset_widget_animations()
 		g_tooltip = TooltipState{}
 		g_touch = TouchState{}
 		g_pending_field_focus = ''
+		g_label_layout_cache.clear()
+		g_label_layout_cursor = 0
 		field_validation_clear_entries()
 		$if linux && ui_linux_atspi ? && !ui_headless ? {
 			atspi_clear_frame()
@@ -1625,12 +1760,14 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// Callbacks run outside the coordinator lock, on this UI thread. Business
 		// messages may run while minimized, but visual work stays suspended.
 		app.draining_tasks = true
-		for task in app.scheduler.take_tasks() {
+		app.scheduler.drain_tasks_into(mut app.task_scratch)
+		for task in app.task_scratch {
 			if app.scheduler.is_closed() {
 				break
 			}
 			task()
 		}
+		app.task_scratch.clear()
 		app.draining_tasks = false
 		$if linux && ui_linux_atspi ? && !ui_headless ? {
 			// gg holds the frame callback back between asks in a window opened
@@ -1640,6 +1777,14 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			}
 		}
 		mut ctx := app.ctx
+		apply_effective_scale_frame := current_effective_dpi(app, sapp.dpi_scale())
+		if g_scale_override <= 0 && apply_effective_scale_frame > 0 && is_wayland()
+			&& ctx.scale != apply_effective_scale_frame {
+			ctx.scale = apply_effective_scale_frame
+			if ctx.font_inited {
+				ctx.ft.scale = ctx.scale
+			}
+		}
 		live_size := ctx.window_size()
 		if live_size.width > 0 && live_size.height > 0
 			&& (ctx.width != live_size.width || ctx.height != live_size.height) {
@@ -1649,13 +1794,13 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 			ctx.window.height = live_size.height
 			app.scheduler.invalidate(.surface)
 		}
-		dpi := sapp.dpi_scale()
+		dpi := apply_effective_scale_frame
 		if dpi != app.dpi_scale {
 			app.dpi_scale = dpi
 			app.scheduler.invalidate(.surface)
 		}
 		now := renderer_now_ms()
-		work := app.scheduler.begin_frame(now) or { return }
+		work := app.scheduler.begin_frame_into(now, mut app.frame_reasons_scratch) or { return }
 		defer { app.scheduler.finish_frame(work) }
 		ensure_symbol_fallbacks(ctx)
 		// Manual mode suppresses the frame callback between asks, so a pending
@@ -1664,7 +1809,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// flowing frame callback, and only long-press and tooltip rests set
 		// deadlines, so this stays rare.
 		if g_refresh_mode == .manual {
-			deadline := app.scheduler.stats().next_deadline
+			deadline := app.scheduler.next_deadline()
 			if deadline >= 0 {
 				after(f64(deadline - now) / 1000.0, fn () {})
 			}
@@ -1724,24 +1869,14 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 				}
 			}
 		}
-		if app.render_root_surfaces && root.kind == .screen {
-			// Register the current layout before rendering or pruning its textures.
-			g_opengl_surface_frames.clear()
-			top := menu_bar_height()
-			for child in root.children {
-				if child.kind == .opengl && !child.hidden && child.id != '' {
-					frame := child.frame
-					register_gl_surface(child.id, frame.x, frame.y + top, frame.width, frame.height)
-				}
-			}
-		}
+		prepare_root_gl_surfaces(app, root)
 		if surface_result == .unhandled && voidptr(g_gl_surface_renderer) != unsafe { nil } {
 			for id, frame in g_opengl_surface_frames {
 				g_gl_surface_renderer(id, frame, f64(ctx.scale), layout_window_height(ctx))
 			}
 		}
 		sync_gl_surface_textures()
-		g_opengl_surface_frames = map[string]Rect{}
+		g_opengl_surface_frames.clear()
 		// The per-frame registration maps are cleared after the host's surface
 		// renderer ran, not before it. That renderer is where the host drains
 		// its player's events, and the writes it makes there — a slider value
@@ -1751,7 +1886,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		// either way, so what this clears is last frame's leftovers.
 		g_hit_targets.clear()
 		g_hover_regions.clear()
-		g_hover_chain = []string{}
+		g_hover_chain.clear()
 		g_tooltip_targets.clear()
 		g_tooltip_owners = 0
 		reset_scroll_frame()
@@ -1940,14 +2075,72 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		handle_touch_up(x, y)
 	}
 
+	fn is_ime_event_type(typ sapp.EventType) bool {
+		return typ.str() in ['ime', 'ime_preedit', 'ime_commit', 'ime_clear']
+	}
+
+	fn ime_event_kind_from_event(typ sapp.EventType, ime_kind_code int) ?ImeEventKind {
+		if !is_ime_event_type(typ) {
+			return none
+		}
+		return match typ.str() {
+			'ime_preedit' {
+				ImeEventKind.preedit
+			}
+			'ime_commit' {
+				ImeEventKind.commit
+			}
+			'ime_clear' {
+				ImeEventKind.clear
+			}
+			else {
+				match ime_kind_code {
+					0 { ImeEventKind.preedit }
+					1 { ImeEventKind.commit }
+					2 { ImeEventKind.clear }
+					else { none }
+				}
+			}
+		}
+	}
+
+	fn dispatch_native_ime_event(typ sapp.EventType, ime_kind_code int, text string, cursor int, length int) bool {
+		kind := ime_event_kind_from_event(typ, ime_kind_code) or { return false }
+		return dispatch_ime_event(ImeEvent{
+			kind:   kind
+			text:   text
+			cursor: cursor
+			length: length
+		})
+	}
+
 	fn on_event(e &gg.Event, app &GgApp) {
 		mut state := unsafe { app }
 		if state.scheduler.is_closed() {
 			return
 		}
+		if is_wayland() && (e.window_width > 0 || e.window_height > 0) {
+			detected := effective_wayland_scale(sapp.dpi_scale(), e.window_width, e.window_height,
+				e.framebuffer_width, e.framebuffer_height, true)
+			if detected > 0 && detected != state.wayland_scale {
+				state.wayland_scale = detected
+				state.scheduler.invalidate(.surface)
+			}
+		}
 		// Window events (resize, DPI change) rewrite gg's own scale; the pin
 		// goes back on before anything reads it this batch.
 		apply_scale_override()
+		if is_ime_event_type(e.typ) {
+			$for field in gg.Event.fields {
+				$if field.name == 'ime_text' {
+					if dispatch_native_ime_event(e.typ, int(e.ime_kind), e.ime_text, e.ime_cursor,
+						e.ime_length) {
+						state.scheduler.invalidate(.build)
+						return
+					}
+				}
+			}
+		}
 		g_key_modifiers = KeyModifiers{
 			shift: e.modifiers & u32(gg.Modifier.shift) != 0
 			ctrl: e.modifiers & u32(gg.Modifier.ctrl) != 0
@@ -3542,111 +3735,138 @@ fn page_focused_text_area(direction int) {
 	}
 
 	fn prune_unmounted_state() {
-		mut stale_fields := []string{}
-		for id, _ in g_text_values {
-			if id !in g_active_fields {
-				stale_fields << id
+		if g_text_values.len > 0 {
+			mut stale_fields := []string{}
+			for id, _ in g_text_values {
+				if id !in g_active_fields {
+					stale_fields << id
+				}
+			}
+			for id in stale_fields {
+				forget_text_state(id)
+				forget_portable_text_area_selection(id)
+				field_validation_forget_entry(id)
+				if g_focused_field == id {
+					g_focused_field = ''
+				}
 			}
 		}
-		for id in stale_fields {
-			forget_text_state(id)
-			forget_portable_text_area_selection(id)
-			field_validation_forget_entry(id)
-			if g_focused_field == id {
-				g_focused_field = ''
+		if g_slider_values.len > 0 {
+			mut stale_sliders := []string{}
+			for id, _ in g_slider_values {
+				if id !in g_active_sliders {
+					stale_sliders << id
+				}
+			}
+			for id in stale_sliders {
+				g_slider_values.delete(id)
+				g_slider_declared.delete(id)
+				g_slider_specs.delete(id)
 			}
 		}
-		mut stale_sliders := []string{}
-		for id, _ in g_slider_values {
-			if id !in g_active_sliders {
-				stale_sliders << id
+		if g_switch_values.len > 0 {
+			mut stale_switches := []string{}
+			for id, _ in g_switch_values {
+				if id !in g_active_switches {
+					stale_switches << id
+				}
+			}
+			for id in stale_switches {
+				g_switch_values.delete(id)
+				g_switch_declared.delete(id)
 			}
 		}
-		for id in stale_sliders {
-			g_slider_values.delete(id)
-			g_slider_declared.delete(id)
-			g_slider_specs.delete(id)
-		}
-		mut stale_switches := []string{}
-		for id, _ in g_switch_values {
-			if id !in g_active_switches {
-				stale_switches << id
+		if g_checkbox_values.len > 0 {
+			mut stale_checkboxes := []string{}
+			for id, _ in g_checkbox_values {
+				if id !in g_active_checkboxes {
+					stale_checkboxes << id
+				}
+			}
+			for id in stale_checkboxes {
+				g_checkbox_values.delete(id)
+				g_checkbox_declared.delete(id)
 			}
 		}
-		for id in stale_switches {
-			g_switch_values.delete(id)
-			g_switch_declared.delete(id)
-		}
-		mut stale_checkboxes := []string{}
-		for id, _ in g_checkbox_values {
-			if id !in g_active_checkboxes {
-				stale_checkboxes << id
+		if g_toggle_values.len > 0 {
+			mut stale_toggles := []string{}
+			for id, _ in g_toggle_values {
+				if id !in g_active_toggles {
+					stale_toggles << id
+				}
+			}
+			for id in stale_toggles {
+				g_toggle_values.delete(id)
+				g_toggle_declared.delete(id)
+				g_toggle_groups.delete(id)
+				g_toggle_allow_no_selection.delete(id)
 			}
 		}
-		for id in stale_checkboxes {
-			g_checkbox_values.delete(id)
-			g_checkbox_declared.delete(id)
-		}
-		mut stale_toggles := []string{}
-		for id, _ in g_toggle_values {
-			if id !in g_active_toggles {
-				stale_toggles << id
+		if g_scroll_offsets.len > 0 {
+			mut stale_scrolls := []string{}
+			for id, _ in g_scroll_offsets {
+				if id !in g_active_scrolls {
+					stale_scrolls << id
+				}
+			}
+			for id in stale_scrolls {
+				g_scroll_offsets.delete(id)
+				g_scroll_content_h.delete(id)
+				g_scroll_offsets_x.delete(id)
+				g_scroll_content_w.delete(id)
+				// Auxiliary scroll state lives in separate maps; a dead id must
+				// release every one of them or it leaks across frame lifetimes.
+				g_scroll_viewports.delete(id)
+				g_pending_scroll.delete(id)
+				g_scrollbar_geometries.delete(id)
+				g_pending_scroll_x.delete(id)
+				g_scrollbar_geometries_x.delete(id)
+				g_scroll_parents.delete(id)
+				g_scroll_areas.delete(id)
 			}
 		}
-		for id in stale_toggles {
-			g_toggle_values.delete(id)
-			g_toggle_declared.delete(id)
-			g_toggle_groups.delete(id)
-			g_toggle_allow_no_selection.delete(id)
-		}
-		mut stale_scrolls := []string{}
-		for id, _ in g_scroll_offsets {
-			if id !in g_active_scrolls {
-				stale_scrolls << id
+		if g_scroll_order.len > 0 {
+			mut all_scrolls_active := true
+			for id in g_scroll_order {
+				if id !in g_active_scrolls {
+					all_scrolls_active = false
+					break
+				}
+			}
+			if !all_scrolls_active {
+				// g_scroll_order survives only entries for live scroll areas; the
+				// draw pass iterates it to keep stacking order stable.
+				mut live_order := []string{}
+				for id in g_scroll_order {
+					if id in g_active_scrolls {
+						live_order << id
+					}
+				}
+				// The purge runs on the sweep path; the local array must not alias
+				// the global that outlives this frame.
+				g_scroll_order = live_order.clone()
 			}
 		}
-		for id in stale_scrolls {
-			g_scroll_offsets.delete(id)
-			g_scroll_content_h.delete(id)
-			g_scroll_offsets_x.delete(id)
-			g_scroll_content_w.delete(id)
-			// Auxiliary scroll state lives in separate maps; a dead id must
-			// release every one of them or it leaks across frame lifetimes.
-			g_scroll_viewports.delete(id)
-			g_pending_scroll.delete(id)
-			g_scrollbar_geometries.delete(id)
-			g_pending_scroll_x.delete(id)
-			g_scrollbar_geometries_x.delete(id)
-			g_scroll_parents.delete(id)
-			g_scroll_areas.delete(id)
-		}
-		// g_scroll_order survives only entries for live scroll areas; the
-		// draw pass iterates it to keep stacking order stable.
-		mut live_order := []string{}
-		for id in g_scroll_order {
-			if id in g_active_scrolls {
-				live_order << id
+		if g_text_area_layouts.len > 0 {
+			for id in g_text_area_layouts.keys() {
+				if id !in g_active_fields || (g_text_kinds[id] or { Kind.screen }) != .text_area {
+					g_text_area_layouts.delete(id)
+				}
 			}
 		}
-		// The purge runs on the sweep path; the local array must not alias
-		// the global that outlives this frame.
-		g_scroll_order = live_order.clone()
-		for id in g_text_area_layouts.keys() {
-			if id !in g_active_fields || (g_text_kinds[id] or { Kind.screen }) != .text_area {
-				g_text_area_layouts.delete(id)
+		if g_image_ids.len > 0 {
+			mut stale_images := []string{}
+			for path, _ in g_image_ids {
+				if path !in g_active_images {
+					stale_images << path
+				}
 			}
-		}
-		mut stale_images := []string{}
-		for path, _ in g_image_ids {
-			if path !in g_active_images {
-				stale_images << path
+			mut image_ctx := g_gg_app.ctx
+			for path in stale_images {
+				image_id := g_image_ids[path] or { continue }
+				image_ctx.remove_cached_image_by_idx(image_id)
+				g_image_ids.delete(path)
 			}
-		}
-		mut image_ctx := g_gg_app.ctx
-		for path in stale_images {
-			image_id := g_image_ids[path] or { continue }
-			image_ctx.remove_cached_image_by_idx(image_id)
-			g_image_ids.delete(path)
 		}
 		// Open dropdown state refers to an element id; if the id left the tree,
 		// the popup can never close by itself.
@@ -4348,6 +4568,25 @@ fn page_focused_text_area(direction int) {
 			y: visible.y
 			w: visible.width
 			h: visible.height
+		}
+	}
+
+	fn prepare_root_gl_surfaces(app &GgApp, root Element) {
+		if root.kind != .screen {
+			return
+		}
+		if !app.render_root_surfaces && (g_opengl_surface_frames.len > 0
+			|| voidptr(g_gl_surface_renderer) == unsafe { nil }) {
+			return
+		}
+		// Register the current layout before rendering or pruning its textures.
+		g_opengl_surface_frames.clear()
+		top := menu_bar_height()
+		for child in root.children {
+			if child.kind == .opengl && !child.hidden && child.id != '' {
+				frame := child.frame
+				register_gl_surface(child.id, frame.x, frame.y + top, frame.width, frame.height)
+			}
 		}
 	}
 
@@ -5213,6 +5452,8 @@ fn page_focused_text_area(direction int) {
 			g_font_symbol_fons = voidptr(ft)
 			g_text_area_layouts = map[string]TextAreaLayout{}
 			g_text_widths.clear()
+			g_label_layout_cache.clear()
+			g_label_layout_cursor = 0
 			g_font_symbol_ids = []int{}
 			g_font_symbol_bases = map[int]bool{}
 			for path in font_symbol_paths() {
@@ -5434,6 +5675,51 @@ fn page_focused_text_area(direction int) {
 	// The result reports text the reader cannot see: a line cut short with the
 	// ellipsis, or a line of a bounded block that falls mostly below its box and is
 	// clipped away. A caller offers the full text on hover when there is any.
+	const label_layout_cache_limit = 256
+
+	struct LabelLayoutEntry {
+		text             string
+		font_family      string
+		bold             bool
+		italic           bool
+		size             int
+		width_q          int
+		limit            int
+		fit              bool
+		single_line_path bool
+		fons             voidptr
+		lines            []string
+		fitted_truncated bool
+	}
+
+	fn cached_label_layout(t string, font_family string, bold bool, italic bool, size int, width_q int, limit int, fit bool, single_line_path bool, fons voidptr) ?LabelLayoutEntry {
+		if fons == unsafe { nil } {
+			return none
+		}
+		for i := g_label_layout_cache.len - 1; i >= 0; i-- {
+			entry := g_label_layout_cache[i]
+			if entry.size == size && entry.width_q == width_q && entry.limit == limit
+				&& entry.bold == bold && entry.italic == italic && entry.fit == fit
+				&& entry.single_line_path == single_line_path && entry.fons == fons
+				&& entry.font_family == font_family && entry.text == t {
+				return entry
+			}
+		}
+		return none
+	}
+
+	fn store_label_layout(entry LabelLayoutEntry) {
+		if entry.fons == unsafe { nil } {
+			return
+		}
+		if g_label_layout_cache.len < label_layout_cache_limit {
+			g_label_layout_cache << entry
+			return
+		}
+		g_label_layout_cache[g_label_layout_cursor % label_layout_cache_limit] = entry
+		g_label_layout_cursor = (g_label_layout_cursor + 1) % label_layout_cache_limit
+	}
+
 	fn draw_text_in_box(ctx &gg.Context, t string, x f64, y f64, w f64, h f64, style TextStyle, fit bool, clip Rect) bool {
 		if t.len == 0 {
 			return false
@@ -5456,7 +5742,54 @@ fn page_focused_text_area(direction int) {
 		}
 		line_h := font_line_height(style.size)
 		line_budget := text_line_budget(style)
-		if t.index_u8(`\n`) < 0 && !(line_h > h && clip.width > 0 && clip.height > 0) {
+		width_q := if w <= 0 { 0 } else { int(math.round(w * 2.0)) }
+		fons_ptr := if ctx.font_inited { voidptr(ctx.ft) } else { voidptr(unsafe { nil }) }
+		allow_single_fast := t.index_u8(`\n`) < 0 && !(line_h > h && clip.width > 0 && clip.height > 0)
+
+		if cached := cached_label_layout(t, style.font_family, style.bold, style.italic, cfg.size,
+			width_q, line_budget, fit, allow_single_fast, fons_ptr) {
+			if cached.single_line_path && cached.lines.len == 1 {
+				line := cached.lines[0]
+				line_y := text_block_top(y, h, line_h, style.valign) + line_h / 2
+				ctx.draw_text(text_x, int(line_y), line, cfg)
+				if style.underline || style.strikethrough {
+					draw_text_decorations(ctx, line, f64(text_x), line_y, cfg, style)
+				}
+				return cached.fitted_truncated
+			}
+			block_h := f64(cached.lines.len) * line_h
+			bounded := block_h > h && clip.width > 0 && clip.height > 0
+			if bounded {
+				inside := intersect_rect(Rect{
+					x:      x
+					y:      y
+					width:  w
+					height: h
+				}, clip)
+				if inside.width <= 0 || inside.height <= 0 {
+					return false
+				}
+				apply_clip(ctx, inside)
+			}
+			start_y := text_block_top(y, h, block_h, style.valign) + line_h / 2
+			mut shortened := cached.fitted_truncated
+			for i, line in cached.lines {
+				line_y := start_y + f64(i) * line_h
+				if bounded && line_y > y + h {
+					shortened = true
+				}
+				ctx.draw_text(int(text_x), int(line_y), line, cfg)
+				if style.underline || style.strikethrough {
+					draw_text_decorations(ctx, line, f64(text_x), line_y, cfg, style)
+				}
+			}
+			if bounded {
+				apply_clip(ctx, clip)
+			}
+			return shortened
+		}
+
+		if allow_single_fast {
 			// The usual label: one line of text. Measured once, it either fits
 			// as it is or is a line the wrapper below has to break, so the common
 			// case is drawn without splitting it into words and measuring each.
@@ -5469,7 +5802,22 @@ fn page_focused_text_area(direction int) {
 				if style.underline || style.strikethrough {
 					draw_text_decorations(ctx, line, f64(text_x), line_y, cfg, style)
 				}
-				return line != t
+				truncated := line != t
+				store_label_layout(LabelLayoutEntry{
+					text:             t.clone()
+					font_family:      style.font_family.clone()
+					bold:             style.bold
+					italic:           style.italic
+					size:             cfg.size
+					width_q:          width_q
+					limit:            line_budget
+					fit:              fit
+					single_line_path: true
+					fons:             fons_ptr
+					lines:            [line.clone()]
+					fitted_truncated: truncated
+				})
+				return truncated
 			}
 		}
 		parts := if line_budget > 1 {
@@ -5477,7 +5825,30 @@ fn page_focused_text_area(direction int) {
 		} else {
 			[t]
 		}
-		block_h := f64(parts.len) * line_h
+		mut fitted_lines := []string{cap: parts.len}
+		mut any_fitted := false
+		for part in parts {
+			line := if fit { fit_text(ctx, part, w, cfg) } else { part }
+			if line != part {
+				any_fitted = true
+			}
+			fitted_lines << line
+		}
+		store_label_layout(LabelLayoutEntry{
+			text:             t.clone()
+			font_family:      style.font_family.clone()
+			bold:             style.bold
+			italic:           style.italic
+			size:             cfg.size
+			width_q:          width_q
+			limit:            line_budget
+			fit:              fit
+			single_line_path: false
+			fons:             fons_ptr
+			lines:            fitted_lines
+			fitted_truncated: any_fitted
+		})
+		block_h := f64(fitted_lines.len) * line_h
 		// A block with more lines than its box has room for is anchored at the top of
 		// the box and would run on out of the bottom of it, over whatever is drawn
 		// below. A native control draws only inside itself, so the lines that do not
@@ -5499,11 +5870,10 @@ fn page_focused_text_area(direction int) {
 		// where that block sits in a frame with room to spare. draw_text is given the
 		// centre of each line because the config centres a line on its baseline box.
 		start_y := text_block_top(y, h, block_h, style.valign) + line_h / 2
-		mut shortened := false
-		for i, part in parts {
+		mut shortened := any_fitted
+		for i, line in fitted_lines {
 			line_y := start_y + f64(i) * line_h
-			line := if fit { fit_text(ctx, part, w, cfg) } else { part }
-			if line != part || (bounded && line_y > y + h) {
+			if bounded && line_y > y + h {
 				shortened = true
 			}
 			ctx.draw_text(int(text_x), int(line_y), line, cfg)

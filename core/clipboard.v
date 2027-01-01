@@ -20,6 +20,14 @@ pub fn clipboard_text() ?string {
 	return native_clipboard_text()
 }
 
+// set_clipboard_image replaces the system clipboard with the image in a file,
+// for a Copy Image command. It reports whether the platform took it, and leaves
+// the clipboard alone when the file cannot be decoded. Only macOS supports it
+// so far; other platforms report false.
+pub fn set_clipboard_image(path string) bool {
+	return native_set_clipboard_image(path)
+}
+
 // set_primary_selection publishes X11-style primary selection text: select
 // with the mouse, paste with the middle button, the copy path every mouse
 // user reaches for before they think of the clipboard. Linux and the BSDs

@@ -56,4 +56,28 @@ $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
 	fn native_share_text(_text string) bool {
 		return false
 	}
+
+	fn native_is_wayland() bool {
+		$if linux && !ui_headless ? {
+			return immediate_is_wayland()
+		}
+		return false
+	}
+
+	fn native_wayland_handles() (voidptr, voidptr) {
+		$if linux && !ui_headless ? {
+			return immediate_wayland_handles()
+		}
+		return unsafe { nil }, unsafe { nil }
+	}
+
+	fn native_set_ime_cursor_rect(x f64, y f64, width f64, height f64) {
+		$if linux && !ui_headless ? {
+			immediate_set_ime_cursor_rect(x, y, width, height)
+		}
+		_ = x
+		_ = y
+		_ = width
+		_ = height
+	}
 }

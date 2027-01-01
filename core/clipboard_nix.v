@@ -21,30 +21,102 @@ $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
 		return (os.find_abs_path_of_executable(name) or { '' }).len > 0
 	}
 
-	fn linux_clipboard_tool() ?LinuxClipboardTool {
+	fn linux_clipboard_tools() []LinuxClipboardTool {
+		mut tools := []LinuxClipboardTool{cap: 3}
 		if os.getenv('WAYLAND_DISPLAY').len > 0 && linux_has_executable('wl-copy')
 			&& linux_has_executable('wl-paste') {
-			return LinuxClipboardTool{
+			tools << LinuxClipboardTool{
 				copy:  ['wl-copy']
 				paste: ['wl-paste', '--no-newline', '--type', 'text']
 			}
 		}
-		if os.getenv('DISPLAY').len == 0 {
-			return none
-		}
-		if linux_has_executable('xclip') {
-			return LinuxClipboardTool{
-				copy:  ['xclip', '-selection', 'clipboard', '-in']
-				paste: ['xclip', '-selection', 'clipboard', '-out']
+		if os.getenv('DISPLAY').len > 0 {
+			if linux_has_executable('xclip') {
+				tools << LinuxClipboardTool{
+					copy:  ['xclip', '-selection', 'clipboard', '-in']
+					paste: ['xclip', '-selection', 'clipboard', '-out']
+				}
+			}
+			if linux_has_executable('xsel') {
+				tools << LinuxClipboardTool{
+					copy:  ['xsel', '--clipboard', '--input']
+					paste: ['xsel', '--clipboard', '--output']
+				}
 			}
 		}
-		if linux_has_executable('xsel') {
-			return LinuxClipboardTool{
-				copy:  ['xsel', '--clipboard', '--input']
-				paste: ['xsel', '--clipboard', '--output']
-			}
+		return tools
+	}
+
+	fn linux_clipboard_tool() ?LinuxClipboardTool {
+		tools := linux_clipboard_tools()
+		if tools.len > 0 {
+			return tools[0]
 		}
 		return none
+	}
+
+	fn linux_clipboard_copy_candidates() [][]string {
+		mut candidates := [][]string{cap: 3}
+		if os.getenv('WAYLAND_DISPLAY').len > 0 && linux_has_executable('wl-copy') {
+			candidates << ['wl-copy']
+		}
+		if os.getenv('DISPLAY').len > 0 {
+			if linux_has_executable('xclip') {
+				candidates << ['xclip', '-selection', 'clipboard', '-in']
+			}
+			if linux_has_executable('xsel') {
+				candidates << ['xsel', '--clipboard', '--input']
+			}
+		}
+		return candidates
+	}
+
+	fn linux_clipboard_paste_candidates() [][]string {
+		mut candidates := [][]string{cap: 3}
+		if os.getenv('WAYLAND_DISPLAY').len > 0 && linux_has_executable('wl-paste') {
+			candidates << ['wl-paste', '--no-newline', '--type', 'text']
+		}
+		if os.getenv('DISPLAY').len > 0 {
+			if linux_has_executable('xclip') {
+				candidates << ['xclip', '-selection', 'clipboard', '-out']
+			}
+			if linux_has_executable('xsel') {
+				candidates << ['xsel', '--clipboard', '--output']
+			}
+		}
+		return candidates
+	}
+
+	fn linux_primary_copy_candidates() [][]string {
+		mut candidates := [][]string{cap: 3}
+		if os.getenv('WAYLAND_DISPLAY').len > 0 && linux_has_executable('wl-copy') {
+			candidates << ['wl-copy', '--primary']
+		}
+		if os.getenv('DISPLAY').len > 0 {
+			if linux_has_executable('xclip') {
+				candidates << ['xclip', '-selection', 'primary', '-in']
+			}
+			if linux_has_executable('xsel') {
+				candidates << ['xsel', '--primary', '--input']
+			}
+		}
+		return candidates
+	}
+
+	fn linux_primary_paste_candidates() [][]string {
+		mut candidates := [][]string{cap: 3}
+		if os.getenv('WAYLAND_DISPLAY').len > 0 && linux_has_executable('wl-paste') {
+			candidates << ['wl-paste', '--no-newline', '--primary', '--type', 'text']
+		}
+		if os.getenv('DISPLAY').len > 0 {
+			if linux_has_executable('xclip') {
+				candidates << ['xclip', '-selection', 'primary', '-out']
+			}
+			if linux_has_executable('xsel') {
+				candidates << ['xsel', '--primary', '--output']
+			}
+		}
+		return candidates
 	}
 
 	fn native_clipboard_supported() bool {
@@ -80,58 +152,49 @@ $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
 		return result.exit_code == 0
 	}
 
+	fn native_clipboard_write_candidates(candidates [][]string, text string) bool {
+		for args in candidates {
+			if native_clipboard_write(args, text) {
+				return true
+			}
+		}
+		return false
+	}
+
+	fn native_clipboard_read_candidates(candidates [][]string) ?string {
+		for args in candidates {
+			if args.len == 0 {
+				continue
+			}
+			result := os.exec(args)
+			if result.exit_code == 0 {
+				return result.output
+			}
+		}
+		return none
+	}
+
 	fn native_set_clipboard_text(text string) bool {
-		tool := linux_clipboard_tool() or { return false }
-		return native_clipboard_write(tool.copy, text)
+		return native_clipboard_write_candidates(linux_clipboard_copy_candidates(), text)
+	}
+
+	fn native_set_clipboard_image(_ string) bool {
+		return false
 	}
 
 	fn native_clipboard_text() ?string {
-		tool := linux_clipboard_tool() or { return none }
-		result := os.exec(tool.paste)
-		if result.exit_code != 0 {
-			return none
-		}
-		return result.output
+		return native_clipboard_read_candidates(linux_clipboard_paste_candidates())
 	}
 
 	// native_set_primary_text publishes X11-style primary selection text (the
 	// one the middle button pastes): select with the mouse, paste with the
 	// middle button. The same background tools drive it through their
-	// primary-service arguments, program first like the clipboard argv above.
+	// primary-service arguments, falling back to X11 tools when Wayland fails.
 	fn native_set_primary_text(text string) bool {
-		mut copy_args := []string{}
-		if os.getenv('WAYLAND_DISPLAY').len > 0 && linux_has_executable('wl-copy')
-			&& linux_has_executable('wl-paste') {
-			copy_args = ['wl-copy', '--primary']
-		} else if os.getenv('DISPLAY').len == 0 {
-			return false
-		} else if linux_has_executable('xclip') {
-			copy_args = ['xclip', '-selection', 'primary', '-in']
-		} else if linux_has_executable('xsel') {
-			copy_args = ['xsel', '--primary', '--input']
-		} else {
-			return false
-		}
-		return native_clipboard_write(copy_args, text)
+		return native_clipboard_write_candidates(linux_primary_copy_candidates(), text)
 	}
 
 	fn native_primary_text() ?string {
-		mut paste_args := []string{}
-		if os.getenv('WAYLAND_DISPLAY').len > 0 && linux_has_executable('wl-paste') {
-			paste_args = ['wl-paste', '--no-newline', '--primary', '--type', 'text']
-		} else if os.getenv('DISPLAY').len == 0 {
-			return none
-		} else if linux_has_executable('xclip') {
-			paste_args = ['xclip', '-selection', 'primary', '-out']
-		} else if linux_has_executable('xsel') {
-			paste_args = ['xsel', '--primary', '--output']
-		} else {
-			return none
-		}
-		result := os.exec(paste_args)
-		if result.exit_code != 0 {
-			return none
-		}
-		return result.output
+		return native_clipboard_read_candidates(linux_primary_paste_candidates())
 	}
 }

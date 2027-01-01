@@ -815,6 +815,10 @@ if !ui.set_clipboard_text(token) {
 pasted := ui.clipboard_text() or { '' }
 ```
 
+`set_clipboard_image(path)` copies the image in a file, for a Copy Image
+command. It works on macOS and reports `false` on other platforms, or when the
+file cannot be decoded, in which case the clipboard keeps its contents.
+
 macOS uses `NSPasteboard`, iOS `UIPasteboard` and Windows the Win32 clipboard,
 for native and custom-rendered windows alike. Linux and the BSDs drive
 `wl-copy`/`wl-paste` under Wayland, or `xclip` or `xsel` under X11, so one of

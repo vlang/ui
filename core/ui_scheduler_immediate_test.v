@@ -428,4 +428,189 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		assert animation_info('animated').progress == 0.75
 		assert custom_animations_need_frame(root)
 	}
+
+	fn test_label_layout_cache_hits_invalidations_and_bounds() {
+		previous_cache := g_label_layout_cache.clone()
+		previous_cursor := g_label_layout_cursor
+		g_label_layout_cache.clear()
+		g_label_layout_cursor = 0
+		defer {
+			g_label_layout_cache = previous_cache.clone()
+			g_label_layout_cursor = previous_cursor
+		}
+
+		fake_fons := voidptr(uint(0x1234))
+		store_label_layout(LabelLayoutEntry{
+			text:             'Untrusted configuration'
+			font_family:      ''
+			bold:             true
+			italic:           false
+			size:             18
+			width_q:          800
+			limit:            10000
+			fit:              true
+			single_line_path: false
+			fons:             fake_fons
+			lines:            ['Untrusted', 'configuration']
+			fitted_truncated: false
+		})
+		hit := cached_label_layout('Untrusted configuration', '', true, false, 18, 800, 10000,
+			true, false, fake_fons) or { panic('expected label layout cache hit') }
+		assert hit.lines == ['Untrusted', 'configuration']
+		assert !hit.fitted_truncated
+
+		// Width, size, text, and FT pointer changes must miss cleanly.
+		assert cached_label_layout('Untrusted configuration', '', true, false, 18, 600, 10000,
+			true, false, fake_fons) == none
+		assert cached_label_layout('Untrusted configuration', '', true, false, 20, 800, 10000,
+			true, false, fake_fons) == none
+		assert cached_label_layout('Other text', '', true, false, 18, 800, 10000, true, false,
+			fake_fons) == none
+		assert cached_label_layout('Untrusted configuration', '', true, false, 18, 800, 10000,
+			true, false, voidptr(uint(0x5678))) == none
+
+		// Cache remains strictly bounded by label_layout_cache_limit.
+		for i in 0 .. label_layout_cache_limit + 25 {
+			store_label_layout(LabelLayoutEntry{
+				text:  'entry-${i}'
+				size:  13
+				fons:  fake_fons
+				lines: ['entry-${i}']
+			})
+		}
+		assert g_label_layout_cache.len == label_layout_cache_limit
+	}
+
+	fn test_ui2_frame_deadline_returns_negative_when_idle() {
+		previous_app := g_gg_app
+		mut app := &GgApp{
+			scheduler: new_frame_coordinator()
+		}
+		g_gg_app = app
+		defer {
+			g_gg_app = previous_app
+		}
+		assert ui2_frame_deadline_cb() < 0.0
+	}
+
+	fn test_initial_screen_setup_fires_window_ready_before_first_build() {
+		previous_app := g_gg_app
+		previous_build := g_build_screen
+		previous_ready := g_window_ready_handler
+		mut app := &GgApp{
+			scheduler: new_frame_coordinator()
+		}
+		g_gg_app = app
+		defer {
+			g_gg_app = previous_app
+			g_build_screen = previous_build
+			g_window_ready_handler = previous_ready
+		}
+
+		mut events := []string{}
+		mut surface_ready := false
+		mut events_ptr := &events
+		mut surface_ready_ptr := &surface_ready
+
+		on_window_ready(fn [mut events_ptr, mut surface_ready_ptr] (_ voidptr) {
+			unsafe {
+				(*events_ptr) << 'window_ready'
+				*surface_ready_ptr = true
+			}
+		})
+		g_build_screen = fn [mut events_ptr, surface_ready_ptr] () Element {
+			ready_now := unsafe { *surface_ready_ptr }
+			unsafe {
+				(*events_ptr) << if ready_now { 'build:ready' } else { 'build:empty' }
+			}
+			return screen(0x112233, if ready_now {
+				[opengl('surface-1', rect(0, 0, 800, 600))]
+			} else {
+				[]Element{}
+			})
+		}
+
+		run_initial_screen_setup()
+		assert events == ['window_ready', 'build:ready']
+		assert app.scheduler.stats().builds == 1
+
+		// When no build callback is registered, window_ready still runs.
+		events.clear()
+		g_build_screen = BuildFn(unsafe { nil })
+		run_initial_screen_setup()
+		assert events == ['window_ready']
+	}
+
+	fn test_prepare_root_gl_surfaces_populates_first_frame_when_renderer_set() {
+		previous_renderer := g_gl_surface_renderer
+		previous_frames := g_opengl_surface_frames.clone()
+		defer {
+			set_gl_surface_renderer(previous_renderer)
+			g_opengl_surface_frames = previous_frames.clone()
+		}
+
+		g_opengl_surface_frames.clear()
+		set_gl_surface_renderer(fn (_ string, _ Rect, _ f64, _ f64) {})
+
+		root := screen(0x000000, [
+			opengl('pane-1', rect(0, 0, 640, 480)),
+			Element{
+				...opengl('hidden-pane', rect(0, 0, 100, 100))
+				hidden: true
+			},
+			opengl('', rect(0, 0, 50, 50)),
+		])
+
+		app_default := &GgApp{
+			scheduler: new_frame_coordinator()
+		}
+		prepare_root_gl_surfaces(app_default, root)
+		assert g_opengl_surface_frames.len == 1
+		assert 'pane-1' in g_opengl_surface_frames
+		assert 'hidden-pane' !in g_opengl_surface_frames
+		assert g_opengl_surface_frames['pane-1'] or { Rect{} } == rect(0, 0, 640, 480)
+	}
+
+	fn test_prune_unmounted_state_keeps_active_and_drops_stale_ids() {
+		prev_sliders := g_slider_values.clone()
+		prev_active_sliders := g_active_sliders.clone()
+		prev_scroll_offsets := g_scroll_offsets.clone()
+		prev_active_scrolls := g_active_scrolls.clone()
+		prev_scroll_order := g_scroll_order.clone()
+		defer {
+			g_slider_values = prev_sliders.clone()
+			g_active_sliders = prev_active_sliders.clone()
+			g_scroll_offsets = prev_scroll_offsets.clone()
+			g_active_scrolls = prev_active_scrolls.clone()
+			g_scroll_order = prev_scroll_order.clone()
+		}
+
+		g_slider_values = {
+			'keep-slider':  0.4
+			'stale-slider': 0.9
+		}
+		g_active_sliders = {
+			'keep-slider': true
+		}
+		g_scroll_offsets = {
+			'keep-scroll':  12.0
+			'stale-scroll': 45.0
+		}
+		g_active_scrolls = {
+			'keep-scroll': true
+		}
+		g_scroll_order = ['keep-scroll', 'stale-scroll']
+
+		prune_unmounted_state()
+
+		assert 'keep-slider' in g_slider_values
+		assert 'stale-slider' !in g_slider_values
+		assert 'keep-scroll' in g_scroll_offsets
+		assert 'stale-scroll' !in g_scroll_offsets
+		assert g_scroll_order == ['keep-scroll']
+
+		// Second pass with only active entries preserves g_scroll_order cleanly.
+		prune_unmounted_state()
+		assert g_scroll_order == ['keep-scroll']
+	}
 }

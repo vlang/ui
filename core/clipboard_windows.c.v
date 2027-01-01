@@ -24,6 +24,10 @@ fn native_set_clipboard_text(text string) bool {
 	return C.ui2_win_set_clipboard_text(wide, int(C.wcslen(wide))) != 0
 }
 
+fn native_set_clipboard_image(_ string) bool {
+	return false
+}
+
 fn native_clipboard_text() ?string {
 	wide := C.ui2_win_clipboard_text()
 	if wide == unsafe { nil } {

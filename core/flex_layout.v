@@ -56,12 +56,12 @@ fn flex_validate(config FlexConfig) ! {
 	if config.align == .auto {
 		return error('flex layout alignment must be start, center, end, or stretch')
 	}
-	for value in [config.frame.x, config.frame.y, config.frame.width, config.frame.height,
-		config.padding.left, config.padding.top, config.padding.right, config.padding.bottom,
-		config.gap, config.line_gap] {
-		if !layout_finite(value) {
-			return error('flex layout dimensions and spacing must be finite')
-		}
+	if !layout_finite(config.frame.x) || !layout_finite(config.frame.y)
+		|| !layout_finite(config.frame.width) || !layout_finite(config.frame.height)
+		|| !layout_finite(config.padding.left) || !layout_finite(config.padding.top)
+		|| !layout_finite(config.padding.right) || !layout_finite(config.padding.bottom)
+		|| !layout_finite(config.gap) || !layout_finite(config.line_gap) {
+		return error('flex layout dimensions and spacing must be finite')
 	}
 	if config.frame.width < 0 || config.frame.height < 0 {
 		return error('flex layout dimensions cannot be negative')
@@ -76,12 +76,13 @@ fn flex_validate(config FlexConfig) ! {
 	mut total_width := config.padding.left + config.padding.right
 	mut total_height := config.padding.top + config.padding.bottom
 	for child in config.children {
-		for value in [child.element.frame.x, child.element.frame.y, child.element.frame.width,
-			child.element.frame.height, child.basis, child.grow, child.shrink, child.minimum_width,
-			child.minimum_height, child.maximum_width, child.maximum_height] {
-			if !layout_finite(value) {
-				return error('flex child sizes, bounds, and weights must be finite')
-			}
+		if !layout_finite(child.element.frame.x) || !layout_finite(child.element.frame.y)
+			|| !layout_finite(child.element.frame.width)
+			|| !layout_finite(child.element.frame.height) || !layout_finite(child.basis)
+			|| !layout_finite(child.grow) || !layout_finite(child.shrink)
+			|| !layout_finite(child.minimum_width) || !layout_finite(child.minimum_height)
+			|| !layout_finite(child.maximum_width) || !layout_finite(child.maximum_height) {
+			return error('flex child sizes, bounds, and weights must be finite')
 		}
 		if child.element.frame.width < 0 || child.element.frame.height < 0
 			|| (child.basis < 0 && child.basis != -1) {
@@ -183,6 +184,9 @@ fn flex_line_sizes(config FlexConfig, line FlexLine, available f64) []f64 {
 	}
 	// Every redistribution either consumes all remaining space or locks at least
 	// one item at a bound. One final pass is enough after all possible locks.
+	// Reuse active and weights scratch buffers across passes (zero inner-loop allocs).
+	mut active := []bool{len: count}
+	mut weights := []f64{len: count}
 	for _ in 0 .. count + 1 {
 		mut used := f64(0)
 		for size in sizes {
@@ -195,8 +199,9 @@ fn flex_line_sizes(config FlexConfig, line FlexLine, available f64) []f64 {
 		growing := remaining > 0
 		mut max_weight := f64(0)
 		mut max_basis := f64(0)
-		mut active := []bool{len: count}
 		for offset in 0 .. count {
+			active[offset] = false
+			weights[offset] = 0
 			child := config.children[line.start + offset]
 			minimum, maximum := flex_main_bounds(child, config.orientation)
 			if (growing && child.grow > 0 && (maximum < 0 || sizes[offset] < maximum))
@@ -210,7 +215,6 @@ fn flex_line_sizes(config FlexConfig, line FlexLine, available f64) []f64 {
 			break
 		}
 		// Normalize before multiplying: valid large weights must not overflow.
-		mut weights := []f64{len: count}
 		mut total_weight := f64(0)
 		for offset, pending in active {
 			if pending {

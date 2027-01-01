@@ -236,3 +236,19 @@ fn test_flex_rejects_invalid_numeric_inputs_and_bounds() {
 		}
 	}
 }
+
+fn test_flex_multi_pass_bound_cascade_reuses_solver_buffers() {
+	frames := flex_frames(FlexConfig{
+		frame:    rect(0, 0, 400, 40)
+		children: [
+			FlexChild{ element: flex_test_child(10, 10), grow: 1, maximum_width: 30 },
+			FlexChild{ element: flex_test_child(10, 10), grow: 1, maximum_width: 60 },
+			FlexChild{ element: flex_test_child(10, 10), grow: 1, maximum_width: 90 },
+			FlexChild{ element: flex_test_child(10, 10), grow: 1 },
+		]
+	}) or { panic(err) }
+	assert frames[0].width == 30
+	assert frames[1].width == 60
+	assert frames[2].width == 90
+	assert frames[3].width == 220
+}
