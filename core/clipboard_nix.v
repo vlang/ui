@@ -178,6 +178,10 @@ $if linux || freebsd || openbsd || netbsd || dragonfly || solaris {
 		return native_clipboard_write_candidates(linux_clipboard_copy_candidates(), text)
 	}
 
+	fn native_set_clipboard_image(_ string) bool {
+		return false
+	}
+
 	fn native_clipboard_text() ?string {
 		return native_clipboard_read_candidates(linux_clipboard_paste_candidates())
 	}

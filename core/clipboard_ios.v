@@ -19,6 +19,10 @@ fn native_set_clipboard_text(text string) bool {
 	return true
 }
 
+fn native_set_clipboard_image(_ string) bool {
+	return false
+}
+
 fn native_clipboard_text() ?string {
 	pasteboard := general_pasteboard()
 	if pasteboard == unsafe { nil } {
