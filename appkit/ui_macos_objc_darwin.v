@@ -586,7 +586,14 @@ fn native_view_clear_rotation(view macos.Id) {
 fn ui2_dispatch_callback(_self voidptr, _cmd voidptr, boxed_callback voidptr) {
 	callback_pointer := macos.msg_u64(unsafe { macos.Id(boxed_callback) }, 'unsignedLongLongValue')
 	callback := unsafe { VoidCallback(voidptr(callback_pointer)) }
-	callback()
+	// The run loop can deliver this while a window's handler waits in a dialog.
+	$if !ui_custom_rendering ? {
+		previous := enter_state(unsafe { nil })
+		defer { leave_state(previous) }
+		callback()
+	} $else {
+		callback()
+	}
 }
 
 fn native_dispatch_main(callback VoidCallback) {

@@ -114,8 +114,21 @@ fn run_due_timers(now i64) bool {
 	runtime.mutex.unlock()
 	for callback in callbacks {
 		if voidptr(callback) != unsafe { nil } {
-			callback()
+			run_timer_callback(callback)
 		}
 	}
 	return callbacks.len > 0
+}
+
+// Any window's build may find a timer due, but the callback belongs to none of them.
+fn run_timer_callback(callback TimerFn) {
+	$if macos {
+		$if !ui_custom_rendering ? {
+			previous := enter_state(unsafe { nil })
+			defer { leave_state(previous) }
+			callback()
+			return
+		}
+	}
+	callback()
 }

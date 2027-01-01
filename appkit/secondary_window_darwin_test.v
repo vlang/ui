@@ -1,0 +1,143 @@
+module ui
+
+$if !ui_custom_rendering ? {
+	import macos
+
+	@[heap]
+	struct WindowProbe {
+	mut:
+		events []string
+		builds int
+		width  f64
+		text   string
+	}
+
+	fn probe_window(mut probe WindowProbe, label string) WindowConfig {
+		return WindowConfig{
+			title:  label
+			width:  320
+			height: 200
+			build:  fn [mut probe, label] () Element {
+				probe.builds++
+				probe.width = bounds().width
+				return screen(0xffffff, [
+					button('go', label, rect(0, 0, 80, 30), BoxStyle{}, TextStyle{}),
+					text_field('name', '', label, rect(0, 40, 120, 30), BoxStyle{}, TextStyle{},
+						0),
+				])
+			}
+			event:  fn [mut probe] (action string) {
+				probe.events << action
+				probe.text = text('name')
+			}
+			closed: fn [mut probe] () {
+				probe.events << 'closed'
+			}
+		}
+	}
+
+	// The tests have no application loop, so stand in for the part of it that opens
+	// the main window.
+	fn open_test_host(mut probe WindowProbe) {
+		mut st := main_state()
+		config := probe_window(mut probe, 'main')
+		st.build_screen = config.build
+		st.event_handler = config.event
+		ensure_runtime_classes()
+		if native_is_nil(st.window) {
+			native_current_app()
+			st.app_delegate = native_new_object('UI2AppDelegate')
+			st.window = native_new_window(native_rect(0, 0, 500, 400), 'main')
+			macos.msg_void1(st.window, 'setDelegate:', st.app_delegate)
+			st.root_view = native_new_flipped_view(native_rect(0, 0, 500, 400), BoxStyle{})
+			native_set_content_view(st.window, st.root_view)
+			st.button_handler = native_new_object('UI2ButtonHandler')
+		}
+		refresh()
+	}
+
+	fn tap(id u64) {
+		st := if id == 0 { main_state() } else { window_state(id) or { panic('window closed') } }
+		sender := st.views['go'] or { panic('button missing') }
+		ui2_button_tap(voidptr(st.button_handler), unsafe { nil }, voidptr(sender))
+	}
+
+	fn test_windows_keep_their_trees_and_events_apart() {
+		pool := macos.autorelease_pool_new()
+		defer { macos.release(pool) }
+		mut main_probe := &WindowProbe{}
+		mut a := &WindowProbe{}
+		mut b := &WindowProbe{}
+		open_test_host(mut main_probe)
+		first := open_window(probe_window(mut a, 'first')) or { panic('no window') }
+		second := open_window(probe_window(mut b, 'second')) or { panic('no window') }
+		assert a.width == 320 && main_probe.width == 500
+		assert state().window_id == 0
+
+		tap(first.id)
+		tap(second.id)
+		tap(0)
+		assert a.events == ['go'] && a.text == 'first'
+		assert b.events == ['go'] && b.text == 'second'
+		assert main_probe.events == ['go'] && main_probe.text == 'main'
+
+		// A refresh of one window leaves the others alone.
+		builds := [main_probe.builds, a.builds, b.builds]
+		first.refresh()
+		refresh_pending_windows()
+		assert [main_probe.builds, a.builds, b.builds] == [builds[0], builds[1] + 1, builds[2]]
+
+		first.close()
+		assert !first.is_open() && second.is_open()
+		assert a.events == ['go', 'closed']
+		release_closed_windows()
+		first.close()
+		first.refresh()
+		refresh_pending_windows()
+		tap(second.id)
+		assert b.events == ['go', 'go']
+
+		// Closing the main window takes the rest with it.
+		ui2_main_window_will_close(unsafe { nil }, unsafe { nil }, unsafe { nil })
+		assert !second.is_open()
+		release_closed_windows()
+		assert window_registry().windows.len == 0
+	}
+
+	fn test_close_window_closes_only_the_window_whose_handler_runs() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		window := open_window(WindowConfig{
+			...probe_window(mut probe, 'dialog')
+			event: fn (_ string) {
+				close_window()
+			}
+		}) or { panic('no window') }
+		tap(window.id)
+		assert !window.is_open()
+		assert probe.events == ['closed']
+		release_closed_windows()
+	}
+
+	fn test_timers_found_due_by_a_secondary_window_act_on_the_main_one() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		window := open_window(probe_window(mut probe, 'second')) or { panic('no window') }
+		mut seen := &WindowProbe{}
+		after(0, fn [mut seen] () {
+			seen.width = bounds().width
+		})
+		refresh_window(window.id)
+		assert seen.width == 500
+		window.close()
+		release_closed_windows()
+	}
+
+	fn test_windows_stay_on_screen() {
+		assert clamp_window_origin(50, 0, 1000, 400) == 50
+		assert clamp_window_origin(900, 0, 1000, 400) == 600
+		assert clamp_window_origin(-20, 0, 1000, 400) == 0
+	}
+}

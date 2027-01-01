@@ -74,6 +74,26 @@ static inline void ui2_macos_add_tracking_area(void* view) {
 	((void (*)(void*, void*))objc_msgSend)(area, sel_registerName("release"));
 }
 
+// Queues an event that does nothing. A modal loop looks at whether it was stopped only
+// after an event, so one stopped from a timer needs something to wake it.
+static inline void ui2_macos_post_empty_event(void* app) {
+	struct { double x; double y; } origin = { 0, 0 };
+	void* event_class;
+#if __has_feature(objc_arc)
+	event_class = (__bridge void*)objc_getClass("NSEvent");
+#else
+	event_class = (void*)objc_getClass("NSEvent");
+#endif
+	const unsigned long application_defined = 15;
+	void* event = ((void* (*)(void*, void*, unsigned long, __typeof__(origin), unsigned long, double,
+		long, void*, short, long, long))objc_msgSend)(event_class,
+		sel_registerName("otherEventWithType:location:modifierFlags:timestamp:windowNumber:context:subtype:data1:data2:"),
+		application_defined, origin, 0, 0.0, 0, (void*)0, 0, 0, 0);
+	if (event == (void*)0) return;
+	((void (*)(void*, void*, void*, signed char))objc_msgSend)(app,
+		sel_registerName("postEvent:atStart:"), event, 1);
+}
+
 // CALayer's shadowOpacity is a float, which the bridge's double setters would
 // pass in the wrong register width.
 static inline void ui2_macos_msg_void_float(void* obj, void* sel, float value) {
