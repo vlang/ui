@@ -107,3 +107,44 @@ fn test_macos_menu_bar_tolerates_empty_and_repeated_menus() {
 	assert macos_menu_titles(macos_submenu(main_menu, 2)) == ['Minimize', 'Zoom', '-',
 		'Bring All to Front']
 }
+
+fn test_macos_menu_bar_ends_with_window_and_then_a_declared_help_menu() {
+	pool := macos.autorelease_pool_new()
+	defer {
+		macos.release(pool)
+	}
+	file := Menu{
+		title: 'File'
+		items: [menu_item('open', 'Open')]
+	}
+	window := Menu{
+		title: 'Window'
+		items: [menu_item('float', 'Float on Top')]
+	}
+	help := Menu{
+		title: 'Help'
+		items: [menu_item('guide', 'User Guide')]
+	}
+	system_rows := ['Minimize', 'Zoom', '-', 'Bring All to Front']
+	for menus in [[file, window, help], [window, help, file], [help, file]] {
+		macos_install_menu_bar('Demo', menus)
+		main_menu := macos.msg_id(macos_shared_application(), 'mainMenu')
+		assert macos.msg_i64(main_menu, 'numberOfItems') == 4
+		assert macos_menu_titles(main_menu)[1..] == ['File', 'Window', 'Help']
+		assert macos_menu_titles(macos_submenu(main_menu, 0))[0] == 'Hide Demo'
+		assert macos_menu_titles(macos_submenu(main_menu, 1)) == ['Open']
+		window_menu := macos_submenu(main_menu, 2)
+		window_rows := if menus.len == 3 { ['Float on Top', '-'] } else { []string{} }
+		assert macos_menu_titles(window_menu)[..window_rows.len] == window_rows
+		assert macos_menu_titles(window_menu)[window_rows.len..] == system_rows
+		assert macos.msg_id(macos_shared_application(), 'windowsMenu') == window_menu
+		help_menu := macos_submenu(main_menu, 3)
+		assert macos_menu_titles(help_menu) == ['User Guide']
+		guide := macos.msg_id_u64(help_menu, 'itemAtIndex:', 0)
+		assert macos_menu_state().bar_ids[u64(voidptr(guide))] == 'guide'
+	}
+	// A second Help menu stays where it was declared.
+	macos_install_menu_bar('Demo', [help, help, file])
+	main_menu := macos.msg_id(macos_shared_application(), 'mainMenu')
+	assert macos_menu_titles(main_menu)[1..] == ['Help', 'File', 'Window', 'Help']
+}
