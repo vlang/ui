@@ -317,6 +317,7 @@ fn native_defer_frame_callbacks(events []PendingAnimationEvent, now i64) bool {
 		registry.frame_callbacks << FrameCallback{ window_id: st.window_id, event: event }
 	}
 	if events.len > 0 || timer_is_due(now) {
+		registry.frame_callbacks_due = true
 		cb := run_frame_callbacks
 		native_dispatch_main(cb)
 	}
@@ -328,11 +329,16 @@ fn run_frame_callbacks() {
 	for timer in take_due_timers(animation_now_ms()) {
 		registry.frame_callbacks << FrameCallback{ timer: timer }
 	}
+	drain_frame_callbacks()
+}
+
+// Takes no timers itself: one that keeps setting itself again waits for the next frame.
+fn drain_frame_callbacks() {
+	mut registry := window_registry()
 	count := registry.frame_callbacks.len
-	if count == 0 { return }
-	if count > 1 {
-		// Whatever is left when one of them waits in a modal loop runs in that loop.
-		cb := run_frame_callbacks
+	if count > 0 {
+		// When one of them waits in a modal loop, this goes on with the rest there.
+		cb := drain_frame_callbacks
 		native_dispatch_main(cb)
 	}
 	// Those queued meanwhile wait for the turn that was asked for with them.
@@ -349,7 +355,10 @@ fn run_frame_callbacks() {
 		callback.event.callback(callback.event.event)
 		leave_state(previous)
 	}
-	request_animation_refresh()
+	if count > 0 { request_animation_refresh() }
+	registry.frame_callbacks_due = false
+	// Behind the rebuild, which shows what the callbacks changed.
+	schedule_screenshot_capture()
 }
 
 // refresh_element reconciles one existing keyed subtree without rebuilding the
@@ -929,6 +938,8 @@ fn schedule_screenshot_capture() {
 	if st.screenshot_captured || st.screenshot_pending || screenshot_path().trim_space() == '' {
 		return
 	}
+	// run_frame_callbacks asks again once they have run.
+	if window_registry().frame_callbacks_due { return }
 	st.screenshot_pending = true
 	// UI_SCREENSHOT_DELAY waits this many seconds after launch, for content
 	// that loads asynchronously. Capture then happens even without a render.

@@ -2,6 +2,7 @@ module ui
 
 $if !ui_custom_rendering ? {
 	import macos
+	import os
 	import time
 
 	@[heap]
@@ -413,7 +414,7 @@ $if !ui_custom_rendering ? {
 			refresh()
 			assert probe.builds == builds + 1
 			probe.events << 'first'
-			run_frame_callbacks()
+			drain_frame_callbacks()
 			probe.events << 'first returned'
 		})
 		after(0, fn [mut probe] () {
@@ -424,6 +425,52 @@ $if !ui_custom_rendering ? {
 		run_frame_callbacks()
 		assert probe.events == ['first', 'second', 'first returned']
 		assert window_registry().frame_callbacks.len == 0
+	}
+
+	// The timer sets itself again each time, which must not put the capture off.
+	fn test_a_screenshot_waits_for_the_callbacks_of_one_frame() {
+		mut probe := &WindowProbe{}
+		open_test_host(mut probe)
+		mut st := main_state()
+		captured := st.screenshot_captured
+		path := os.getenv('UI_SCREENSHOT_PATH')
+		os.setenv('UI_SCREENSHOT_PATH', os.join_path(os.temp_dir(), 'ui_frame_callbacks.png'),
+			true)
+		defer {
+			os.setenv('UI_SCREENSHOT_PATH', path, true)
+			st.screenshot_pending = false
+			st.screenshot_captured = captured
+		}
+		st.screenshot_pending = false
+		st.screenshot_captured = false
+		mut next := &RepeatingTimer{}
+		next.start()
+		refresh()
+		assert !st.screenshot_pending
+		run_frame_callbacks()
+		assert st.screenshot_pending
+		drain_frame_callbacks()
+		assert next.starts == 2, 'the timer ran again without a frame'
+		cancel_timer(next.id)
+
+		// A frame without callbacks asks for it itself.
+		st.screenshot_pending = false
+		refresh()
+		assert st.screenshot_pending
+	}
+
+	@[heap]
+	struct RepeatingTimer {
+	mut:
+		id     TimerId
+		starts int
+	}
+
+	fn (mut timer RepeatingTimer) start() {
+		timer.starts++
+		timer.id = after(0, fn [mut timer] () {
+			timer.start()
+		})
 	}
 
 	fn test_animation_events_reach_the_window_they_belong_to() {
