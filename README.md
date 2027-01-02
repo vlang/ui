@@ -773,7 +773,8 @@ not zoom the window on its own, so detect the double click yourself (the
 `set_dock_icon_visible(false)` keeps an application out of the macOS Dock and
 the Cmd-Tab switcher while its windows still open and take focus. Call it before
 `run_window` in a helper process that shows a window for another application.
-Platforms without a Dock report false.
+With `-d ui_custom_rendering` the icon may still show briefly while the window
+launches. Platforms without a Dock report false.
 
 ## Timers
 

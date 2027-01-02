@@ -13,10 +13,11 @@ const dock_icon_state = &DockIconState{}
 // still open, take focus and receive keys. A helper process that opens a window
 // on behalf of another application uses it to avoid showing up as a second app.
 //
-// Call it before `run_window` (and before any `message_box`), so the icon never
-// appears. Every run function keeps the choice, and it may be changed while the
-// window is open. It reports whether the platform applied it; platforms without
-// a Dock report false.
+// Call it before `run_window` (and before any `message_box`); every run function
+// keeps the choice. With `-d ui_custom_rendering` the icon may still show briefly
+// while the window launches: Sokol makes the application a regular one before UI
+// can hide it again. It reports whether the platform applied the choice;
+// platforms without a Dock report false.
 pub fn set_dock_icon_visible(visible bool) bool {
 	mut state := unsafe { dock_icon_state }
 	state.hidden = !visible

@@ -1631,9 +1631,14 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 		mut state := unsafe { app }
 		state.wayland_scale = 0
 		state.idle_keepalive_started = false
-		// Sokol makes every macOS application a regular one while it launches.
+		// Sokol makes every macOS application a regular, active one while it
+		// launches. Hiding the icon again can deactivate it, and Sokol's own
+		// activation may still be pending, so ask for it once more.
 		if dock_icon_state.hidden {
 			native_set_dock_icon_visible(false)
+			if !app.hidden_window {
+				native_activate_application()
+			}
 		}
 		// Sokol's loops swap even when frame_fn returns early, so an undrawn backbuffer
 		// can be presented on drivers that discard it. Metal skips idle callbacks. X11
