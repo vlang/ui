@@ -2744,7 +2744,7 @@ fn native_update_label(view NativeView, frame NativeRect, text string, text_hex 
 // sets labels up, for the size of its cell: the text's width plus the inset an
 // NSTextField draws it with.
 fn native_measure_text_width(text string, style TextStyle) f64 {
-	mut st := state()
+	mut st := main_state() // one label serves every window
 	if native_is_nil(st.measure_label) {
 		st.measure_label = macos.msg_id_rect(macos.alloc('NSTextField'), 'initWithFrame:',
 			appkit_rect(native_rect(0, 0, 100, 20)))
