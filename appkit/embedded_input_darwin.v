@@ -96,6 +96,8 @@ $if !ui_custom_rendering ? {
 	}
 	@[export: 'ui2_embedded_pointer_other']
 	fn ui2_embedded_pointer_other(view voidptr, _cmd voidptr, event voidptr) {
+		previous := enter_view(view)
+		defer { leave_state(previous) }
 		if macos.msg_i64(macos.Id(event), 'buttonNumber') == 2 { fire_pointer_event(NativeView(view), 'middle', event) }
 	}
 

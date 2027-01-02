@@ -282,6 +282,53 @@ $if !ui_custom_rendering ? {
 		assert window_registry().windows.len == 0
 	}
 
+	// Stands for the NSEvent of a middle click at the window's origin.
+	fn middle_click_event() voidptr {
+		if macos.get_class('UI2TestMiddleClick') == unsafe { nil } {
+			cls := macos.allocate_class_pair(macos.get_class('NSObject'), 'UI2TestMiddleClick')
+			macos.add_method(cls, 'buttonNumber', voidptr(middle_button_number), 'q@:')
+			macos.add_method(cls, 'locationInWindow', voidptr(middle_click_location), '{CGPoint=dd}@:')
+			macos.register_class_pair(cls)
+		}
+		return voidptr(native_new_object('UI2TestMiddleClick'))
+	}
+
+	fn middle_button_number(_self voidptr, _cmd voidptr) i64 {
+		return 2
+	}
+
+	fn middle_click_location(_self voidptr, _cmd voidptr) C.ui2_darwin_point {
+		return C.ui2_darwin_point{
+			x: 0
+			y: 0
+		}
+	}
+
+	fn test_middle_clicks_reach_a_secondary_window() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		config := probe_window(mut probe, 'second')
+		window := open_window(WindowConfig{
+			...config
+			build: fn () Element {
+				return screen(0xffffff, [
+					Element{
+						...view('canvas', rect(0, 0, 320, 200), BoxStyle{}, [])
+						clickable: true
+					},
+				])
+			}
+		}) or { panic('no window') }
+		st := window_state(window.id) or { panic('no state') }
+		view := st.views['canvas'] or { panic('no canvas') }
+		ui2_embedded_pointer_other(voidptr(view), unsafe { nil }, middle_click_event())
+		assert probe.events.len == 1 && probe.events[0].starts_with('pointer:middle:canvas:')
+		assert main_probe.events == []
+		window.close()
+		release_closed_windows()
+	}
+
 	fn test_timers_found_due_by_a_secondary_window_act_on_the_main_one() {
 		mut main_probe := &WindowProbe{}
 		mut probe := &WindowProbe{}
