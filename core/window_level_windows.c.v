@@ -8,9 +8,8 @@ module ui
 
 #insert "@VMODROOT/windows/window_level_windows.h"
 
-fn C.ui2_set_windows_on_top(on_top int)
+fn C.ui2_set_windows_on_top(on_top int) int
 
 fn native_set_windows_on_top(on_top bool) bool {
-	C.ui2_set_windows_on_top(if on_top { 1 } else { 0 })
-	return true
+	return C.ui2_set_windows_on_top(if on_top { 1 } else { 0 }) != 0
 }

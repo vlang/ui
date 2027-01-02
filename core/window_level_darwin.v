@@ -15,8 +15,26 @@ fn native_set_windows_on_top(on_top bool) bool {
 	if windows == unsafe { nil } {
 		return true
 	}
+	// A window entering a level goes in front of the others there. Visible
+	// windows are listed front to back, so they go last and in reverse, which
+	// keeps their order; `windows` has none.
+	numbers := macos.msg_id_u64(macos.get_class('NSWindow'), 'windowNumbersWithOptions:', 0)
+	mut visible := []macos.Id{}
+	for i in u64(0) .. macos.msg_u64(numbers, 'count') {
+		number := macos.msg_i64(macos.msg_id_u64(numbers, 'objectAtIndex:', i), 'integerValue')
+		window := macos.msg_id_u64(app, 'windowWithWindowNumber:', u64(number))
+		if window != unsafe { nil } {
+			visible << window
+		}
+	}
 	for i in u64(0) .. macos.msg_u64(windows, 'count') {
-		native_set_window_on_top(macos.msg_id_u64(windows, 'objectAtIndex:', i), on_top)
+		window := macos.msg_id_u64(windows, 'objectAtIndex:', i)
+		if window !in visible {
+			native_set_window_on_top(window, on_top)
+		}
+	}
+	for window in visible.reverse() {
+		native_set_window_on_top(window, on_top)
 	}
 	return true
 }

@@ -17,6 +17,8 @@ const window_level_state = &WindowLevelState{}
 // windows included; on macOS a window on a level of its own keeps it. Call it
 // again after opening a window of your own, which would otherwise start out
 // behind. Panels from `show_embedded_panel` follow the choice by themselves.
+// The application's own windows keep their order among each other.
+//
 // It reports whether the platform can do it: macOS and Windows can, Linux, the
 // BSDs, Android and iOS report false.
 pub fn set_window_always_on_top(on_top bool) bool {
