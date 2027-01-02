@@ -44,6 +44,8 @@ fn C.ui2_macos_add_tracking_area(view voidptr)
 
 fn C.ui2_macos_post_empty_event(app voidptr)
 
+fn C.ui2_macos_perform_when_idle(obj voidptr, sel voidptr, arg voidptr)
+
 fn C.ui2_macos_msg_void_float(obj voidptr, sel voidptr, value f32)
 
 fn C.ui2_macos_set_shadow_path(layer voidptr, x f64, y f64, width f64, height f64, radius f64)
@@ -95,8 +97,9 @@ mut:
 struct RuntimeState {
 mut:
 	window_id           u64 // 0 for the main window
+	active              int // callbacks of this window on the stack, suspended ones too
 	modal_running       bool
-	closing             bool
+	closing             bool // closed, and waiting for release_closed_windows
 	closed_handler      TimerFn = unsafe { nil }
 	build_screen        BuildFn = BuildFn(unsafe { nil })
 	event_handler       EventFn = EventFn(unsafe { nil })

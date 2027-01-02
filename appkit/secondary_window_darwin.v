@@ -27,17 +27,25 @@ fn window_registry() &WindowRegistry {
 }
 
 // enter_state makes a window the current one and returns the previous, which the
-// caller hands back to leave_state.
+// caller hands back to leave_state. The calls nest: every one that enters leaves.
 fn enter_state(st &RuntimeState) &RuntimeState {
 	mut registry := window_registry()
 	previous := registry.current
 	registry.current = unsafe { st }
+	mut entered := state()
+	entered.active++
 	return previous
 }
 
 fn leave_state(previous &RuntimeState) {
+	mut left := state()
+	left.active--
 	mut registry := window_registry()
 	registry.current = unsafe { previous }
+	if left.closing && left.active == 0 {
+		cb := release_closed_windows
+		native_dispatch_idle(cb)
+	}
 }
 
 fn enter_window(window NativeView) &RuntimeState {
@@ -50,9 +58,9 @@ fn enter_window(window NativeView) &RuntimeState {
 // A view keeps the current window when it is not in one, as while being built.
 fn enter_view(view voidptr) &RuntimeState {
 	registry := window_registry()
-	if registry.windows.len == 0 { return registry.current }
+	if registry.windows.len == 0 { return enter_state(registry.current) }
 	window := macos.msg_id(macos.Id(view), 'window')
-	if native_is_nil(window) { return registry.current }
+	if native_is_nil(window) { return enter_state(registry.current) }
 	return enter_window(window)
 }
 
@@ -124,9 +132,10 @@ fn native_open_window(config WindowConfig, modal bool) ?Window {
 	if voidptr(config.ready) != unsafe { nil } { config.ready() }
 	if modal && !st.closing {
 		// Callbacks that arrive while the loop runs choose their own window.
-		enter_state(unsafe { nil })
+		opened := enter_state(unsafe { nil })
 		st.modal_running = true
 		macos.msg_void1(native_current_app(), 'runModalForWindow:', st.window)
+		leave_state(opened)
 		if !st.closing {
 			// AppKit returns at once when asked from inside a drawing pass.
 			st.modal_running = false
@@ -227,18 +236,24 @@ fn refresh_all_windows() {
 	for id in window_registry().windows.map(it.window_id) { refresh_window(id) }
 }
 
+// A closed window is taken apart only once none of its callbacks is on the stack.
+// One may be waiting in a dialog, whose loop runs other callbacks, and goes on to
+// use the window afterwards.
 fn release_closed_windows() {
 	mut registry := window_registry()
-	closed := registry.windows.filter(it.closing)
-	registry.windows = registry.windows.filter(!it.closing)
-	for st in closed {
+	closed := registry.windows.filter(it.closing && it.active == 0)
+	registry.windows = registry.windows.filter(!it.closing || it.active > 0)
+	for window_state in closed {
+		mut st := unsafe { window_state }
 		previous := enter_state(st)
 		remove_stale_nodes(map[string]bool{})
-		leave_state(previous)
 		macos.msg_void1(st.window, 'setDelegate:', native_nil_view())
 		macos.release(st.window)
 		macos.release(st.button_handler)
 		macos.release(st.app_delegate)
+		// Nothing may find the views again.
+		unsafe { *st = RuntimeState{} }
+		leave_state(previous)
 	}
 }
 
@@ -256,10 +271,6 @@ fn ui2_secondary_window_will_close(_self voidptr, _cmd voidptr, notification voi
 		macos.msg_void(native_current_app(), 'stopModal')
 		C.ui2_macos_post_empty_event(native_current_app())
 	}
-	// The close may have come from one of the window's own controls, which AppKit is
-	// still using, so the views go once the event is over.
-	cb := release_closed_windows
-	native_dispatch_main(cb)
 }
 
 // Without its main window the application would linger with only these open.

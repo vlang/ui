@@ -149,6 +149,55 @@ $if !ui_custom_rendering ? {
 		release_closed_windows()
 	}
 
+	// What a dialog's loop does while the handler that opened it waits.
+	fn run_queued_callbacks() {
+		previous := enter_state(unsafe { nil })
+		defer { leave_state(previous) }
+		release_closed_windows()
+	}
+
+	fn test_a_closed_window_outlives_its_suspended_handler() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		window := open_window(WindowConfig{
+			...probe_window(mut probe, 'dialog')
+			event: fn [mut probe] (_ string) {
+				close_window()
+				run_queued_callbacks()
+				probe.text = text('name')
+				probe.width = bounds().width
+			}
+		}) or { panic('no window') }
+		mut st := window_state(window.id) or { panic('no state') }
+		probe.width = 0
+		tap(window.id)
+		assert probe.text == 'dialog' && probe.width == 320
+		assert st.active == 0 && window_registry().windows.len == 1
+
+		release_closed_windows()
+		assert window_registry().windows.len == 0
+		assert native_is_nil(st.window) && native_is_nil(st.root_view) && st.views.len == 0
+	}
+
+	fn test_a_view_outside_any_window_keeps_the_count_balanced() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		window := open_window(probe_window(mut probe, 'second')) or { panic('no window') }
+		st := window_state(window.id) or { panic('no state') }
+		loose := native_new_flipped_view(native_rect(0, 0, 10, 10), BoxStyle{})
+		defer { macos.release(loose) }
+		outer := enter_state(st)
+		inner := enter_view(loose)
+		assert state().window_id == window.id && st.active == 2
+		leave_state(inner)
+		leave_state(outer)
+		assert state().window_id == 0 && st.active == 0
+		window.close()
+		release_closed_windows()
+	}
+
 	fn test_timers_found_due_by_a_secondary_window_act_on_the_main_one() {
 		mut main_probe := &WindowProbe{}
 		mut probe := &WindowProbe{}

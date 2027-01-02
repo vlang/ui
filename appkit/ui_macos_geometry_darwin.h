@@ -74,6 +74,14 @@ static inline void ui2_macos_add_tracking_area(void* view) {
 	((void (*)(void*, void*))objc_msgSend)(area, sel_registerName("release"));
 }
 
+// Sends `sel` to `obj` from a later turn of the run loop in its default mode. Modal
+// loops and the ones that track a mouse button, a resize or a menu use other modes, so
+// AppKit is not in the middle of an event then.
+static inline void ui2_macos_perform_when_idle(void* obj, void* sel, void* arg) {
+	((void (*)(void*, void*, void*, void*, double))objc_msgSend)(obj,
+		sel_registerName("performSelector:withObject:afterDelay:"), sel, arg, 0.0);
+}
+
 // Queues an event that does nothing. A modal loop looks at whether it was stopped only
 // after an event, so one stopped from a timer needs something to wake it.
 static inline void ui2_macos_post_empty_event(void* app) {

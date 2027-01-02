@@ -596,13 +596,26 @@ fn ui2_dispatch_callback(_self voidptr, _cmd voidptr, boxed_callback voidptr) {
 	}
 }
 
-fn native_dispatch_main(callback VoidCallback) {
+fn native_dispatcher() macos.Id {
 	mut helpers := native_macos_helpers()
 	if objc_is_nil(helpers.dispatcher) {
 		helpers.dispatcher = macos.msg_id(macos.alloc('UI2MainDispatcher'), 'init')
 	}
-	boxed_callback := macos.msg_id_u64(macos.get_class('NSNumber'), 'numberWithUnsignedLongLong:', u64(voidptr(callback)))
-	darwin_msg_void_sel_id_bool(helpers.dispatcher, 'performSelectorOnMainThread:withObject:waitUntilDone:', macos.sel('runCallback:'), boxed_callback, false)
+	return helpers.dispatcher
+}
+
+fn native_boxed_callback(callback VoidCallback) macos.Id {
+	return macos.msg_id_u64(macos.get_class('NSNumber'), 'numberWithUnsignedLongLong:', u64(voidptr(callback)))
+}
+
+fn native_dispatch_main(callback VoidCallback) {
+	darwin_msg_void_sel_id_bool(native_dispatcher(), 'performSelectorOnMainThread:withObject:waitUntilDone:', macos.sel('runCallback:'), native_boxed_callback(callback), false)
+}
+
+// native_dispatch_idle runs callback on the main thread, where it must be called, once
+// the event being handled is over, and not inside a modal or mouse-tracking loop.
+fn native_dispatch_idle(callback VoidCallback) {
+	C.ui2_macos_perform_when_idle(native_dispatcher(), macos.sel('runCallback:'), native_boxed_callback(callback))
 }
 
 fn native_observe_bounds(observer macos.Id, view macos.Id) {
