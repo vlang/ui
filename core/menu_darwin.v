@@ -93,8 +93,9 @@ fn native_remove_tray() {
 // A declared menu titled like the app is not a menu of its own: its rows go
 // at the top of the application menu, where a Mac app keeps About and
 // Settings. The application menu also gets the system's Hide rows, and the bar
-// ends with a Window menu (Minimize, Zoom, Bring All to Front) as on every Mac
-// app; a declared "Window" menu gets those rows after its own.
+// gets a Window menu (Minimize, Zoom, Bring All to Front) after the declared
+// menus, as on every Mac app; a declared "Window" menu gets those rows after
+// its own. Only a declared "Help" menu follows it.
 fn macos_install_menu_bar(app_name string, menus []Menu) {
 	mut ids := map[u64]string{}
 	main_menu := macos.msg_id(macos.alloc('NSMenu'), 'init')
@@ -122,35 +123,34 @@ fn macos_install_menu_bar(app_name string, menus []Menu) {
 	macos.release(app_menu)
 	macos.release(app_menu_item)
 
-	mut window_menu := macos.Id(unsafe { nil })
-	for m in menus {
+	// The Window menu and then a declared Help menu end the bar whatever their
+	// place in the declaration, as on every Mac app; a declared Window menu
+	// keeps its own rows above AppKit's.
+	mut declared_window := -1
+	mut declared_help := -1
+	for i, m in menus {
 		if macos_is_app_menu(m, app_name) {
 			continue
 		}
-		title := macos.msg_id3(macos.alloc('NSMenuItem'), 'initWithTitle:action:keyEquivalent:', macos.nsstring(m.title), macos.Id(unsafe { nil }), macos.nsstring(''))
-		rows := macos_build_menu(m.title, m.items, mut ids)
-		if m.title == 'Window' && window_menu == unsafe { nil } {
-			if m.items.len > 0 {
-				macos_add_separator(rows)
-			}
-			macos_add_window_items(rows)
-			window_menu = rows
+		if m.title == 'Window' && declared_window < 0 {
+			declared_window = i
+			continue
 		}
-		macos.msg_void1(title, 'setSubmenu:', rows)
-		macos.release(rows)
-		macos.msg_void1(main_menu, 'addItem:', title)
-		macos.release(title)
+		if m.title == 'Help' && declared_help < 0 {
+			declared_help = i
+			continue
+		}
+		macos_add_bar_menu(main_menu, m.title, macos_build_menu(m.title, m.items, mut ids))
 	}
-	if window_menu == unsafe { nil } {
-		title := macos.msg_id3(macos.alloc('NSMenuItem'), 'initWithTitle:action:keyEquivalent:', macos.nsstring('Window'), macos.Id(unsafe { nil }), macos.nsstring(''))
-		rows := macos.msg_id1(macos.alloc('NSMenu'), 'initWithTitle:', macos.nsstring('Window'))
-		macos.msg_void_bool(rows, 'setAutoenablesItems:', false)
-		macos_add_window_items(rows)
-		macos.msg_void1(title, 'setSubmenu:', rows)
-		macos.msg_void1(main_menu, 'addItem:', title)
-		macos.release(title)
-		window_menu = rows
-		macos.release(rows)
+	window_items := if declared_window >= 0 { menus[declared_window].items } else { []MenuItem{} }
+	window_menu := macos_build_menu('Window', window_items, mut ids)
+	if window_items.len > 0 {
+		macos_add_separator(window_menu)
+	}
+	macos_add_window_items(window_menu)
+	macos_add_bar_menu(main_menu, 'Window', window_menu)
+	if declared_help >= 0 {
+		macos_add_bar_menu(main_menu, 'Help', macos_build_menu('Help', menus[declared_help].items, mut ids))
 	}
 
 	app := macos_shared_application()
@@ -167,6 +167,16 @@ fn macos_install_menu_bar(app_name string, menus []Menu) {
 // application menu: it carries the app's own name.
 fn macos_is_app_menu(m Menu, app_name string) bool {
 	return app_name.len > 0 && m.title == app_name
+}
+
+// macos_add_bar_menu appends a menu to the main menu and hands it over: the
+// main menu holds it from here on.
+fn macos_add_bar_menu(main_menu macos.Id, title string, menu macos.Id) {
+	item := macos.msg_id3(macos.alloc('NSMenuItem'), 'initWithTitle:action:keyEquivalent:', macos.nsstring(title), macos.Id(unsafe { nil }), macos.nsstring(''))
+	macos.msg_void1(item, 'setSubmenu:', menu)
+	macos.release(menu)
+	macos.msg_void1(main_menu, 'addItem:', item)
+	macos.release(item)
 }
 
 fn macos_add_separator(menu macos.Id) {
