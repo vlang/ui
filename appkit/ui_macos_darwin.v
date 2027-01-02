@@ -299,6 +299,59 @@ pub fn refresh() {
 	schedule_screenshot_capture()
 }
 
+// FrameCallback is an animation event or an `after` callback, whichever is set.
+struct FrameCallback {
+	window_id u64
+	event     PendingAnimationEvent
+	timer     TimerFn = unsafe { nil }
+}
+
+// native_defer_frame_callbacks puts off the callbacks a frame found due until it has
+// been rendered. Run from inside it, one that opens a modal window or a dialog would
+// keep this window from drawing until that closed.
+fn native_defer_frame_callbacks(events []PendingAnimationEvent, now i64) bool {
+	st := state()
+	if !st.rendering { return false }
+	mut registry := window_registry()
+	for event in events {
+		registry.frame_callbacks << FrameCallback{ window_id: st.window_id, event: event }
+	}
+	if events.len > 0 || timer_is_due(now) {
+		cb := run_frame_callbacks
+		native_dispatch_main(cb)
+	}
+	return true
+}
+
+fn run_frame_callbacks() {
+	mut registry := window_registry()
+	for timer in take_due_timers(animation_now_ms()) {
+		registry.frame_callbacks << FrameCallback{ timer: timer }
+	}
+	count := registry.frame_callbacks.len
+	if count == 0 { return }
+	if count > 1 {
+		// Whatever is left when one of them waits in a modal loop runs in that loop.
+		cb := run_frame_callbacks
+		native_dispatch_main(cb)
+	}
+	// Those queued meanwhile wait for the turn that was asked for with them.
+	for _ in 0 .. count {
+		if registry.frame_callbacks.len == 0 { break }
+		callback := registry.frame_callbacks[0]
+		registry.frame_callbacks.delete(0)
+		if voidptr(callback.event.callback) == unsafe { nil } {
+			run_timer_callback(callback.timer)
+			continue
+		}
+		st := if callback.window_id == 0 { main_state() } else { window_state(callback.window_id) or { continue } }
+		previous := enter_state(st)
+		callback.event.callback(callback.event.event)
+		leave_state(previous)
+	}
+	request_animation_refresh()
+}
+
 // refresh_element reconciles one existing keyed subtree without rebuilding the
 // rest of the window. It is intended for high-frequency virtualized content
 // such as a spreadsheet surface during native scrollbar tracking.
@@ -314,7 +367,11 @@ pub fn refresh_element(id string, element Element) {
 		eprintln('ui: ${err}')
 		return
 	}
+	// A callback that ran now could replace the views this is about to update.
+	rendering := st.rendering
+	st.rendering = true
 	animated := apply_widget_animations_for_visibility(element, animation_now_ms(), false, false)
+	st.rendering = rendering
 	started := time.sys_mono_now()
 	st.refresh_debug = RefreshDebug{
 		active: true
@@ -3767,6 +3824,9 @@ fn ui2_app_did_finish_launching(_self voidptr, _cmd voidptr, _notification voidp
 	native_make_key_and_order_front(st.window)
 	native_activate()
 	refresh()
+	// Before the window is first shown, so that one which hides the title bar does it
+	// without the bar flashing up.
+	run_frame_callbacks()
 	fire_window_ready()
 }
 

@@ -16,6 +16,7 @@ mut:
 	windows []&RuntimeState
 	last_id u64
 	pending map[u64]bool // windows waiting for a refresh, guarded by mutex
+	frame_callbacks []FrameCallback // found due by a frame, oldest first
 }
 
 const window_registry_singleton = &WindowRegistry{

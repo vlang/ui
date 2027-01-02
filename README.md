@@ -784,9 +784,10 @@ ui.cancel_timer(toast) // call it off, e.g. when the user dismisses it first
 ```
 
 Callbacks run where widget animation callbacks do, between building the
-declared tree and rendering it, and a refresh is requested so whatever they
-change is drawn next. `timer_pending(id)` reports whether a callback has yet to
-run. A negative or non-finite delay runs at the next build.
+declared tree and rendering it (with AppKit, right after that frame is
+rendered), and a refresh is requested so whatever they change is drawn next.
+`timer_pending(id)` reports whether a callback has yet to run. A negative or
+non-finite delay runs at the next build.
 
 ## Clipboard
 

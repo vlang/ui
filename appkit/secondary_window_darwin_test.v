@@ -292,7 +292,58 @@ $if !ui_custom_rendering ? {
 			seen.width = bounds().width
 		})
 		refresh_window(window.id)
+		assert seen.width == 0
+		run_frame_callbacks()
 		assert seen.width == 500
+		window.close()
+		release_closed_windows()
+	}
+
+	// The first callback stands for one that waits in a modal window: it runs what that
+	// window's loop would.
+	fn test_frame_callbacks_leave_the_window_free_to_draw() {
+		mut probe := &WindowProbe{}
+		open_test_host(mut probe)
+		after(0, fn [mut probe] () {
+			builds := probe.builds
+			refresh()
+			assert probe.builds == builds + 1
+			probe.events << 'first'
+			run_frame_callbacks()
+			probe.events << 'first returned'
+		})
+		after(0, fn [mut probe] () {
+			probe.events << 'second'
+		})
+		refresh()
+		assert probe.events == []
+		run_frame_callbacks()
+		assert probe.events == ['first', 'second', 'first returned']
+		assert window_registry().frame_callbacks.len == 0
+	}
+
+	fn test_animation_events_reach_the_window_they_belong_to() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		window := open_window(probe_window(mut probe, 'second')) or { panic('no window') }
+		st := window_state(window.id) or { panic('no state') }
+		mut seen := &WindowProbe{}
+		previous := enter_state(st)
+		animation(
+			duration: 0
+			x:        5
+			on_event: fn [mut seen] (event AnimationEvent) {
+				if event.kind == .complete {
+					seen.width = bounds().width
+				}
+			}
+		).start('go')
+		leave_state(previous)
+		refresh_window(window.id)
+		assert seen.width == 0
+		run_frame_callbacks()
+		assert seen.width == 320
 		window.close()
 		release_closed_windows()
 	}

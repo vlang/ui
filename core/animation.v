@@ -983,6 +983,11 @@ fn apply_widget_animations_for_visibility(root Element, now i64, visible_only bo
 	}
 	runtime.mutex.unlock()
 	discard_reverted_reduced_runs(stale_reverted)
+	$if macos {
+		$if !ui_custom_rendering ? {
+			if native_defer_frame_callbacks(pending, now) { return result }
+		}
+	}
 	dispatch_animation_events(pending)
 	// `after` callbacks run at the same point as animation callbacks; what they
 	// change is picked up by the build this refresh asks for.
