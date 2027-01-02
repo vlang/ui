@@ -772,8 +772,10 @@ not zoom the window on its own, so detect the double click yourself (the
 
 `set_window_always_on_top(true)` keeps the application's windows above those of
 other applications on macOS and Windows; `false` returns them to the normal
-order. It may be called before `run_window`. A window the application opens
-itself afterwards starts at the normal level, so call it again for that one.
+order. It may be called before `run_window`. Hidden and borderless windows and
+`show_embedded_panel` panels follow it too; on macOS a window on a level of its
+own keeps it. A window the application opens itself afterwards starts at the
+normal level, so call it again for that one.
 Other platforms report false.
 
 Window order and keyboard focus are independent. Call
