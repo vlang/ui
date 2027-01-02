@@ -443,7 +443,7 @@ pub:
 	image_path   string
 	tooltip      string
 	placeholder  string
-	frame        Rect
+	frame        Rect // relative to the parent's top-left; not portable on a root element
 	box          BoxStyle
 	text_style   TextStyle
 	native_style bool // button: let the platform own bezel and interaction styling
@@ -635,6 +635,9 @@ fn intersect_rect(a Rect, b Rect) Rect {
 	}
 }
 
+// screen fills the window and is meant as the root of a tree. A root screen has
+// no origin of its own: its children's frames start at the top-left of the
+// content area, which is below the menu bar when that is drawn in the window.
 pub fn screen(bg u32, children []Element) Element {
 	return Element{
 		kind:     .screen
@@ -645,6 +648,8 @@ pub fn screen(bg u32, children []Element) Element {
 	}
 }
 
+// view is a container placed at frame in its parent. Its children's frames are
+// relative to the view's own top-left, not to the window.
 pub fn view(id string, frame Rect, box_ BoxStyle, children []Element) Element {
 	return Element{
 		kind:     .view
@@ -778,6 +783,8 @@ pub fn view_with_long_press_and_swipe_left(id string, frame Rect, box_ BoxStyle,
 	}
 }
 
+// scroll is a view whose content scrolls. Its children's frames are relative to
+// its top-left at scroll offset zero, and move with the scroll position.
 pub fn scroll(id string, frame Rect, bg u32, children []Element) Element {
 	return Element{
 		kind:     .scroll

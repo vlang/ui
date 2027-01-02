@@ -268,7 +268,7 @@ fn run_window_with_min_size(title string, width int, height int, min_width int, 
 	}
 	publish_menu_context(event_fn, title, unsafe { nil })
 	ensure_runtime_classes()
-	native_set_activation_policy_regular()
+	native_set_dock_icon_visible(!dock_icon_state.hidden)
 	delegate := native_new_object('UI2AppDelegate')
 	st.app_delegate = delegate
 	native_set_delegate(delegate)
@@ -1256,12 +1256,7 @@ fn element_rect(r Rect) NativeRect {
 	return native_rect(r.x, r.y, r.width, r.height)
 }
 
-fn render_root(declared Element) {
-	root := apply_widget_animations(declared)
-	validate_element_tree(root) or {
-		eprintln('ui: ${err}')
-		return
-	}
+fn reset_window_registrations() {
 	mut st := state()
 	st.views = map[string]NativeView{}
 	st.view_keys = map[string]string{}
@@ -1285,9 +1280,27 @@ fn render_root(declared Element) {
 	st.textview_ids = map[u64]string{}
 	st.textview_action_ids = map[u64]string{}
 	st.scroll_ids = map[u64]string{}
+}
+
+fn render_root(declared Element) {
+	root := apply_widget_animations(declared)
+	validate_element_tree(root) or {
+		eprintln('ui: ${err}')
+		return
+	}
+	st := state()
+	// Panels and settings share the control registry but have their own native
+	// roots. A host refresh must leave their controls and editing state alone.
+	has_embedded := embedded_panels().panels.len > 0 || 'ui-embedded-settings' in st.nodes
+	if !has_embedded {
+		reset_window_registrations()
+	}
 	native_set_box_background(st.root_view, root.box)
 	mut active := map[string]bool{}
 	render_children(st.root_view, root.children, '', mut active)
+	if has_embedded {
+		reconcile_embedded_registrations(root.children, mut active)
+	}
 	remove_stale_nodes(active)
 	// Content can move under a pointer that stays put: a dialog that opens
 	// under it needs its hover and its cursor without waiting for a move.
@@ -1465,6 +1478,7 @@ fn render_element(parent NativeView, source Element, key string, mut active map[
 		.scroll {
 			// Observe scroll position changes for virtualized lists
 			clip := macos.msg_id(native, 'contentView')
+			st.scroll_ids.delete(u64(voidptr(clip)))
 			if el.id.len > 0 {
 				st.scroll_ids[u64(voidptr(clip))] = el.id
 				// Sizing the document below can move the clip view, and the scroll it
@@ -1526,6 +1540,8 @@ fn render_element(parent NativeView, source Element, key string, mut active map[
 		}
 		.text_area {
 			tv := text_area_text_view(native, el.disable_scroll)
+			st.textview_ids.delete(u64(voidptr(tv)))
+			st.textview_action_ids.delete(u64(voidptr(tv)))
 			if el.id.len > 0 {
 				st.textview_ids[u64(voidptr(tv))] = el.id
 				st.text_area_direct[el.id] = el.disable_scroll
@@ -1783,8 +1799,9 @@ fn register_pointer(native NativeView, el Element) {
 }
 
 fn register_hover(native NativeView, el Element) {
+	mut st := state()
+	st.hover_ids.delete(u64(voidptr(native)))
 	if el.hoverable && !el.hidden && element_action_id(el).len > 0 {
-		mut st := state()
 		st.hover_ids[u64(voidptr(native))] = element_action_id(el)
 	}
 }
@@ -2063,6 +2080,7 @@ fn unregister_node(key string, native NativeView, kind Kind, text_direct bool) {
 		st.pointer_button_id = ''
 	}
 	st.pointer_ids.delete(pointer)
+	st.hover_ids.delete(pointer)
 	st.image_symbols.delete(pointer)
 	st.pointer_clickable.delete(pointer)
 	st.pointer_buttons.delete(pointer)
@@ -2403,10 +2421,6 @@ fn native_current_app() macos.Id {
 
 fn native_activate() {
 	macos.msg_void_bool(native_current_app(), 'activateIgnoringOtherApps:', true)
-}
-
-fn native_set_activation_policy_regular() {
-	macos.msg_void_i64(native_current_app(), 'setActivationPolicy:', 0)
 }
 
 fn native_set_delegate(delegate NativeView) {
@@ -3832,6 +3846,7 @@ fn ui2_app_did_finish_launching(_self voidptr, _cmd voidptr, _notification voidp
 		st.button_handler = native_new_object('UI2ButtonHandler')
 	}
 	native_make_key_and_order_front(st.window)
+	apply_window_level()
 	native_activate()
 	refresh()
 	// Before the window is first shown, so that one which hides the title bar does it

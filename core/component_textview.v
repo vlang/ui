@@ -550,8 +550,27 @@ fn (mut b TvBuild) group(container int, ox f64, oy f64) []Element {
 	mut out := []Element{cap: fills.len + marks.len + blocks.len + front.len}
 	out << fills
 	out << marks
-	out << blocks
-	out << front
+	// Keyed, so they stay the same views when the number of highlights before
+	// them changes. Matched by position, some of them were replaced, and a
+	// drag that selects text ended when that was the view it started on.
+	out << tv_keyed(blocks, 'block')
+	out << tv_keyed(front, 'front')
+	return out
+}
+
+// tv_keyed gives each element without a key one from its place in the list.
+fn tv_keyed(elements []Element, prefix string) []Element {
+	mut out := []Element{cap: elements.len}
+	for i, el in elements {
+		if el.key.len > 0 {
+			out << el
+		} else {
+			out << Element{
+				...el
+				key: '${prefix}-${i}'
+			}
+		}
+	}
 	return out
 }
 
