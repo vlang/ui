@@ -141,6 +141,7 @@ fn native_open_window(config WindowConfig, modal bool) ?Window {
 	st.button_handler = native_new_object('UI2ButtonHandler')
 	st.root_view = native_new_flipped_view(native_rect(0, 0, config.width, config.height), BoxStyle{ bg: 0xffffff })
 	C.ui2_macos_add_tracking_area(st.root_view)
+	native_register_drop_types(st.root_view)
 	native_set_content_view(st.window, st.root_view)
 	macos.release(st.root_view)
 	registry.windows << st

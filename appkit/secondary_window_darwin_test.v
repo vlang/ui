@@ -282,6 +282,25 @@ $if !ui_custom_rendering ? {
 		assert window_registry().windows.len == 0
 	}
 
+	fn test_a_secondary_window_takes_drops() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		window := open_window(WindowConfig{
+			...probe_window(mut probe, 'second')
+			ready: fn () {
+				on_drop(fn (_ DropEvent) {})
+			}
+		}) or { panic('no window') }
+		root := (window_state(window.id) or { panic('no state') }).root_view
+		types := macos.msg_id(root, 'registeredDraggedTypes')
+		assert macos.msg_u64(types, 'count') == 2
+		assert ui2_dragging_entered(voidptr(root), unsafe { nil }, unsafe { nil }) == 1
+		assert voidptr(main_state().drop_handler) == unsafe { nil }
+		window.close()
+		release_closed_windows()
+	}
+
 	// Stands for the NSEvent of a middle click at the window's origin.
 	fn middle_click_event() voidptr {
 		if macos.get_class('UI2TestMiddleClick') == unsafe { nil } {
