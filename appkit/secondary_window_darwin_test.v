@@ -2,6 +2,7 @@ module ui
 
 $if !ui_custom_rendering ? {
 	import macos
+	import time
 
 	@[heap]
 	struct WindowProbe {
@@ -196,6 +197,89 @@ $if !ui_custom_rendering ? {
 		assert state().window_id == 0 && st.active == 0
 		window.close()
 		release_closed_windows()
+	}
+
+	@[heap]
+	struct ModalProbe {
+	mut:
+		outer  Window
+		inner  Window
+		events []string
+	}
+
+	const modal_probe_singleton = &ModalProbe{}
+
+	fn modal_probe() &ModalProbe {
+		return unsafe { modal_probe_singleton }
+	}
+
+	fn log_modal_event(event string) {
+		mut probe := modal_probe()
+		probe.events << event
+	}
+
+	fn open_inner_modal() {
+		run_modal_window(WindowConfig{
+			title:  'inner'
+			build:  fn () Element {
+				return screen(0xffffff, [])
+			}
+			ready:  fn () {
+				mut probe := modal_probe()
+				probe.inner = Window{
+					id: state().window_id
+				}
+				cb := close_outer_modal
+				native_dispatch_main(cb)
+			}
+			closed: fn () {
+				log_modal_event('inner closed')
+			}
+		})
+		log_modal_event('inner returned')
+	}
+
+	fn close_outer_modal() {
+		modal_probe().outer.close()
+		cb := close_inner_modal
+		native_dispatch_main(cb)
+	}
+
+	fn close_inner_modal() {
+		modal_probe().inner.close()
+	}
+
+	fn test_a_modal_window_closed_under_another_ends_after_it() {
+		// A loop that never ends must not hang the test run.
+		spawn fn () {
+			time.sleep(30 * time.second)
+			eprintln('a modal loop did not end')
+			exit(1)
+		}()
+		mut main_probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		shown := run_modal_window(WindowConfig{
+			title:  'outer'
+			build:  fn () Element {
+				return screen(0xffffff, [])
+			}
+			ready:  fn () {
+				mut probe := modal_probe()
+				probe.outer = Window{
+					id: state().window_id
+				}
+				cb := open_inner_modal
+				native_dispatch_main(cb)
+			}
+			closed: fn () {
+				log_modal_event('outer closed')
+			}
+		})
+		assert shown
+		assert modal_probe().events == ['outer closed', 'inner closed', 'inner returned']
+		assert native_is_nil(NativeView(macos.msg_id(native_current_app(), 'modalWindow')))
+		release_closed_windows()
+		assert window_registry().windows.len == 0
 	}
 
 	fn test_timers_found_due_by_a_secondary_window_act_on_the_main_one() {

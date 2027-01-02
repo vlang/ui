@@ -388,5 +388,13 @@ fn macos_menu_handler() macos.Id {
 fn ui2_menu_item_chosen(_self voidptr, _cmd voidptr, sender voidptr) {
 	st := macos_menu_state()
 	pointer := u64(sender)
-	emit_menu_event(st.bar_ids[pointer] or { st.tray_ids[pointer] or { '' } })
+	id := st.bar_ids[pointer] or { st.tray_ids[pointer] or { '' } }
+	// A menu acts on the main window, whichever one is in front or waits in a dialog.
+	$if !ui_custom_rendering ? {
+		previous := enter_state(unsafe { nil })
+		defer { leave_state(previous) }
+		emit_menu_event(id)
+	} $else {
+		emit_menu_event(id)
+	}
 }

@@ -46,6 +46,22 @@ fn leave_state(previous &RuntimeState) {
 		cb := release_closed_windows
 		native_dispatch_idle(cb)
 	}
+	stop_closed_modal_window()
+}
+
+// stop_closed_modal_window ends the innermost modal loop if its window has closed. A
+// window that closes under a dialog it is waiting for cannot end its loop yet, since
+// stopModal would end the dialog's. Every callback asks again as it returns, among
+// them the one that opened the dialog, whichever kind of dialog it was.
+fn stop_closed_modal_window() {
+	closed := window_registry().windows.filter(it.modal_running && it.closing)
+	if closed.len == 0 { return }
+	app := native_current_app()
+	innermost := NativeView(macos.msg_id(app, 'modalWindow'))
+	if closed.any(it.window == innermost) {
+		macos.msg_void(app, 'stopModal')
+		C.ui2_macos_post_empty_event(app)
+	}
 }
 
 fn enter_window(window NativeView) &RuntimeState {
@@ -135,10 +151,10 @@ fn native_open_window(config WindowConfig, modal bool) ?Window {
 		opened := enter_state(unsafe { nil })
 		st.modal_running = true
 		macos.msg_void1(native_current_app(), 'runModalForWindow:', st.window)
+		st.modal_running = false
 		leave_state(opened)
 		if !st.closing {
 			// AppKit returns at once when asked from inside a drawing pass.
-			st.modal_running = false
 			native_close_window(st.window_id)
 			return none
 		}
@@ -267,10 +283,6 @@ fn ui2_secondary_window_will_close(_self voidptr, _cmd voidptr, notification voi
 	// Set first, so that the handler finds the window closed and cannot close it again.
 	st.closing = true
 	if voidptr(st.closed_handler) != unsafe { nil } { st.closed_handler() }
-	if st.modal_running {
-		macos.msg_void(native_current_app(), 'stopModal')
-		C.ui2_macos_post_empty_event(native_current_app())
-	}
 }
 
 // Without its main window the application would linger with only these open.
