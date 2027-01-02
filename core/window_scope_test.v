@@ -1,6 +1,11 @@
 @[has_globals]
 module ui
 
+fn testsuite_begin() {
+	// The system's reduced motion setting would skip the animations.
+	set_reduced_motion_policy(.allow)
+}
+
 // A box that slides to x over a second, in a window that reuses the same ids.
 fn sliding_tree(x int) Element {
 	return screen(0xffffff, [
