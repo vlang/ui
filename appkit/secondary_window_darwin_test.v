@@ -340,6 +340,79 @@ $if !ui_custom_rendering ? {
 		release_closed_windows()
 	}
 
+	fn panel_tree() Element {
+		return view('panel_root', rect(0, 0, 200, 80), BoxStyle{}, [
+			button('panel_go', 'Go', rect(0, 0, 80, 30), BoxStyle{}, TextStyle{}),
+			text_field('panel_name', '', 'draft', rect(0, 40, 120, 30), BoxStyle{}, TextStyle{}, 0),
+		])
+	}
+
+	fn embedded_keys(st &RuntimeState) []string {
+		return st.nodes.keys().filter(it.starts_with('ui-panel/')
+			|| it.starts_with('ui-embedded-settings'))
+	}
+
+	fn test_a_panel_shown_by_a_secondary_window_belongs_to_the_main_one() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		host := main_state()
+		window := open_window(probe_window(mut probe, 'second')) or { panic('no window') }
+		st := window_state(window.id) or { panic('no state') }
+		previous := enter_state(st)
+		show_embedded_panel('tools', 'Tools', 200, 80, panel_tree())
+		keys := embedded_keys(host)
+		field := embedded_browser_control('panel_name')
+		assert keys.len > 0 && embedded_keys(st) == []
+		assert !native_is_nil(field) && embedded_control_attached('panel_name')
+		// The next update finds the same controls, whoever makes it.
+		leave_state(previous)
+		show_embedded_panel('tools', 'Tools', 200, 80, panel_tree())
+		assert embedded_keys(host) == keys && embedded_browser_control('panel_name') == field
+		// A tap ends up where the panel's controls are.
+		pressed := embedded_browser_control('panel_go')
+		ui2_button_tap(voidptr(host.button_handler), unsafe { nil }, pressed)
+		assert main_probe.events == ['panel_go'] && probe.events == []
+
+		window.close()
+		release_closed_windows()
+		assert embedded_keys(host) == keys
+		assert embedded_browser_control('panel_name') == field && text('panel_name') == 'draft'
+
+		// A close button pressed while another window's handler runs still tells the main one.
+		other := open_window(probe_window(mut probe, 'other')) or { panic('no window') }
+		outer := enter_state(window_state(other.id) or { panic('no state') })
+		panel := embedded_panels().panels['tools'] or { panic('no panel') }
+		assert ui2_embedded_panel_close(unsafe { nil }, unsafe { nil }, voidptr(panel.window))
+		assert main_probe.events.last() == 'panel-close:tools'
+		remove_embedded_panel('tools')
+		leave_state(outer)
+		assert embedded_keys(host) == [] && embedded_panels().panels.len == 0
+		assert native_is_nil(embedded_browser_control('panel_name'))
+		assert u64(pressed) !in host.control_ids && u64(field) !in host.control_change_ids
+		other.close()
+		release_closed_windows()
+	}
+
+	fn test_settings_shown_by_a_secondary_window_belong_to_the_main_one() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		host := main_state()
+		root := native_new_flipped_view(native_rect(0, 0, 200, 80), BoxStyle{})
+		defer { macos.release(root) }
+		window := open_window(probe_window(mut probe, 'second')) or { panic('no window') }
+		st := window_state(window.id) or { panic('no state') }
+		previous := enter_state(st)
+		update_embedded_settings(root, panel_tree())
+		assert embedded_keys(host).len > 0 && embedded_keys(st) == []
+		remove_embedded_settings()
+		leave_state(previous)
+		assert embedded_keys(host) == []
+		window.close()
+		release_closed_windows()
+	}
+
 	// Stands for the NSEvent of a middle click at the window's origin.
 	fn middle_click_event() voidptr {
 		if macos.get_class('UI2TestMiddleClick') == unsafe { nil } {

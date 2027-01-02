@@ -10,6 +10,12 @@ it with `unmount_embedded_browser()`. Uncovered regions continue receiving the
 host's native input. Auxiliary settings roots and panels have independent
 reconciliation lifetimes. `embedded_controls_version` identifies this API.
 
+The embedded tree, settings and panels always belong to the main window, also when
+a handler of a secondary window (`open_window`) shows, updates or removes them:
+their events arrive there, and closing the secondary window leaves them alone.
+`embedded_browser_control(id)` and `select_embedded_textbox(id)` find their
+controls from any handler, after those of the window the handler belongs to.
+
 `select_embedded_textbox(id)` focuses and selects a named editor.
 `select_embedded_text_range(id, start, end)` uses rune offsets with an exclusive
 end; AppKit's UTF-16 offsets are converted internally. Readonly fields support

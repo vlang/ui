@@ -20,7 +20,11 @@ $if !ui_custom_rendering ? {
 		panel := embedded_panels().panels[id] or { return false }
 		return macos.msg_bool(panel.window, 'isVisible')
 	}
+	// show_embedded_panel shows or updates a panel. Panels belong to the main window,
+	// also when a secondary window's handler shows them: their controls and events do.
 	pub fn show_embedded_panel(id string, title string, width f64, height f64, element Element) {
+		previous := enter_state(unsafe { nil })
+		defer { leave_state(previous) }
 		mut registry := embedded_panels()
 		mut panel := registry.panels[id] or { EmbeddedPanel{} }
 		if native_is_nil(panel.window) {
@@ -58,6 +62,8 @@ $if !ui_custom_rendering ? {
 	}
 	pub fn remove_embedded_panel(id string) {
 		panel := embedded_panels().panels[id] or { return }
+		previous := enter_state(unsafe { nil })
+		defer { leave_state(previous) }
 		hide_embedded_panel(id)
 		clear_subtree_registrations('ui-panel/${id}')
 		mut active := map[string]bool{}
@@ -79,10 +85,12 @@ $if !ui_custom_rendering ? {
 	}
 	pub fn embedded_owns_event(event voidptr) bool {
 		window := macos.msg_id(macos.Id(event), 'window')
-		return voidptr(window) == voidptr(state().window) || embedded_event_panel(event) != ''
+		return voidptr(window) == voidptr(main_state().window) || embedded_event_panel(event) != ''
 	}
 	@[export: 'ui2_embedded_panel_close']
 	fn ui2_embedded_panel_close(_self voidptr, _cmd voidptr, window voidptr) bool {
+		previous := enter_state(unsafe { nil })
+		defer { leave_state(previous) }
 		for id, panel in embedded_panels().panels {
 			if voidptr(panel.window) == window {
 				state().event_handler('panel-close:${id}')
