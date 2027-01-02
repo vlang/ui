@@ -1072,8 +1072,10 @@ element tree.
 
 Every child frame is relative to the top-left of its parent. A root `screen` has
 no origin of its own: its children start at the top-left of the content area,
-below a menu bar drawn in the window. Children of a `scroll` also move with the
-scroll position. Here the button is drawn at (110, 70) in the content area:
+below a menu bar drawn in the window. Use a `screen` as the root: AppKit and
+UIKit ignore the frame of any other root element, while the custom renderer, the
+terminal renderer, and Windows apply it. Children of a `scroll` also move with
+the scroll position. Here the button is drawn at (110, 70) in the content area:
 
 ```v
 import ui

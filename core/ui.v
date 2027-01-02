@@ -424,7 +424,7 @@ pub:
 	image_path   string
 	tooltip      string
 	placeholder  string
-	frame        Rect // relative to the parent's top-left; ignored on a root screen
+	frame        Rect // relative to the parent's top-left; not portable on a root element
 	box          BoxStyle
 	text_style   TextStyle
 	native_style bool // button: let the platform own bezel and interaction styling
