@@ -1197,16 +1197,16 @@ fn render_root(declared Element) {
 		return
 	}
 	st := state()
-	// Panels share the control registry but have their own native roots.
-	// A host refresh must leave their controls and editing state alone.
-	has_panels := embedded_panels().panels.len > 0
-	if !has_panels {
+	// Panels and settings share the control registry but have their own native
+	// roots. A host refresh must leave their controls and editing state alone.
+	has_embedded := embedded_panels().panels.len > 0 || 'ui-embedded-settings' in st.nodes
+	if !has_embedded {
 		reset_window_registrations()
 	}
 	native_set_box_background(st.root_view, root.box)
 	mut active := map[string]bool{}
 	render_children(st.root_view, root.children, '', mut active)
-	if has_panels {
+	if has_embedded {
 		reconcile_embedded_registrations(root.children, mut active)
 	}
 	remove_stale_nodes(active)
@@ -1386,6 +1386,7 @@ fn render_element(parent NativeView, source Element, key string, mut active map[
 		.scroll {
 			// Observe scroll position changes for virtualized lists
 			clip := macos.msg_id(native, 'contentView')
+			st.scroll_ids.delete(u64(voidptr(clip)))
 			if el.id.len > 0 {
 				st.scroll_ids[u64(voidptr(clip))] = el.id
 				// Sizing the document below can move the clip view, and the scroll it
@@ -1447,6 +1448,8 @@ fn render_element(parent NativeView, source Element, key string, mut active map[
 		}
 		.text_area {
 			tv := text_area_text_view(native, el.disable_scroll)
+			st.textview_ids.delete(u64(voidptr(tv)))
+			st.textview_action_ids.delete(u64(voidptr(tv)))
 			if el.id.len > 0 {
 				st.textview_ids[u64(voidptr(tv))] = el.id
 				st.text_area_direct[el.id] = el.disable_scroll
@@ -1704,8 +1707,9 @@ fn register_pointer(native NativeView, el Element) {
 }
 
 fn register_hover(native NativeView, el Element) {
+	mut st := state()
+	st.hover_ids.delete(u64(voidptr(native)))
 	if el.hoverable && !el.hidden && element_action_id(el).len > 0 {
-		mut st := state()
 		st.hover_ids[u64(voidptr(native))] = element_action_id(el)
 	}
 }
@@ -1980,6 +1984,7 @@ fn unregister_node(key string, native NativeView, kind Kind, text_direct bool) {
 		st.pointer_button_id = ''
 	}
 	st.pointer_ids.delete(pointer)
+	st.hover_ids.delete(pointer)
 	st.image_symbols.delete(pointer)
 	st.pointer_clickable.delete(pointer)
 	st.pointer_buttons.delete(pointer)
