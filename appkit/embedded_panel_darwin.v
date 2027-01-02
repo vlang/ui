@@ -49,6 +49,8 @@ $if !ui_custom_rendering ? {
 		key := 'ui-panel/${id}'
 		render_element(panel.root, element, key, mut active)
 		remove_stale_nodes_below(key, active)
+		// Set directly: a closed panel may be missing from the application's windows.
+		native_set_window_on_top(panel.window, window_level_state.on_top)
 		macos.msg_void1(panel.window, 'makeKeyAndOrderFront:', native_nil_view())
 	}
 	pub fn hide_embedded_panel(id string) {
