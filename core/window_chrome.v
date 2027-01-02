@@ -22,8 +22,8 @@ pub fn window_chrome_supported(chrome WindowChrome) bool {
 	return chrome == .native || native_window_chrome_supported()
 }
 
-// start_window_drag lets the platform move the window with the pointer, as a
-// press on a title bar does. Call it while handling a `pointer:down` event from
+// start_window_drag lets the platform move the window whose handler is running
+// with the pointer, as a press on a title bar does. Call it while handling a `pointer:down` event from
 // your own title bar; it reports whether a drag started.
 pub fn start_window_drag() bool {
 	return native_start_window_drag()

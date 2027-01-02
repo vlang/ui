@@ -9,8 +9,13 @@ import macos
 const ns_window_style_full_size_content_view = u64(1) << 15
 const ns_window_title_hidden = i64(1)
 
-// The main window: the key window, else the main one, else the first.
+// The window `run_window` opened. The custom renderer does not keep it, and before
+// launch there is none: then the key window, else the main one, else the first.
 fn chrome_main_window() macos.Id {
+	$if !ui_custom_rendering ? {
+		window := main_state().window
+		if !native_is_nil(window) { return window }
+	}
 	app := macos.msg_id(macos.get_class('NSApplication'), 'sharedApplication')
 	for selector in ['keyWindow', 'mainWindow'] {
 		window := macos.msg_id(app, selector)
@@ -50,9 +55,19 @@ fn native_set_window_chrome(chrome WindowChrome) bool {
 	return true
 }
 
+// The press that asks for a drag comes from a title bar the window draws itself, so
+// the window to move is the one whose handler is running.
+fn chrome_pressed_window() macos.Id {
+	$if !ui_custom_rendering ? {
+		window := state().window
+		if !native_is_nil(window) { return window }
+	}
+	return chrome_main_window()
+}
+
 // The press that asked for the drag is still the application's current event.
 fn native_start_window_drag() bool {
-	window := chrome_main_window()
+	window := chrome_pressed_window()
 	app := macos.msg_id(macos.get_class('NSApplication'), 'sharedApplication')
 	event := macos.msg_id(app, 'currentEvent')
 	// Only a press or a drag can start one (NSEventTypeLeftMouseDown, Dragged).

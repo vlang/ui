@@ -319,6 +319,26 @@ $if !ui_custom_rendering ? {
 		release_closed_windows()
 	}
 
+	fn test_window_chrome_acts_on_the_main_window_and_a_drag_on_the_pressed_one() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		window := open_window(probe_window(mut probe, 'second')) or { panic('no window') }
+		st := window_state(window.id) or { panic('no state') }
+		host := main_state().window
+		previous := enter_state(st)
+		assert NativeView(chrome_main_window()) == host
+		assert NativeView(chrome_pressed_window()) == st.window
+		assert set_window_chrome(.hidden_titlebar)
+		leave_state(previous)
+		assert NativeView(chrome_pressed_window()) == host
+		assert macos.msg_bool(host, 'titlebarAppearsTransparent')
+		assert !macos.msg_bool(st.window, 'titlebarAppearsTransparent')
+		assert set_window_chrome(.native)
+		window.close()
+		release_closed_windows()
+	}
+
 	// Stands for the NSEvent of a middle click at the window's origin.
 	fn middle_click_event() voidptr {
 		if macos.get_class('UI2TestMiddleClick') == unsafe { nil } {

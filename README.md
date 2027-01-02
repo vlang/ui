@@ -754,7 +754,8 @@ title bar `clickable: true` (or `draggable`) and call it on `pointer:down`.
 for native and custom-rendered windows on macOS and Windows; Linux, the BSDs,
 Android and iOS keep their own frame and the calls report false.
 
-These calls act on the main window, also from a handler of a secondary one.
+`start_window_drag` moves the window whose handler calls it. The others act on
+the main window, also from a handler of a secondary one.
 
 The window does not exist until `run_window` starts, so hide the title bar
 from a zero-second timer set up before it; the timer runs during the first
