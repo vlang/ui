@@ -770,6 +770,12 @@ not zoom the window on its own, so detect the double click yourself (the
 `title_bar` component's `title_bar_event` does) and call
 `toggle_maximize_window`.
 
+`set_dock_icon_visible(false)` keeps an application out of the macOS Dock and
+the Cmd-Tab switcher while its windows still open and take focus. Call it before
+`run_window` in a helper process that shows a window for another application.
+With `-d ui_custom_rendering` the icon may still show briefly while the window
+launches. Platforms without a Dock report false.
+
 `set_window_always_on_top(true)` keeps the application's windows above those of
 other applications on macOS and Windows; `false` returns them to the normal
 order. It may be called before `run_window`. Hidden and borderless windows and
