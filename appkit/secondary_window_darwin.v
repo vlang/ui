@@ -189,17 +189,28 @@ fn clamp_window_origin(origin f64, start f64, available f64, size f64) f64 {
 	return if origin < start { start } else { origin }
 }
 
-fn native_window_is_open(id u64) bool {
-	_ := window_state(id) or { return false }
+fn native_handle_state(window Window) ?&RuntimeState {
+	if !window.main { return window_state(window.id) }
+	st := main_state()
+	return if native_is_nil(st.window) { none } else { st }
+}
+
+fn native_window_is_open(window Window) bool {
+	_ := native_handle_state(window) or { return false }
 	return true
 }
 
-fn native_show_window(id u64) {
-	st := window_state(id) or { return }
+fn native_show_window(window Window) {
+	st := native_handle_state(window) or { return }
 	if macos.msg_bool(st.window, 'isMiniaturized') {
 		macos.msg_void1(st.window, 'deminiaturize:', native_nil_view())
 	}
 	native_make_key_and_order_front(st.window)
+}
+
+fn native_request_main_refresh() {
+	cb := refresh_on_main
+	native_dispatch_main(cb)
 }
 
 fn native_close_window(id u64) {
@@ -301,12 +312,8 @@ fn ui2_main_window_will_close(_self voidptr, _cmd voidptr, _notification voidptr
 // application rather than for whichever of its windows was used last.
 @[export: 'ui2_app_should_handle_reopen']
 fn ui2_app_should_handle_reopen(_self voidptr, _cmd voidptr, _app voidptr, _visible bool) bool {
-	window := main_state().window
-	if window_registry().windows.len == 0 || native_is_nil(window) { return true }
-	if macos.msg_bool(window, 'isMiniaturized') {
-		macos.msg_void1(window, 'deminiaturize:', native_nil_view())
-	}
-	native_make_key_and_order_front(window)
+	if window_registry().windows.len == 0 || !main_window().is_open() { return true }
+	main_window().show()
 	return false
 }
 

@@ -512,8 +512,7 @@ pub fn request_refresh() {
 			return
 		}
 	}
-	cb := refresh_on_main
-	native_dispatch_main(cb)
+	native_request_main_refresh()
 }
 
 // refresh_on_demand reports whether the window redraws only when asked. The

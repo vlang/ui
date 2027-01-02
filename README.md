@@ -754,6 +754,8 @@ title bar `clickable: true` (or `draggable`) and call it on `pointer:down`.
 for native and custom-rendered windows on macOS and Windows; Linux, the BSDs,
 Android and iOS keep their own frame and the calls report false.
 
+These calls act on the main window, also from a handler of a secondary one.
+
 The window does not exist until `run_window` starts, so hide the title bar
 from a zero-second timer set up before it; the timer runs during the first
 build, and the rebuild it asks for lays the window out at its new size:
@@ -769,6 +771,49 @@ Pointer events carry no click count, and a press in a hidden title bar does
 not zoom the window on its own, so detect the double click yourself (the
 `title_bar` component's `title_bar_event` does) and call
 `toggle_maximize_window`.
+
+## Secondary and modal windows
+
+`open_window` opens another window in the same process, with its own element
+tree, and returns at once. `run_modal_window` returns only once its window has
+closed; the others take no input meanwhile, but keep drawing:
+
+```v
+fn open_settings(mut app App) {
+	app.settings = ui.open_window(
+		title:  'Settings'
+		width:  480
+		height: 320
+		build:  app.build_settings
+		event:  fn [mut app] (event string) {
+			app.on_settings_event(event)
+			ui.main_window().refresh() // show the change there as well
+			if event == 'done' {
+				ui.close_window() // closes the settings, not the application
+			}
+		}
+		closed: app.settings_closed
+	) or { return }
+}
+```
+
+Only the AppKit backend can do this: `secondary_windows_supported()` reports
+false elsewhere, where `open_window` returns none and `run_modal_window` false.
+Call both on the UI thread, after `run_window` has opened the main window.
+
+- **Which window a call acts on.** While a window's handler runs, `text`,
+  `set_text`, `focus`, `bounds`, `refresh`, `request_refresh`, `on_drop`,
+  animations, field errors and the like mean that window, so IDs only have to be
+  unique within it. Everywhere else, including `after` callbacks and menu events,
+  they mean the main window.
+- **Handles.** `open_window` returns a `Window` with `refresh` (from any thread),
+  `show`, `close` and `is_open`, all safe after the window has closed.
+  `main_window()` is the handle of the main window, on every backend.
+- **Closing.** `close_window()` closes the window whose handler is running; in the
+  main window it quits the application. Closing the main window closes the others.
+  `closed` runs in each case, except that `quit()` ends the application without it.
+- **Modal windows.** Do not open one while building a tree: that window could not
+  draw until the modal one closed.
 
 ## Timers
 
@@ -787,7 +832,8 @@ Callbacks run where widget animation callbacks do, between building the
 declared tree and rendering it (with AppKit, right after that frame is
 rendered), and a refresh is requested so whatever they change is drawn next.
 `timer_pending(id)` reports whether a callback has yet to run. A negative or
-non-finite delay runs at the next build.
+non-finite delay runs at the next build. Callbacks act on the main window, even
+when a secondary window's handler set the timer.
 
 ## Clipboard
 
@@ -1005,7 +1051,7 @@ absolute path.
 `set_tray(...)` docks an icon in the status area. Both are plain declarations,
 and both emit through the event handler `run_window` was given — the same
 channel a button tap arrives on, so a menu row and a control can share an
-action id and run the same code:
+action id and run the same code. They always act on the main window:
 
 ```v
 ui.set_menu_bar([

@@ -16,14 +16,25 @@ pub:
 	scroll     ScrollFn   = unsafe { nil }
 	// ready runs once the window is on screen with its first frame rendered.
 	ready TimerFn = unsafe { nil }
-	// closed runs when the window closes, however that happens.
+	// closed runs when the window closes, whether the user, the application or the
+	// main window closing did it. The window still answers `text` and `bounds`, but is
+	// no longer open. Quitting the application does not run it.
 	closed TimerFn = unsafe { nil }
 }
 
-// Window names a secondary window. The zero value names none, and a handle stays
-// safe to use after its window has closed.
+// Window names a window: one that open_window returned, or main_window's. The zero
+// value names none, and a handle stays safe to use after its window has closed.
 pub struct Window {
-	id u64
+	id   u64
+	main bool
+}
+
+// main_window names the window `run_window` opens, on every backend. A secondary
+// window's handler calls `main_window().refresh()` to show there what it changed.
+pub fn main_window() Window {
+	return Window{
+		main: true
+	}
 }
 
 // secondary_windows_supported reports whether `open_window` can open anything.
@@ -44,7 +55,7 @@ pub fn secondary_windows_supported() bool {
 // While one of the window's handlers runs, `bounds`, `text`, `set_text`, `focus`,
 // `scroll_offset`, `request_refresh` and the other calls that act on "the" window
 // act on that one. Everywhere else, including `after` callbacks, they act on the
-// main window; use `Window.refresh` to rebuild a secondary one.
+// main window; use `Window.refresh` to rebuild another than the one they act on.
 pub fn open_window(config WindowConfig) ?Window {
 	$if macos {
 		$if !ui_custom_rendering ? {
@@ -78,6 +89,10 @@ pub fn close_window() {
 			return
 		}
 	}
+	quit_application()
+}
+
+fn quit_application() {
 	$if !ios {
 		quit()
 	}
@@ -100,18 +115,26 @@ pub fn event_in_secondary_window(event voidptr) bool {
 pub fn (window Window) is_open() bool {
 	$if macos {
 		$if !ui_custom_rendering ? {
-			return native_window_is_open(window.id)
+			return native_window_is_open(window)
 		}
 	}
-	return false
+	return window.main
 }
 
 // refresh schedules a rebuild of this window. It is safe to call from any thread.
 pub fn (window Window) refresh() {
 	$if macos {
 		$if !ui_custom_rendering ? {
-			native_request_window_refresh(window.id)
+			if window.main {
+				native_request_main_refresh()
+			} else {
+				native_request_window_refresh(window.id)
+			}
+			return
 		}
+	}
+	if window.main {
+		request_refresh()
 	}
 }
 
@@ -119,13 +142,18 @@ pub fn (window Window) refresh() {
 pub fn (window Window) show() {
 	$if macos {
 		$if !ui_custom_rendering ? {
-			native_show_window(window.id)
+			native_show_window(window)
 		}
 	}
 }
 
-// close closes the window. Call it on the UI thread.
+// close closes the window. Call it on the UI thread. Like close_window, it quits the
+// application when this is the main one.
 pub fn (window Window) close() {
+	if window.main {
+		quit_application()
+		return
+	}
 	$if macos {
 		$if !ui_custom_rendering ? {
 			native_close_window(window.id)

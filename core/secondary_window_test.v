@@ -15,6 +15,13 @@ fn test_secondary_window_calls_are_harmless_without_one() {
 	assert !event_in_secondary_window(unsafe { nil })
 }
 
+fn test_main_window_is_not_the_zero_window() {
+	assert main_window() != Window{}
+	if !secondary_windows_supported() {
+		assert main_window().is_open()
+	}
+}
+
 fn test_the_zero_window_names_none() {
 	window := Window{}
 	assert !window.is_open()

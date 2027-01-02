@@ -301,6 +301,24 @@ $if !ui_custom_rendering ? {
 		release_closed_windows()
 	}
 
+	fn test_main_window_names_the_main_window_from_any_handler() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		window := open_window(probe_window(mut probe, 'second')) or { panic('no window') }
+		st := window_state(window.id) or { panic('no state') }
+		previous := enter_state(st)
+		assert main_window().is_open() && main_window() != window
+		assert (native_handle_state(main_window()) or { panic('no main window') }).window_id == 0
+		assert state().window_id == window.id
+		leave_state(previous)
+		if _ := native_handle_state(Window{}) {
+			assert false, 'the zero window names one'
+		}
+		window.close()
+		release_closed_windows()
+	}
+
 	// Stands for the NSEvent of a middle click at the window's origin.
 	fn middle_click_event() voidptr {
 		if macos.get_class('UI2TestMiddleClick') == unsafe { nil } {
