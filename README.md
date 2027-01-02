@@ -1070,6 +1070,24 @@ are parent-local. It does not implement intrinsic sizing, flex/grid, wrapping,
 or min/max constraints; applications can compute frames before constructing an
 element tree.
 
+Every child frame is relative to the top-left of its parent. A root `screen` has
+no origin of its own: its children start at the top-left of the content area,
+below a menu bar drawn in the window. Children of a `scroll` also move with the
+scroll position. Here the button is drawn at (110, 70) in the content area:
+
+```v
+import ui
+
+root := ui.screen(0xffffff, [
+	ui.view('panel', ui.rect(100, 50, 200, 120), ui.BoxStyle{ bg: 0xf1f5f9 }, [
+		ui.button('save', 'Save', ui.rect(10, 20, 80, 30), ui.BoxStyle{}, ui.TextStyle{}),
+	]),
+])
+```
+
+A bridge that holds absolute frames has to subtract the parent's absolute origin
+from each child's frame.
+
 A label, button, checkbox, or dropdown whose text is wider than its frame ends
 in an ellipsis rather than running over whatever is beside it: the native
 backends hand their cells `NSLineBreakByTruncatingTail`, and the custom
