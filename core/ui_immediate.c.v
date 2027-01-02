@@ -1640,6 +1640,7 @@ $if (android || linux || freebsd || openbsd || netbsd || dragonfly || solaris ||
 				native_activate_application()
 			}
 		}
+		apply_window_level()
 		// Sokol's loops swap even when frame_fn returns early, so an undrawn backbuffer
 		// can be presented on drivers that discard it. Metal skips idle callbacks. X11
 		// skips them too when sokol honors sapp_set_present_on_demand: frames UI did

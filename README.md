@@ -776,6 +776,21 @@ the Cmd-Tab switcher while its windows still open and take focus. Call it before
 With `-d ui_custom_rendering` the icon may still show briefly while the window
 launches. Platforms without a Dock report false.
 
+`set_window_always_on_top(true)` keeps the application's windows above those of
+other applications on macOS and Windows; `false` returns them to the normal
+order. It may be called before `run_window`. Hidden and borderless windows and
+`show_embedded_panel` panels follow it too; on macOS a window on a level of its
+own keeps it. A window the application opens itself afterwards starts at the
+normal level, so call it again for that one.
+Other platforms report false.
+
+Window order and keyboard focus are independent. Call
+`keep_application_focus(true)` on the UI thread while a visible window
+needs keyboard focus, then `keep_application_focus(false)` to release it.
+The native macOS backend requests application activation. Windows asks the
+system to block foreground changes by other processes until user input
+releases the lock. The desktop can decline either request.
+
 ## Timers
 
 `after` runs a callback on the UI thread once a delay has passed and then
@@ -1079,6 +1094,26 @@ The VML layer provides fixed frames plus `Row` and `Column` layout. Child frames
 are parent-local. It does not implement intrinsic sizing, flex/grid, wrapping,
 or min/max constraints; applications can compute frames before constructing an
 element tree.
+
+Every child frame is relative to the top-left of its parent. A root `screen` has
+no origin of its own: its children start at the top-left of the content area,
+below a menu bar drawn in the window. Use a `screen` as the root: AppKit and
+UIKit ignore the frame of any other root element, while the custom renderer, the
+terminal renderer, and Windows apply it. Children of a `scroll` also move with
+the scroll position. Here the button is drawn at (110, 70) in the content area:
+
+```v
+import ui
+
+root := ui.screen(0xffffff, [
+	ui.view('panel', ui.rect(100, 50, 200, 120), ui.BoxStyle{ bg: 0xf1f5f9 }, [
+		ui.button('save', 'Save', ui.rect(10, 20, 80, 30), ui.BoxStyle{}, ui.TextStyle{}),
+	]),
+])
+```
+
+A bridge that holds absolute frames has to subtract the parent's absolute origin
+from each child's frame.
 
 A label, button, checkbox, or dropdown whose text is wider than its frame ends
 in an ellipsis rather than running over whatever is beside it: the native
