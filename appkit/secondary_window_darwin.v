@@ -34,6 +34,7 @@ fn enter_state(st &RuntimeState) &RuntimeState {
 	registry.current = unsafe { st }
 	mut entered := state()
 	entered.active++
+	set_window_scope(entered.window_id)
 	return previous
 }
 
@@ -42,6 +43,7 @@ fn leave_state(previous &RuntimeState) {
 	left.active--
 	mut registry := window_registry()
 	registry.current = unsafe { previous }
+	set_window_scope(state().window_id)
 	if left.closing && left.active == 0 {
 		cb := release_closed_windows
 		native_dispatch_idle(cb)
@@ -261,6 +263,7 @@ fn release_closed_windows() {
 	registry.windows = registry.windows.filter(!it.closing || it.active > 0)
 	for window_state in closed {
 		mut st := unsafe { window_state }
+		id := st.window_id
 		previous := enter_state(st)
 		remove_stale_nodes(map[string]bool{})
 		macos.msg_void1(st.window, 'setDelegate:', native_nil_view())
@@ -270,6 +273,7 @@ fn release_closed_windows() {
 		// Nothing may find the views again.
 		unsafe { *st = RuntimeState{} }
 		leave_state(previous)
+		drop_window_scope(id)
 	}
 }
 
