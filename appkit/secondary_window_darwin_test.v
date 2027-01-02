@@ -12,6 +12,12 @@ $if !ui_custom_rendering ? {
 		text   string
 	}
 
+	@[heap]
+	struct OpenedWindow {
+	mut:
+		window Window
+	}
+
 	fn probe_window(mut probe WindowProbe, label string) WindowConfig {
 		return WindowConfig{
 			title:  label
@@ -117,6 +123,29 @@ $if !ui_custom_rendering ? {
 		tap(window.id)
 		assert !window.is_open()
 		assert probe.events == ['closed']
+		release_closed_windows()
+	}
+
+	fn test_the_closed_handler_finds_its_window_closed_but_still_readable() {
+		mut main_probe := &WindowProbe{}
+		mut probe := &WindowProbe{}
+		open_test_host(mut main_probe)
+		mut opened := &OpenedWindow{}
+		opened.window = open_window(WindowConfig{
+			...probe_window(mut probe, 'dialog')
+			closed: fn [mut probe, opened] () {
+				probe.events << if opened.window.is_open() { 'open' } else { 'closed' }
+				probe.text = text('name')
+				probe.width = bounds().width
+				opened.window.close()
+				// Were this to act on the main window, it would end the test.
+				close_window()
+			}
+		}) or { panic('no window') }
+		probe.width = 0
+		opened.window.close()
+		assert probe.events == ['closed']
+		assert probe.text == 'dialog' && probe.width == 320
 		release_closed_windows()
 	}
 

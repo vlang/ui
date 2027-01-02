@@ -249,8 +249,9 @@ fn ui2_secondary_window_will_close(_self voidptr, _cmd voidptr, notification voi
 	defer { leave_state(previous) }
 	mut st := state()
 	if st.window_id == 0 || st.closing { return }
-	if voidptr(st.closed_handler) != unsafe { nil } { st.closed_handler() }
+	// Set first, so that the handler finds the window closed and cannot close it again.
 	st.closing = true
+	if voidptr(st.closed_handler) != unsafe { nil } { st.closed_handler() }
 	if st.modal_running {
 		macos.msg_void(native_current_app(), 'stopModal')
 		C.ui2_macos_post_empty_event(native_current_app())
