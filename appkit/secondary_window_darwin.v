@@ -280,10 +280,7 @@ fn ui2_app_should_handle_reopen(_self voidptr, _cmd voidptr, _app voidptr, _visi
 	return false
 }
 
-// event_in_secondary_window reports whether an NSEvent belongs to a window opened
-// with open_window. An application that looks at events before AppKit delivers them
-// uses it to leave those windows their own keys and clicks.
-pub fn event_in_secondary_window(event voidptr) bool {
+fn native_event_in_secondary_window(event voidptr) bool {
 	registry := window_registry()
 	if registry.windows.len == 0 { return false }
 	window := NativeView(macos.msg_id(macos.Id(event), 'window'))

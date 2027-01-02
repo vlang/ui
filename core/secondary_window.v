@@ -69,7 +69,8 @@ pub fn run_modal_window(config WindowConfig) bool {
 }
 
 // close_window closes the window whose handler is running. In the main window, and
-// where there is only one, that quits the application.
+// where there is only one, that quits the application, except on iOS, where an
+// application cannot quit itself.
 pub fn close_window() {
 	$if macos {
 		$if !ui_custom_rendering ? {
@@ -77,7 +78,22 @@ pub fn close_window() {
 			return
 		}
 	}
-	quit()
+	$if !ios {
+		quit()
+	}
+}
+
+// event_in_secondary_window reports whether an NSEvent belongs to a window opened
+// with open_window. An application that looks at events before AppKit delivers them
+// uses it to leave those windows their own keys and clicks. It is false for every
+// event where secondary windows are not supported.
+pub fn event_in_secondary_window(event voidptr) bool {
+	$if macos {
+		$if !ui_custom_rendering ? {
+			return native_event_in_secondary_window(event)
+		}
+	}
+	return false
 }
 
 // is_open reports whether the window is still open.
