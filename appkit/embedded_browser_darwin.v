@@ -7,6 +7,8 @@ import macos
 // Mount UI elements into an existing application window. Regions outside
 // the mounted elements continue receiving the host application's native input.
 pub fn mount_embedded_browser(parent voidptr, elements []Element, handler EventFn) ! {
+	previous := enter_state(unsafe { nil })
+	defer { leave_state(previous) }
 	mut st := state()
 	if !native_is_nil(st.window) {
 		return error('embedded UI browser controls are already mounted')
@@ -37,6 +39,8 @@ const embedded_callbacks_ = &EmbeddedCallbacks{}
 fn embedded_callbacks() &EmbeddedCallbacks { return unsafe { embedded_callbacks_ } }
 
 fn ui2_embedded_application_reopen(_self voidptr, _cmd voidptr, _app voidptr, _visible bool) bool {
+	previous := enter_state(unsafe { nil })
+	defer { leave_state(previous) }
 	if native_is_nil(state().window) { return true }
 	embedded_browser_event('host-reopen')
 	return false
@@ -56,6 +60,8 @@ fn embedded_browser_event(event string) {
 }
 
 pub fn update_embedded_browser(elements []Element) {
+	previous := enter_state(unsafe { nil })
+	defer { leave_state(previous) }
 	st := state()
 	if native_is_nil(st.root_view) { return }
 	parent_height := native_bounds(st.root_view).height
@@ -113,13 +119,19 @@ fn remove_stale_embedded_registrations(active map[string]bool, ids map[string]bo
 	}
 }
 
+// update_embedded_settings renders into a view of the host's. Like panels, settings
+// belong to the main window, also when a secondary window's handler shows them.
 pub fn update_embedded_settings(parent voidptr, element Element) {
+	previous := enter_state(unsafe { nil })
+	defer { leave_state(previous) }
 	mut active := map[string]bool{}
 	render_element(parent, element, 'ui-embedded-settings', mut active)
 	remove_stale_nodes_below('ui-embedded-settings', active)
 }
 
 pub fn remove_embedded_settings() {
+	previous := enter_state(unsafe { nil })
+	defer { leave_state(previous) }
 	st := state()
 	// UI removes native nodes separately from its public control-ID registry.
 	clear_subtree_registrations('ui-embedded-settings')
@@ -131,9 +143,15 @@ pub fn remove_embedded_settings() {
 	remove_stale_nodes(active)
 }
 
+// embedded_browser_control looks in the window whose handler is running and then in
+// the main one, which owns the embedded controls.
 pub fn embedded_browser_control(id string) voidptr {
+	return embedded_control_state(id).views[id] or { unsafe { nil } }
+}
+
+fn embedded_control_state(id string) &RuntimeState {
 	st := state()
-	return st.views[id] or { unsafe { nil } }
+	return if id in st.views { st } else { main_state() }
 }
 
 pub fn embedded_control_attached(id string) bool {
@@ -148,6 +166,8 @@ pub fn copy_embedded_text(value string) {
 }
 
 pub fn select_embedded_textbox(id string) {
+	previous := enter_state(embedded_control_state(id))
+	defer { leave_state(previous) }
 	field := embedded_browser_control(id)
 	focus(id)
 	macos.msg_void1(field, 'selectText:', native_nil_view())
@@ -185,6 +205,8 @@ pub fn blur_embedded_textbox() {
 }
 
 pub fn unmount_embedded_browser() {
+	previous := enter_state(unsafe { nil })
+	defer { leave_state(previous) }
 	mut st := state()
 	if native_is_nil(st.window) { return }
 	remove_embedded_keys()

@@ -25,6 +25,8 @@ $if !ui_custom_rendering ? {
 	}
 	pub fn embedded_key_panel() string { return embedded_event_panel(embedded_current_key_event()) }
 	pub fn install_embedded_keys(handler KeyEventFn) {
+		previous := enter_state(unsafe { nil })
+		defer { leave_state(previous) }
 		on_key_event(handler)
 		C.ui2_install_embedded_key_monitor(state().window, ui2_embedded_key_event)
 	}
@@ -32,6 +34,8 @@ $if !ui_custom_rendering ? {
 
 	@[export: 'ui2_embedded_key_event']
 	fn ui2_embedded_key_event(event voidptr) i32 {
+		previous := enter_state(unsafe { nil })
+		defer { leave_state(previous) }
 		mut current := unsafe { embedded_key_current_ }
 		current.event = event
 		defer { current.event = unsafe { nil } }
@@ -53,7 +57,7 @@ $if !ui_custom_rendering ? {
 		return macos.msg_bool(macos.Id(embedded_current_key_event()), 'isARepeat')
 	}
 	pub fn embedded_host_action(action string) {
-		window := state().window
+		window := main_state().window
 		match action {
 			'show' {
 				if macos.msg_bool(window, 'isMiniaturized') {
@@ -70,7 +74,7 @@ $if !ui_custom_rendering ? {
 		}
 	}
 	pub fn install_embedded_menus(app_name string, menus []Menu) {
-		publish_menu_context(state().event_handler, app_name, voidptr(state().window))
+		publish_menu_context(main_state().event_handler, app_name, voidptr(main_state().window))
 		set_menu_bar(menus)
 	}
 	fn C.ui2_install_embedded_wheel_monitor(callback fn (voidptr) i32)
@@ -87,6 +91,8 @@ $if !ui_custom_rendering ? {
 	}
 	@[export: 'ui2_embedded_wheel_event']
 	fn ui2_embedded_wheel_event(event voidptr) i32 {
+		previous := enter_state(unsafe { nil })
+		defer { leave_state(previous) }
 		if !embedded_owns_event(event) || embedded_event_panel(event) != '' { return 0 }
 		wheel := embedded_wheel_
 		if voidptr(wheel.handler) == unsafe { nil } { return 0 }
@@ -96,6 +102,8 @@ $if !ui_custom_rendering ? {
 	}
 	@[export: 'ui2_embedded_pointer_other']
 	fn ui2_embedded_pointer_other(view voidptr, _cmd voidptr, event voidptr) {
+		previous := enter_view(view)
+		defer { leave_state(previous) }
 		if macos.msg_i64(macos.Id(event), 'buttonNumber') == 2 { fire_pointer_event(NativeView(view), 'middle', event) }
 	}
 

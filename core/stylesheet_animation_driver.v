@@ -58,6 +58,22 @@ fn clear_style_animations() {
 	reset_style_animation_history()
 }
 
+// A sheet that changes restyles every window.
+fn clear_all_style_animations() {
+	clear_style_animations()
+	mut runtime := animation_runtime()
+	runtime.mutex.lock()
+	for id in g_parked_window_scopes.keys() {
+		g_parked_window_scopes[id] = WindowScope{
+			...g_parked_window_scopes[id]
+			style_runs:          map[string]StyleElementAnimations{}
+			style_prev_elements: map[string]Element{}
+			style_prev_valid:    false
+		}
+	}
+	runtime.mutex.unlock()
+}
+
 fn reset_style_animation_history() {
 	g_style_prev_elements = map[string]Element{}
 	g_style_prev_valid = false
@@ -82,7 +98,7 @@ fn style_animation_drive_at(current Element, now i64) {
 		}
 	}
 	needs_frames := changed
-		|| (runtime.drive_frames && !runtime.driver_running && style_animations_need_frames(now, motion_mode))
+		|| (runtime.drive_frames && !runtime.driver_running && style_runs_need_frames(runtime.style_runs, now, motion_mode))
 	runtime.mutex.unlock()
 	g_style_prev_elements = index_elements_by_id(current)
 	g_style_prev_valid = true
@@ -529,9 +545,8 @@ fn style_animation_needs_frame(id string) bool {
 	return state.transitions.len > 0 || state.animations.any(!it.paused && !it.finished)
 }
 
-fn style_animations_need_frames(now i64, motion_mode EffectiveMotionMode) bool {
-	runtime := animation_runtime()
-	for _, state in runtime.style_runs {
+fn style_runs_need_frames(style_runs map[string]StyleElementAnimations, now i64, motion_mode EffectiveMotionMode) bool {
+	for _, state in style_runs {
 		for name, run in state.transitions {
 			eff_duration, snap := reduced_motion_transition_duration(name, run.spec.duration,
 				motion_mode)

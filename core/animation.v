@@ -881,24 +881,30 @@ fn request_animation_refresh() {
 fn animations_need_frames(now i64) bool {
 	mut runtime := g_animation_runtime
 	runtime.mutex.lock()
-	motion_mode := runtime_motion_mode(runtime)
-	mut active := false
-	for _, animation_run in runtime.runs {
-		eff_delay, eff_duration, eff_repeat, _ := effective_animation_timing(animation_run.definition,
-			motion_mode)
-		deadline := animation_run.started_at + i64(math.ceil((eff_duration + eff_delay) * 1000.0)) +
-			34
-		if animation_run.status == .running && (eff_repeat || now <= deadline) {
-			active = true
-			break
-		}
+	mut active := runs_need_frames(runtime.runs, runtime.style_runs, now)
+	for _, parked in g_parked_window_scopes {
+		active = active || runs_need_frames(parked.runs, parked.style_runs, now)
 	}
-	active = active || style_animations_need_frames(now, motion_mode)
 	if !active {
 		runtime.driver_running = false
 	}
 	runtime.mutex.unlock()
 	return active
+}
+
+fn runs_need_frames(runs map[string]AnimationRun, style_runs map[string]StyleElementAnimations, now i64) bool {
+	if runs.len == 0 && style_runs.len == 0 { return false }
+	motion_mode := effective_motion_mode()
+	for _, animation_run in runs {
+		eff_delay, eff_duration, eff_repeat, _ := effective_animation_timing(animation_run.definition,
+			motion_mode)
+		deadline := animation_run.started_at + i64(math.ceil((eff_duration + eff_delay) * 1000.0)) +
+			34
+		if animation_run.status == .running && (eff_repeat || now <= deadline) {
+			return true
+		}
+	}
+	return style_runs_need_frames(style_runs, now, motion_mode)
 }
 
 // Animation timestamps share the wall clock with `after()` timer deadlines and
@@ -977,6 +983,11 @@ fn apply_widget_animations_for_visibility(root Element, now i64, visible_only bo
 	}
 	runtime.mutex.unlock()
 	discard_reverted_reduced_runs(stale_reverted)
+	$if macos {
+		$if !ui_custom_rendering ? {
+			if native_defer_frame_callbacks(pending, now) { return result }
+		}
+	}
 	dispatch_animation_events(pending)
 	// `after` callbacks run at the same point as animation callbacks; what they
 	// change is picked up by the build this refresh asks for.

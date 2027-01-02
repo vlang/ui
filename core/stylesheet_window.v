@@ -32,7 +32,7 @@ fn has_global_stylesheet() bool {
 pub fn set_global_stylesheet(sheet Stylesheet) {
 	g_stylesheet_global = sheet
 	g_stylesheet_has_global = true
-	clear_style_animations()
+	clear_all_style_animations()
 }
 
 // clear_global_stylesheet removes the process-wide sheet. Call refresh()
@@ -40,7 +40,7 @@ pub fn set_global_stylesheet(sheet Stylesheet) {
 pub fn clear_global_stylesheet() {
 	g_stylesheet_global = Stylesheet{}
 	g_stylesheet_has_global = false
-	clear_style_animations()
+	clear_all_style_animations()
 }
 
 // set_stylesheet_follow_system resumes (or stops) tracking the operating

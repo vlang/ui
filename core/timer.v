@@ -36,8 +36,9 @@ __global g_timer_runtime = &TimerRuntime{
 // runs at the next build. Pass the returned id to cancel_timer to call it off.
 //
 // Callbacks run where widget animation callbacks do: between building the
-// declared tree and rendering it, so they see the state that tree was built
-// from, and a refresh is requested so their changes are rendered next.
+// declared tree and rendering it, or on AppKit right after that frame, so that
+// one may open a modal window while the others keep drawing. Either way a refresh
+// is requested so their changes are rendered next.
 pub fn after(seconds f64, callback TimerFn) TimerId {
 	delay := if math.is_nan(seconds) || math.is_inf(seconds, 0) || seconds <= 0 {
 		i64(0)
@@ -87,9 +88,28 @@ fn timer_wake_after(delay i64) {
 }
 
 // run_due_timers runs, in deadline order, every callback whose time has come
-// by `now`, and reports whether any did. Callbacks are taken out of the table
-// before they run, so one may schedule or cancel timers itself.
+// by `now`, and reports whether any did.
 fn run_due_timers(now i64) bool {
+	callbacks := take_due_timers(now)
+	for callback in callbacks {
+		run_timer_callback(callback)
+	}
+	return callbacks.len > 0
+}
+
+fn timer_is_due(now i64) bool {
+	runtime := g_timer_runtime
+	runtime.mutex.lock()
+	defer { runtime.mutex.unlock() }
+	for _, timer in runtime.pending {
+		if timer.deadline <= now { return true }
+	}
+	return false
+}
+
+// Callbacks are taken out of the table before they run, so one may schedule or
+// cancel timers itself.
+fn take_due_timers(now i64) []TimerFn {
 	mut runtime := g_timer_runtime
 	runtime.mutex.lock()
 	mut due := []u64{}
@@ -112,10 +132,19 @@ fn run_due_timers(now i64) bool {
 		runtime.pending.delete(id)
 	}
 	runtime.mutex.unlock()
-	for callback in callbacks {
-		if voidptr(callback) != unsafe { nil } {
+	return callbacks
+}
+
+// Any window's build may find a timer due, but the callback belongs to none of them.
+fn run_timer_callback(callback TimerFn) {
+	if voidptr(callback) == unsafe { nil } { return }
+	$if macos {
+		$if !ui_custom_rendering ? {
+			previous := enter_state(unsafe { nil })
+			defer { leave_state(previous) }
 			callback()
+			return
 		}
 	}
-	return callbacks.len > 0
+	callback()
 }

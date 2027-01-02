@@ -42,6 +42,10 @@ fn C.ui2_macos_msg_id_point(obj voidptr, sel voidptr, x f64, y f64) voidptr
 
 fn C.ui2_macos_add_tracking_area(view voidptr)
 
+fn C.ui2_macos_post_empty_event(app voidptr)
+
+fn C.ui2_macos_perform_when_idle(obj voidptr, sel voidptr, arg voidptr)
+
 fn C.ui2_macos_msg_void_float(obj voidptr, sel voidptr, value f32)
 
 fn C.ui2_macos_set_shadow_path(layer voidptr, x f64, y f64, width f64, height f64, radius f64)
@@ -92,6 +96,11 @@ mut:
 @[heap]
 struct RuntimeState {
 mut:
+	window_id           u64 // 0 for the main window
+	active              int // callbacks of this window on the stack, suspended ones too
+	modal_running       bool
+	closing             bool // closed, and waiting for release_closed_windows
+	closed_handler      TimerFn = unsafe { nil }
 	build_screen        BuildFn = BuildFn(unsafe { nil })
 	event_handler       EventFn = EventFn(unsafe { nil })
 	key_handler         KeyFn = KeyFn(unsafe { nil })
@@ -209,7 +218,13 @@ const runtime_state_singleton = &RuntimeState{
 	observed: map[u64]bool{}
 }
 
+// state is the window whose callback is running, and the main one otherwise.
 fn state() &RuntimeState {
+	current := window_registry().current
+	return if voidptr(current) != unsafe { nil } { current } else { main_state() }
+}
+
+fn main_state() &RuntimeState {
 	return unsafe { runtime_state_singleton }
 }
 
@@ -242,7 +257,7 @@ fn run_window_with_min_size(title string, width int, height int, min_width int, 
 	mut st := state()
 	st.build_screen = build_fn
 	st.event_handler = event_fn
-	configure_animation_driver(request_refresh, true)
+	configure_animation_driver(request_refresh_all_windows, true)
 	configure_text_measurer(native_measure_text_width)
 	st.run_config = RunConfig{
 		title: title
@@ -284,6 +299,68 @@ pub fn refresh() {
 	schedule_screenshot_capture()
 }
 
+// FrameCallback is an animation event or an `after` callback, whichever is set.
+struct FrameCallback {
+	window_id u64
+	event     PendingAnimationEvent
+	timer     TimerFn = unsafe { nil }
+}
+
+// native_defer_frame_callbacks puts off the callbacks a frame found due until it has
+// been rendered. Run from inside it, one that opens a modal window or a dialog would
+// keep this window from drawing until that closed.
+fn native_defer_frame_callbacks(events []PendingAnimationEvent, now i64) bool {
+	st := state()
+	if !st.rendering { return false }
+	mut registry := window_registry()
+	for event in events {
+		registry.frame_callbacks << FrameCallback{ window_id: st.window_id, event: event }
+	}
+	if events.len > 0 || timer_is_due(now) {
+		registry.frame_callbacks_due = true
+		cb := run_frame_callbacks
+		native_dispatch_main(cb)
+	}
+	return true
+}
+
+fn run_frame_callbacks() {
+	mut registry := window_registry()
+	for timer in take_due_timers(animation_now_ms()) {
+		registry.frame_callbacks << FrameCallback{ timer: timer }
+	}
+	drain_frame_callbacks()
+}
+
+// Takes no timers itself: one that keeps setting itself again waits for the next frame.
+fn drain_frame_callbacks() {
+	mut registry := window_registry()
+	count := registry.frame_callbacks.len
+	if count > 0 {
+		// When one of them waits in a modal loop, this goes on with the rest there.
+		cb := drain_frame_callbacks
+		native_dispatch_main(cb)
+	}
+	// Those queued meanwhile wait for the turn that was asked for with them.
+	for _ in 0 .. count {
+		if registry.frame_callbacks.len == 0 { break }
+		callback := registry.frame_callbacks[0]
+		registry.frame_callbacks.delete(0)
+		if voidptr(callback.event.callback) == unsafe { nil } {
+			run_timer_callback(callback.timer)
+			continue
+		}
+		st := if callback.window_id == 0 { main_state() } else { window_state(callback.window_id) or { continue } }
+		previous := enter_state(st)
+		callback.event.callback(callback.event.event)
+		leave_state(previous)
+	}
+	if count > 0 { request_animation_refresh() }
+	registry.frame_callbacks_due = false
+	// Behind the rebuild, which shows what the callbacks changed.
+	schedule_screenshot_capture()
+}
+
 // refresh_element reconciles one existing keyed subtree without rebuilding the
 // rest of the window. It is intended for high-frequency virtualized content
 // such as a spreadsheet surface during native scrollbar tracking.
@@ -299,7 +376,11 @@ pub fn refresh_element(id string, element Element) {
 		eprintln('ui: ${err}')
 		return
 	}
+	// A callback that ran now could replace the views this is about to update.
+	rendering := st.rendering
+	st.rendering = true
 	animated := apply_widget_animations_for_visibility(element, animation_now_ms(), false, false)
+	st.rendering = rendering
 	started := time.sys_mono_now()
 	st.refresh_debug = RefreshDebug{
 		active: true
@@ -430,10 +511,17 @@ fn refresh_on_main() {
 }
 
 // request_refresh schedules a rebuild on the main thread; safe to call from
-// background threads (sync loops, network fetches).
+// background threads (sync loops, network fetches). Called while a secondary
+// window's handler runs, it rebuilds that window instead of the main one.
 pub fn request_refresh() {
-	cb := refresh_on_main
-	native_dispatch_main(cb)
+	if native_is_main_thread() {
+		id := state().window_id
+		if id != 0 {
+			native_request_window_refresh(id)
+			return
+		}
+	}
+	native_request_main_refresh()
 }
 
 // refresh_on_demand reports whether the window redraws only when asked. The
@@ -850,6 +938,8 @@ fn schedule_screenshot_capture() {
 	if st.screenshot_captured || st.screenshot_pending || screenshot_path().trim_space() == '' {
 		return
 	}
+	// run_frame_callbacks asks again once they have run.
+	if window_registry().frame_callbacks_due { return }
 	st.screenshot_pending = true
 	// UI_SCREENSHOT_DELAY waits this many seconds after launch, for content
 	// that loads asynchronously. Capture then happens even without a render.
@@ -1125,6 +1215,8 @@ fn ensure_runtime_classes() {
 		macos.add_method(cls, 'applicationDidFinishLaunching:', voidptr(ui2_app_did_finish_launching), 'v@:@')
 		macos.add_method(cls, 'applicationShouldTerminateAfterLastWindowClosed:', voidptr(ui2_app_should_terminate_after_last_window_closed), 'B@:@')
 		macos.add_method(cls, 'windowDidResize:', voidptr(ui2_window_did_resize), 'v@:@')
+		macos.add_method(cls, 'windowWillClose:', voidptr(ui2_main_window_will_close), 'v@:@')
+		macos.add_method(cls, 'applicationShouldHandleReopen:hasVisibleWindows:', voidptr(ui2_app_should_handle_reopen), 'B@:@B')
 		macos.register_class_pair(cls)
 	}
 	if macos.get_class('UI2ButtonHandler') == unsafe { nil } {
@@ -1716,6 +1808,8 @@ fn register_hover(native NativeView, el Element) {
 
 @[export: 'ui2_root_mouse_moved']
 fn ui2_root_mouse_moved(self voidptr, _cmd voidptr, event voidptr) {
+	previous := enter_view(self)
+	defer { leave_state(previous) }
 	mut st := state()
 	if NativeView(self) != st.root_view {
 		return
@@ -1729,6 +1823,8 @@ fn ui2_root_mouse_moved(self voidptr, _cmd voidptr, event voidptr) {
 
 @[export: 'ui2_root_mouse_exited']
 fn ui2_root_mouse_exited(self voidptr, _cmd voidptr, event voidptr) {
+	previous := enter_view(self)
+	defer { leave_state(previous) }
 	mut st := state()
 	if NativeView(self) != st.root_view {
 		return
@@ -2672,7 +2768,7 @@ fn native_update_label(view NativeView, frame NativeRect, text string, text_hex 
 // sets labels up, for the size of its cell: the text's width plus the inset an
 // NSTextField draws it with.
 fn native_measure_text_width(text string, style TextStyle) f64 {
-	mut st := state()
+	mut st := main_state() // one label serves every window
 	if native_is_nil(st.measure_label) {
 		st.measure_label = macos.msg_id_rect(macos.alloc('NSTextField'), 'initWithFrame:',
 			appkit_rect(native_rect(0, 0, 100, 20)))
@@ -3753,6 +3849,9 @@ fn ui2_app_did_finish_launching(_self voidptr, _cmd voidptr, _notification voidp
 	apply_window_level()
 	native_activate()
 	refresh()
+	// Before the window is first shown, so that one which hides the title bar does it
+	// without the bar flashing up.
+	run_frame_callbacks()
 	fire_window_ready()
 }
 
@@ -3826,21 +3925,29 @@ fn fire_pointer_event(native NativeView, phase string, event voidptr) {
 
 @[export: 'ui2_pointer_mouse_down']
 fn ui2_pointer_mouse_down(self voidptr, _cmd voidptr, event voidptr) {
+	previous := enter_view(self)
+	defer { leave_state(previous) }
 	fire_pointer_event(NativeView(self), 'down', event)
 }
 
 @[export: 'ui2_pointer_mouse_dragged']
 fn ui2_pointer_mouse_dragged(self voidptr, _cmd voidptr, event voidptr) {
+	previous := enter_view(self)
+	defer { leave_state(previous) }
 	fire_pointer_event(NativeView(self), 'drag', event)
 }
 
 @[export: 'ui2_pointer_mouse_up']
 fn ui2_pointer_mouse_up(self voidptr, _cmd voidptr, event voidptr) {
+	previous := enter_view(self)
+	defer { leave_state(previous) }
 	fire_pointer_event(NativeView(self), 'up', event)
 }
 
 @[export: 'ui2_pointer_accessibility_press']
 fn ui2_pointer_accessibility_press(self voidptr, _cmd voidptr) bool {
+	previous := enter_view(self)
+	defer { leave_state(previous) }
 	st := state()
 	pointer := u64(self)
 	if (!(st.pointer_buttons[pointer] or { false }) && !(st.pointer_draggable[pointer] or { false })) || voidptr(st.event_handler) == unsafe { nil } {
@@ -3853,6 +3960,8 @@ fn ui2_pointer_accessibility_press(self voidptr, _cmd voidptr) bool {
 
 @[export: 'ui2_pointer_reset_cursor_rects']
 fn ui2_pointer_reset_cursor_rects(self voidptr, _cmd voidptr) {
+	previous := enter_view(self)
+	defer { leave_state(previous) }
 	st := state()
 	cursor := st.cursor_ids[u64(self)] or { return }
 	if cursor.len == 0 {
@@ -3862,13 +3971,17 @@ fn ui2_pointer_reset_cursor_rects(self voidptr, _cmd voidptr) {
 }
 
 @[export: 'ui2_dragging_entered']
-fn ui2_dragging_entered(_self voidptr, _cmd voidptr, _dragging_info voidptr) u64 {
+fn ui2_dragging_entered(self voidptr, _cmd voidptr, _dragging_info voidptr) u64 {
+	previous := enter_view(self)
+	defer { leave_state(previous) }
 	st := state()
 	return if voidptr(st.drop_handler) == unsafe { nil } { u64(0) } else { u64(1) }
 }
 
 @[export: 'ui2_perform_drag_operation']
 fn ui2_perform_drag_operation(self voidptr, _cmd voidptr, dragging_info voidptr) bool {
+	previous := enter_view(self)
+	defer { leave_state(previous) }
 	st := state()
 	if voidptr(st.drop_handler) == unsafe { nil } {
 		return false
@@ -3886,7 +3999,9 @@ fn ui2_perform_drag_operation(self voidptr, _cmd voidptr, dragging_info voidptr)
 }
 
 @[export: 'ui2_button_tap']
-fn ui2_button_tap(_self voidptr, _cmd voidptr, sender voidptr) {
+fn ui2_button_tap(self voidptr, _cmd voidptr, sender voidptr) {
+	previous := enter_handler(self)
+	defer { leave_state(previous) }
 	st := state()
 	native := NativeView(sender)
 	pointer := u64(voidptr(native))
@@ -3906,7 +4021,9 @@ fn ui2_button_tap(_self voidptr, _cmd voidptr, sender voidptr) {
 }
 
 @[export: 'ui2_control_text_changed']
-fn ui2_control_text_changed(_self voidptr, _cmd voidptr, notification voidptr) {
+fn ui2_control_text_changed(self voidptr, _cmd voidptr, notification voidptr) {
+	previous := enter_handler(self)
+	defer { leave_state(previous) }
 	st := state()
 	if voidptr(st.event_handler) == unsafe { nil } {
 		return
@@ -3919,7 +4036,9 @@ fn ui2_control_text_changed(_self voidptr, _cmd voidptr, notification voidptr) {
 }
 
 @[export: 'ui2_control_do_command']
-fn ui2_control_do_command(_self voidptr, _cmd voidptr, control voidptr, _text_view voidptr, command voidptr) bool {
+fn ui2_control_do_command(self voidptr, _cmd voidptr, control voidptr, _text_view voidptr, command voidptr) bool {
+	previous := enter_handler(self)
+	defer { leave_state(previous) }
 	mut st := state()
 	if u64(control) !in st.control_change_ids {
 		return false
@@ -3962,7 +4081,9 @@ fn ui2_control_do_command(_self voidptr, _cmd voidptr, control voidptr, _text_vi
 // the window kept the typing of views already freed: Cmd+Z then undid into
 // freed memory. A view's own manager is released with the view.
 @[export: 'ui2_text_view_undo_manager']
-fn ui2_text_view_undo_manager(_self voidptr, _cmd voidptr, tv voidptr) voidptr {
+fn ui2_text_view_undo_manager(self voidptr, _cmd voidptr, tv voidptr) voidptr {
+	previous := enter_handler(self)
+	defer { leave_state(previous) }
 	mut st := state()
 	key := u64(tv)
 	if um := st.undo_managers[key] {
@@ -3992,7 +4113,9 @@ fn native_text_view_undo(view voidptr, redo bool) bool {
 }
 
 @[export: 'ui2_text_view_changed']
-fn ui2_text_view_changed(_self voidptr, _cmd voidptr, notification voidptr) {
+fn ui2_text_view_changed(self voidptr, _cmd voidptr, notification voidptr) {
+	previous := enter_handler(self)
+	defer { leave_state(previous) }
 	st := state()
 	if voidptr(st.event_handler) == unsafe { nil } {
 		return
@@ -4003,7 +4126,9 @@ fn ui2_text_view_changed(_self voidptr, _cmd voidptr, notification voidptr) {
 }
 
 @[export: 'ui2_text_view_do_command']
-fn ui2_text_view_do_command(_self voidptr, _cmd voidptr, text_view voidptr, command voidptr) bool {
+fn ui2_text_view_do_command(self voidptr, _cmd voidptr, text_view voidptr, command voidptr) bool {
+	previous := enter_handler(self)
+	defer { leave_state(previous) }
 	mut st := state()
 	if voidptr(st.key_handler) == unsafe { nil } {
 		return false
@@ -4019,7 +4144,9 @@ fn ui2_text_view_do_command(_self voidptr, _cmd voidptr, text_view voidptr, comm
 }
 
 @[export: 'ui2_text_view_clicked_on_link']
-fn ui2_text_view_clicked_on_link(_self voidptr, _cmd voidptr, text_view voidptr, link voidptr, _char_index u64) bool {
+fn ui2_text_view_clicked_on_link(self voidptr, _cmd voidptr, text_view voidptr, link voidptr, _char_index u64) bool {
+	previous := enter_handler(self)
+	defer { leave_state(previous) }
 	st := state()
 	if voidptr(st.event_handler) == unsafe { nil } {
 		return false
@@ -4071,7 +4198,9 @@ fn text_command_boundary_noop(text_view voidptr, key string) bool {
 }
 
 @[export: 'ui2_bounds_changed']
-fn ui2_bounds_changed(_self voidptr, _cmd voidptr, notification voidptr) {
+fn ui2_bounds_changed(self voidptr, _cmd voidptr, notification voidptr) {
+	previous := enter_handler(self)
+	defer { leave_state(previous) }
 	st := state()
 	if voidptr(st.scroll_handler) == unsafe { nil } {
 		return
@@ -4094,6 +4223,8 @@ const ns_view_height_sizable = u64(16)
 // hands it the whole gesture if so.
 @[export: 'ui2_scroll_view_scroll_wheel']
 fn ui2_scroll_view_scroll_wheel(self voidptr, _cmd voidptr, event voidptr) {
+	previous := enter_view(self)
+	defer { leave_state(previous) }
 	mut st := state()
 	scroll_view := NativeView(self)
 	wheel := macos.Id(event)
@@ -4246,13 +4377,17 @@ fn scroll_view_move(scroll NativeView, horizontal bool, distance f64) {
 }
 
 @[export: 'ui2_window_did_resize']
-fn ui2_window_did_resize(_self voidptr, _cmd voidptr, _notification voidptr) {
+fn ui2_window_did_resize(_self voidptr, _cmd voidptr, notification voidptr) {
+	previous := enter_window(NativeView(macos.msg_id(macos.Id(notification), 'object')))
+	defer { leave_state(previous) }
 	refresh()
 	fire_window_resize()
 }
 
 @[export: 'ui2_window_key_down']
-fn ui2_window_key_down(_self voidptr, _cmd voidptr, event voidptr) {
+fn ui2_window_key_down(self voidptr, _cmd voidptr, event voidptr) {
+	previous := enter_window(NativeView(self))
+	defer { leave_state(previous) }
 	if dispatch_typed_key_event(macos.Id(event)) {
 		return
 	}
@@ -4264,7 +4399,9 @@ fn ui2_window_key_down(_self voidptr, _cmd voidptr, event voidptr) {
 }
 
 @[export: 'ui2_window_perform_key_equiv']
-fn ui2_window_perform_key_equiv(_self voidptr, _cmd voidptr, event voidptr) bool {
+fn ui2_window_perform_key_equiv(self voidptr, _cmd voidptr, event voidptr) bool {
+	previous := enter_window(NativeView(self))
+	defer { leave_state(previous) }
 	if dispatch_typed_key_event(macos.Id(event)) {
 		return true
 	}

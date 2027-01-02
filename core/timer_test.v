@@ -73,3 +73,23 @@ fn test_after_treats_invalid_delays_as_immediate() {
 	assert run_due_timers(time.ticks())
 	assert log.calls.len == 3
 }
+
+// A backend that runs the callbacks after the frame asks first and takes them later.
+fn test_a_due_timer_stays_cancellable_until_it_is_taken() {
+	mut log := &TimerLog{}
+	kept := after(0, fn [mut log] () {
+		log.calls << 'kept'
+	})
+	cancelled := after(0, fn [mut log] () {
+		log.calls << 'cancelled'
+	})
+	now := time.ticks()
+	assert timer_is_due(now)
+	assert !timer_is_due(now - 1000)
+	assert timer_pending(kept) && cancel_timer(cancelled)
+	for callback in take_due_timers(now) {
+		callback()
+	}
+	assert log.calls == ['kept']
+	assert !timer_is_due(now) && take_due_timers(now).len == 0
+}
