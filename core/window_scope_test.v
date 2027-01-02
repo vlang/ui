@@ -134,13 +134,22 @@ fn test_animations_reach_only_the_window_that_started_them() {
 }
 
 fn test_a_new_sheet_restyles_every_window() {
-	reset_window_scopes()
-	set_window_scope(1)
-	style_animation_drive_at(spinning_tree(), 1000)
-	set_window_scope(0)
-	clear_all_style_animations()
-	set_window_scope(1)
-	assert animation_runtime().style_runs.len == 0 && !style_animation_history_exists()
+	for change in [fn () {
+		set_global_stylesheet(Stylesheet{})
+	}, clear_global_stylesheet] {
+		reset_window_scopes()
+		style_animation_drive_at(spinning_tree(), 1000)
+		set_window_scope(1)
+		style_animation_drive_at(spinning_tree(), 1000)
+		set_window_scope(0)
+		assert animation_runtime().style_runs.len == 1
+		assert g_parked_window_scopes[1].style_runs.len == 1
+		change()
+		for window in [u64(0), 1] {
+			set_window_scope(window)
+			assert animation_runtime().style_runs.len == 0 && !style_animation_history_exists()
+		}
+	}
 	reset_window_scopes()
 }
 
